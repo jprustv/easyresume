@@ -148,7 +148,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
             <button 
               onClick={handleCheckout}
               disabled={isDownloading}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded font-medium hover:from-indigo-700 hover:to-blue-700 shadow transition-all disabled:opacity-70"
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white rounded font-medium hover:from-primary-dark hover:to-primary-dark shadow transition-all disabled:opacity-70"
             >
               {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />} 
               Remove Watermark ($4.99)
@@ -162,7 +162,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
              <button 
                onClick={handleCheckout}
                disabled={isDownloading}
-               className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70"
+               className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70"
              >
                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}
                Download Final ($4.99)

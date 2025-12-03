@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Linkedin, FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download } from 'lucide-react';
+import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download } from 'lucide-react';
 import { parseResume } from './services/resumeService';
 import { generateResumeHtml } from './services/geminiService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
@@ -127,14 +127,11 @@ const App: React.FC = () => {
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="bg-linkedin text-white p-1.5 rounded">
+            <div className="bg-primary text-white p-1.5 rounded">
               <FileText size={24} />
             </div>
-            <h1 className="text-xl font-bold text-gray-900">ResumeGen <span className="text-gray-500 font-normal">for LinkedIn</span></h1>
+            <h1 className="text-xl font-bold text-gray-900">EasyResume</h1>
           </div>
-          <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="text-linkedin hover:text-linkedin-dark">
-             <Linkedin size={24} />
-          </a>
         </div>
       </header>
 
@@ -173,10 +170,10 @@ const App: React.FC = () => {
 
                 {/* Actions */}
                 <div className="w-full md:w-80 flex flex-col gap-4 justify-center">
-                   <button 
-                     onClick={handleDownloadFinal}
-                     className="w-full bg-linkedin text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-linkedin-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
-                   >
+          <button 
+            onClick={handleDownloadFinal}
+            className="w-full bg-primary text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
+           >
                      <Download size={24} /> Download PDF
                    </button>
                    
@@ -200,18 +197,18 @@ const App: React.FC = () => {
         {/* Step 1: Upload */}
         {!hasData && (
           <div className="max-w-2xl mx-auto mt-16 text-center">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Transform your Existing Resume</h2>
-            <p className="text-gray-600 mb-10 text-lg">Upload your current resume (PDF) and we'll extract your details to build a stunning new professional profile.</p>
+            <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Create a standout resume in minutes</h2>
+            <p className="text-gray-600 mb-10 text-lg">Upload an existing resume to jump‑start your profile, or start from a clean slate with our guided editor — whichever you prefer.</p>
             
             <div 
-              className={`border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center text-center transition-all cursor-pointer ${isParsing ? 'bg-gray-50 border-linkedin opacity-50 cursor-wait' : 'border-gray-300 hover:border-linkedin hover:bg-white bg-gray-50/50'}`}
+              className={`border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center text-center transition-all cursor-pointer ${isParsing ? 'bg-gray-50 border-primary opacity-50 cursor-wait' : 'border-gray-300 hover:border-primary hover:bg-white bg-gray-50/50'}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={!isParsing ? handleDrop : undefined}
               onClick={() => !isParsing && fileInputRef.current?.click()}
             >
                {isParsing ? (
                  <div className="animate-pulse flex flex-col items-center">
-                    <Sparkles size={48} className="text-linkedin mb-4" />
+                    <Sparkles size={48} className="text-primary mb-4" />
                     <h3 className="text-xl font-semibold text-gray-800">Analyzing Resume...</h3>
                     <p className="text-gray-500">Gemini is extracting your profile details</p>
                  </div>
@@ -219,10 +216,22 @@ const App: React.FC = () => {
                  <>
                     <UploadCloud size={64} className="text-gray-400 mb-6" />
                     <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload your Resume</h3>
-                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">Drag & drop your PDF file here, or click to browse your computer.</p>
-                    <button className="bg-linkedin text-white px-8 py-3 rounded-full font-medium hover:bg-linkedin-dark transition-colors shadow-sm text-lg">
-                      Select PDF File
-                    </button>
+                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">Drag & drop your PDF file here, click to browse, or choose "Start from scratch" to build a resume from nothing.</p>
+                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                      <button className="bg-primary text-white px-8 py-3 rounded-full font-medium hover:bg-primary-dark transition-colors shadow-sm text-lg">
+                        Select PDF File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHasData(true);
+                        }}
+                        className="px-8 py-3 rounded-full font-medium border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm text-lg"
+                      >
+                        Start from scratch
+                      </button>
+                    </div>
                  </>
                )}
                <input ref={fileInputRef} type="file" className="hidden" accept=".pdf" onChange={handleFileSelect} disabled={isParsing} />
@@ -246,54 +255,26 @@ const App: React.FC = () => {
           </div>
         )}
 
-        {/* Step 2 & 3: Editor and View */}
+        {/* Step 2: Edit profile details */}
         {hasData && !isSuccess && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-140px)]">
-            
-            {/* Left Column: Editor */}
+          <div className="max-w-5xl mx-auto">
             <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border overflow-hidden">
               <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
                 <ProfileEditor data={profileData} onChange={setProfileData} />
               </div>
-              <div className="p-4 border-t bg-gray-50 z-10">
+              <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-sm text-gray-500 text-center sm:text-left">
+                  When you're happy with your details, generate a polished resume preview.
+                </p>
                 <button 
                   onClick={handleGenerate}
                   disabled={isGenerating}
-                  className="w-full bg-slate-900 text-white py-3 rounded-lg font-bold text-lg hover:bg-slate-800 shadow-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+                  className="w-full sm:w-auto bg-slate-900 text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-slate-800 shadow-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
                 >
                   {isGenerating ? 'Generating Resume...' : <><Sparkles size={20}/> {generatedHtml ? 'Regenerate Resume' : 'Generate Resume'}</>}
                 </button>
               </div>
             </div>
-
-            {/* Right Column: Placeholder / Status */}
-            <div className="flex flex-col h-full">
-               {generatedHtml ? (
-                 <div className="flex-1 bg-white rounded-xl border shadow-sm p-8 flex flex-col items-center justify-center text-center animate-fade-in">
-                    <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
-                        <CheckCircle size={40} />
-                    </div>
-                    <h3 className="text-3xl font-bold text-gray-900 mb-3">Resume Ready!</h3>
-                    <p className="text-gray-500 mb-10 max-w-xs text-lg">Your professional resume has been successfully generated.</p>
-                    
-                    <button 
-                        onClick={() => setShowPreviewModal(true)}
-                        className="flex items-center gap-2 bg-linkedin text-white px-8 py-4 rounded-full text-xl font-medium hover:bg-linkedin-dark transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 hover:scale-105"
-                    >
-                        <Maximize2 size={24} /> Preview & Edit
-                    </button>
-                    
-                    <p className="mt-8 text-sm text-gray-400">Click to view, refine, and download PDF</p>
-                 </div>
-               ) : (
-                 <div className="flex-1 flex flex-col items-center justify-center text-gray-300 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/30">
-                    <FileText size={80} className="mb-4 opacity-10" />
-                    <p className="text-xl font-medium text-gray-400">Preview Area</p>
-                    <p className="text-sm text-gray-400 mt-2">Complete your profile and click Generate</p>
-                 </div>
-               )}
-            </div>
-
           </div>
         )}
         </>
@@ -366,11 +347,11 @@ const App: React.FC = () => {
                                }
                             }}
                          />
-                         <button 
-                            onClick={handleRefine}
-                            disabled={isGenerating || !refinementPrompt}
-                            className="absolute bottom-3 right-3 bg-linkedin text-white p-2 rounded-lg hover:bg-linkedin-dark disabled:opacity-50 transition-colors shadow-sm"
-                         >
+                 <button 
+                   onClick={handleRefine}
+                   disabled={isGenerating || !refinementPrompt}
+                   className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
+                 >
                             {isGenerating ? <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"/> : <Send size={18} />}
                          </button>
                        </div>

@@ -1,5 +1,5 @@
 {
-  "name": "ResumeGen for LinkedIn",
-  "description": "Professional resume generator that scrapes LinkedIn profiles and uses Gemini to create tailored, aesthetically pleasing PDF-ready resumes.",
+  "name": "EasyResume",
+  "description": "AI-powered resume builder that helps you craft a tailored, aesthetically pleasing, PDF-ready resume in minutes.",
   "requestFramePermissions": []
 }
