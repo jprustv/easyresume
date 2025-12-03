@@ -211,7 +211,7 @@ const App: React.FC = () => {
                  <div className="animate-pulse flex flex-col items-center">
                     <Sparkles size={48} className="text-primary mb-4" />
                     <h3 className="text-xl font-semibold text-gray-800">Analyzing Resume...</h3>
-                    <p className="text-gray-500">Gemini is extracting your profile details</p>
+                    <p className="text-gray-500">We are extracting your profile details</p>
                  </div>
                ) : (
                  <>
@@ -322,7 +322,7 @@ const App: React.FC = () => {
                           AI Refinement
                        </h3>
                        <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-                         Ask Gemini to adjust the layout, fonts, or move sections around.
+                         Ask our AI to adjust the layout, fonts, or move sections around.
                        </p>
                     </div>
                     
