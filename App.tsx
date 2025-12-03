@@ -219,7 +219,7 @@ const App: React.FC = () => {
                  <>
                     <UploadCloud size={64} className="text-gray-400 mb-6" />
                     <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload your Resume</h3>
-                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">Drag & drop your PDF file here, click to browse, or choose "Start from scratch" to build a resume from nothing.</p>
+                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">Drag & drop your PDF file here, click to browse, or choose &quot;Start from scratch&quot; to build a resume from nothing.</p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
                       <button className="bg-primary text-white px-8 py-3 rounded-full font-medium hover:bg-primary-dark transition-colors shadow-sm text-lg">
                         Select PDF File
@@ -267,7 +267,7 @@ const App: React.FC = () => {
               </div>
               <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-sm text-gray-500 text-center sm:text-left">
-                  When you're happy with your details, generate a polished resume preview.
+                  When you&apos;re happy with your details, generate a polished resume preview.
                 </p>
                 <button 
                   onClick={handleGenerate}
@@ -330,9 +330,9 @@ const App: React.FC = () => {
                     
                     <div className="flex-1 p-6 flex flex-col gap-4 overflow-y-auto bg-gray-50/30">
                         {/* Chat History / Suggestions could go here */}
-                        <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                           <strong>Tip:</strong> Try saying <em>"Move the Skills section to the top"</em> or <em>"Make the name larger and centered"</em>.
-                        </div>
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                  <strong>Tip:</strong> Try saying <em>&quot;Move the Skills section to the top&quot;</em> or <em>&quot;Make the name larger and centered&quot;</em>.
+                </div>
                     </div>
 
                     <div className="p-4 border-t bg-white">

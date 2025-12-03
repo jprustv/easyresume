@@ -118,6 +118,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
         <div className="flex items-center gap-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
            <div className="shrink-0">
              {data.avatarUrl ? (
+               // eslint-disable-next-line @next/next/no-img-element
                <img src={data.avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-white shadow-sm" />
              ) : (
                <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center text-gray-400">
@@ -220,6 +221,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                {/* Badge Icon Display */}
                <div className="shrink-0">
                   {cert.badgeUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={cert.badgeUrl} alt="Badge" className="w-12 h-12 object-contain border rounded p-1" />
                   ) : (
                     <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center border border-dashed border-gray-300">
