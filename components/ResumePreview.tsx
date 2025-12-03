@@ -175,15 +175,18 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       )}
       
       {/* Visible Preview Area */}
-      <div className={`flex-1 overflow-y-auto p-4 sm:p-8 rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
-        <div className="max-w-[210mm] min-h-[297mm] mx-auto bg-white shadow-2xl origin-top transform scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 transition-transform relative">
-            <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
-            {/* Visual Overlay Watermark for UI Preview */}
-            <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center opacity-[0.08] -rotate-45 overflow-hidden">
-                <div className="text-6xl font-black text-slate-900 whitespace-nowrap select-none">
-                   PREVIEW MODE • PREVIEW MODE • PREVIEW MODE
-                </div>
-            </div>
+      <div className={`flex-1 overflow-auto rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
+        <div className="relative min-h-full">
+           <div className="transform origin-top-left lg:origin-top scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 w-[190%] sm:w-[160%] md:w-[140%] lg:w-full lg:mx-auto transition-transform">
+              <div dangerouslySetInnerHTML={{ __html: htmlContent }} className="bg-white shadow-2xl min-h-[297mm] w-[210mm] inline-block" />
+              
+              {/* Visual Overlay Watermark for UI Preview */}
+              <div className="absolute top-0 left-0 z-10 pointer-events-none flex items-center justify-center opacity-[0.08] -rotate-45 overflow-hidden w-[210mm] h-[297mm]">
+                  <div className="text-6xl font-black text-slate-900 whitespace-nowrap select-none">
+                     PREVIEW MODE • PREVIEW MODE • PREVIEW MODE
+                  </div>
+              </div>
+           </div>
         </div>
       </div>
 

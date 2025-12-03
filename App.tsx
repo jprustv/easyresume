@@ -182,6 +182,9 @@ const App: React.FC = () => {
       setGeneratedHtml(html);
       setRefinementPrompt('');
       // Keep modal open
+      if (isMobile) {
+        setActiveMobileTab('preview');
+      }
     } catch (err) {
       alert("Failed to refine resume.");
     } finally {
@@ -506,7 +509,7 @@ const App: React.FC = () => {
                 {/* Mobile Tabs Content */}
                 <div className="flex-1 overflow-hidden relative flex flex-col">
                   {activeMobileTab === 'preview' ? (
-                    <div className="flex-1 bg-slate-100 overflow-y-auto p-2 flex justify-center items-start">
+                    <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                        <div className="w-full max-w-[640px] flex flex-col">
                           <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
                        </div>
