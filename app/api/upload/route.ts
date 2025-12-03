@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { randomUUID } from 'crypto';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,22 +16,41 @@ export async function POST(req: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
 
-    // Upload to Supabase Storage (Private Bucket)
-    // Path: {userId}/final.pdf
-    // Fix: Use arrayBuffer directly as Buffer is not available globally in some environments
-    const { error } = await supabaseAdmin.storage
+    // Generate a unique resume ID so we never overwrite previous files
+    const resumeId = randomUUID();
+    const storagePath = `${userId}/resumes/${resumeId}.pdf`;
+
+    // Upload to Supabase Storage (Private Bucket) without upsert
+    const { error: uploadError } = await supabaseAdmin.storage
       .from('resumes')
-      .upload(`${userId}/${type}.pdf`, arrayBuffer, {
+      .upload(storagePath, arrayBuffer, {
         contentType: 'application/pdf',
-        upsert: true,
+        upsert: false,
       });
 
-    if (error) {
-      console.error('Supabase Upload Error:', error);
+    if (uploadError) {
+      console.error('Supabase Upload Error:', uploadError);
       throw new Error('Upload failed');
     }
 
-    return NextResponse.json({ success: true });
+    // Record this resume in the database so it can be linked to payments later
+    const { error: dbError, data: resumeRow } = await supabaseAdmin
+      .from('resumes')
+      .insert({
+        id: resumeId,
+        user_id: userId,
+        storage_path: storagePath,
+        status: 'generated',
+      })
+      .select('id')
+      .single();
+
+    if (dbError) {
+      console.error('Supabase DB Error (resumes insert):', dbError);
+      throw new Error('Resume record creation failed');
+    }
+
+    return NextResponse.json({ success: true, resumeId: resumeRow.id });
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

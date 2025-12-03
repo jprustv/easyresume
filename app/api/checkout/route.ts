@@ -4,10 +4,10 @@ import { stripe } from '@/lib/stripe';
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await req.json();
+    const { userId, resumeId } = await req.json();
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+    if (!userId || !resumeId) {
+      return NextResponse.json({ error: 'User ID and resume ID required' }, { status: 400 });
     }
 
     const session = await stripe.checkout.sessions.create({
@@ -26,10 +26,11 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: 'payment',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/?payment_success=true&session_id={CHECKOUT_SESSION_ID}&userId=${userId}`,
+  success_url: `${process.env.NEXT_PUBLIC_APP_URL}/?payment_success=true&session_id={CHECKOUT_SESSION_ID}&userId=${userId}&resumeId=${resumeId}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/?canceled=true`,
       metadata: {
         userId,
+        resumeId,
       },
     });
 

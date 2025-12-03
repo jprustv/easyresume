@@ -106,6 +106,10 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
       if (!uploadRes.ok) throw new Error("Failed to upload resume for processing");
 
+      const uploadJson = await uploadRes.json();
+      const resumeId = uploadJson.resumeId as string | undefined;
+      if (!resumeId) throw new Error("Missing resumeId from upload response");
+
       // C. Initiate Stripe Checkout
       // Save HTML content to recover state after redirect
       localStorage.setItem('resumegen_html', htmlContent);
@@ -113,7 +117,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       const checkoutRes = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, resumeId }),
       });
 
       const { url } = await checkoutRes.json();

@@ -17,7 +17,7 @@ const App: React.FC = () => {
   const [hasData, setHasData] = useState<boolean>(false);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
-  const [successUserId, setSuccessUserId] = useState<string | null>(null);
+  const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
   
   // Generation States
   const [generatedHtml, setGeneratedHtml] = useState<string>('');
@@ -28,8 +28,9 @@ const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const paymentSuccess = params.get('payment_success');
     const userId = params.get('userId');
+    const resumeId = params.get('resumeId');
 
-    if (paymentSuccess === 'true' && userId) {
+    if (paymentSuccess === 'true' && resumeId) {
       // Clear the URL parameters
       window.history.replaceState({}, '', window.location.pathname);
       
@@ -40,13 +41,13 @@ const App: React.FC = () => {
       }
 
       setIsSuccess(true);
-      setSuccessUserId(userId);
+      setSuccessResumeId(resumeId);
     }
   }, []);
 
   const handleStartOver = () => {
     setIsSuccess(false);
-    setSuccessUserId(null);
+    setSuccessResumeId(null);
     setGeneratedHtml('');
     setProfileData(INITIAL_PROFILE_DATA);
     setHasData(false);
@@ -55,9 +56,9 @@ const App: React.FC = () => {
   };
 
   const handleDownloadFinal = () => {
-    if (!successUserId) return;
+    if (!successResumeId) return;
     const downloadLink = document.createElement('a');
-    downloadLink.href = `/api/download?userId=${successUserId}`;
+    downloadLink.href = `/api/download?resumeId=${successResumeId}`;
     downloadLink.download = 'Resume_Final.pdf';
     document.body.appendChild(downloadLink);
     downloadLink.click();
