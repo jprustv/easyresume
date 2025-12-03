@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "next build",
     "preview": "vite preview",
-    "next-dev": "next dev -p 3001"
+    "next-dev": "next dev -p 3001",
+    "next-build": "next build",
+    "next-start": "next start"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
