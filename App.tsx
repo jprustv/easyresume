@@ -22,6 +22,27 @@ const App: React.FC = () => {
   const [refinementPrompt, setRefinementPrompt] = useState<string>('');
   const [seed, setSeed] = useState<number>(42);
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentSuccess = params.get('payment_success');
+    const userId = params.get('userId');
+
+    if (paymentSuccess === 'true' && userId) {
+      // Clear the URL parameters
+      window.history.replaceState({}, '', window.location.pathname);
+      
+      // Trigger download
+      const downloadLink = document.createElement('a');
+      downloadLink.href = `/api/download?userId=${userId}`;
+      downloadLink.download = 'Resume_Final.pdf';
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+
+      alert("Payment successful! Your download should start automatically.");
+    }
+  }, []);
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;

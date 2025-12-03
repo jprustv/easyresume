@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: 'payment',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/success?session_id={CHECKOUT_SESSION_ID}&userId=${userId}`,
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/?payment_success=true&session_id={CHECKOUT_SESSION_ID}&userId=${userId}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/?canceled=true`,
       metadata: {
         userId,
