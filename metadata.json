@@ -1,0 +1,5 @@
+{
+  "name": "ResumeGen for LinkedIn",
+  "description": "Professional resume generator that scrapes LinkedIn profiles and uses Gemini to create tailored, aesthetically pleasing PDF-ready resumes.",
+  "requestFramePermissions": []
+}
