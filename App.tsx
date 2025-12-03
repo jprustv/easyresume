@@ -67,6 +67,11 @@ const App: React.FC = () => {
 
       setIsSuccess(true);
       setSuccessResumeId(resumeId);
+
+      // Scroll to the payment success section so it is visible after redirect
+      setTimeout(() => {
+        document.getElementById('payment-success')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
     }
   }, []);
 
@@ -301,24 +306,26 @@ const App: React.FC = () => {
         
         {/* Success View */}
         {isSuccess ? (
-          <div className="max-w-4xl mx-auto mt-8 animate-fade-in">
-            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-green-100">
-              <div className="bg-green-50 p-8 text-center border-b border-green-100">
+          <div id="payment-success" className="max-w-4xl mx-auto mt-8 animate-fade-in px-1 sm:px-0">
+            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-green-100 flex flex-col lg:flex-row">
+              {/* Left: preview (stacks on mobile) */}
+              <div className="w-full lg:w-1/2 bg-green-50 p-6 sm:p-8 text-center border-b lg:border-b-0 lg:border-r border-green-100 flex flex-col justify-center items-center gap-4">
                 <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
                   <CheckCircle size={40} />
                 </div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Payment Successful!</h2>
-                <p className="text-gray-600 text-lg max-w-lg mx-auto">
-                  Your professional resume is ready. You can download the final PDF below without any watermarks.
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Payment Successful!</h2>
+                <p className="text-gray-600 text-base sm:text-lg max-w-md mx-auto">
+                  Your professional resume is ready. Download the final PDF below without any watermarks.
                 </p>
               </div>
-              
-              <div className="p-8 flex flex-col md:flex-row gap-8">
+
+              {/* Right: preview + actions (stacks under on mobile) */}
+              <div className="w-full lg:w-1/2 p-4 sm:p-6 lg:p-8 flex flex-col gap-4">
                 {/* Preview Area */}
-                <div className="flex-1 bg-gray-100 rounded-xl p-4 border shadow-inner min-h-[400px] flex items-center justify-center overflow-hidden relative">
+                <div className="flex-1 bg-gray-100 rounded-xl p-3 sm:p-4 border shadow-inner min-h-[260px] sm:min-h-[320px] flex items-center justify-center overflow-hidden relative">
                    {generatedHtml ? (
-                     <div className="w-full h-full overflow-y-auto max-h-[600px] scrollbar-thin">
-                        <div className="transform scale-[0.6] origin-top-left w-[200%] h-[200%]">
+                     <div className="w-full h-full overflow-y-auto max-h-[360px] sm:max-h-[480px] scrollbar-thin">
+                        <div className="transform origin-top-left scale-[0.55] sm:scale-[0.6] w-[190%] sm:w-[200%]">
                            <div dangerouslySetInnerHTML={{ __html: generatedHtml }} className="bg-white shadow-lg min-h-[297mm] w-[210mm]" />
                         </div>
                      </div>
@@ -331,25 +338,23 @@ const App: React.FC = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="w-full md:w-80 flex flex-col gap-4 justify-center">
-          <button 
-            onClick={handleDownloadFinal}
-            className="w-full bg-primary text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
-           >
-                     <Download size={24} /> Download PDF
-                   </button>
-                   
-                   <div className="h-px bg-gray-200 my-4"></div>
-                   
-                   <button 
-                     onClick={handleStartOver}
-                     className="w-full bg-white text-gray-700 border border-gray-300 py-3 px-6 rounded-xl font-medium hover:bg-gray-50 hover:text-gray-900 transition-colors flex items-center justify-center gap-2"
-                   >
-                     <Sparkles size={18} /> Create New Resume
-                   </button>
-                   <p className="text-xs text-center text-gray-400 mt-2">
-                     Starting over will reset your current progress.
-                   </p>
+                <div className="w-full flex flex-col gap-3 justify-center mt-4">
+                  <button 
+                    onClick={handleDownloadFinal}
+                    className="w-full bg-primary text-white py-3 sm:py-4 px-4 sm:px-6 rounded-xl font-bold text-base sm:text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2 sm:gap-3"
+                  >
+                    <Download size={22} className="sm:h-6 sm:w-6" /> Download PDF
+                  </button>
+                  
+                  <button 
+                    onClick={handleStartOver}
+                    className="w-full bg-white text-gray-700 border border-gray-300 py-3 px-4 sm:px-6 rounded-xl font-medium hover:bg-gray-50 hover:text-gray-900 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Sparkles size={18} /> Create New Resume
+                  </button>
+                  <p className="text-[11px] sm:text-xs text-center text-gray-400 mt-1">
+                    Starting over will reset your current progress.
+                  </p>
                 </div>
               </div>
             </div>
