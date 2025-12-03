@@ -186,6 +186,7 @@ const App: React.FC = () => {
                 className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-white border border-gray-200 text-gray-900 font-semibold hover:bg-gray-50 shadow-sm transition"
                 onClick={() => {
                   document.getElementById('resume-upload')?.click();
+                  document.getElementById('analyzing-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
                 Upload my resume
@@ -333,7 +334,7 @@ const App: React.FC = () => {
           <>
         {/* Step 1: Upload */}
         {!hasData && (
-          <div className="max-w-2xl mx-auto mt-16 text-center">
+          <div id="analyzing-section" className="max-w-2xl mx-auto mt-16 text-center">
             <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Create a standout resume in minutes</h2>
             <p className="text-gray-600 mb-10 text-lg">Upload an existing resume to jump‑start your profile, or start from a clean slate with our guided editor — whichever you prefer.</p>
             
