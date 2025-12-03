@@ -24,6 +24,30 @@ const App: React.FC = () => {
   const [generatedHtml, setGeneratedHtml] = useState<string>('');
   const [refinementPrompt, setRefinementPrompt] = useState<string>('');
   const [seed, setSeed] = useState<number>(42);
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState<number>(0);
+
+  const loadingMessages = React.useMemo(
+    () => [
+      'Generating your resume...',
+      "We\'re still here, polishing the details...",
+      'Teaching AI about your experience...',
+      'Almost there — lining up your bullet points...'
+    ],
+    []
+  );
+
+  React.useEffect(() => {
+    if (!isGenerating) {
+      setLoadingMessageIndex(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setLoadingMessageIndex((prev) => (prev + 1) % loadingMessages.length);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [isGenerating, loadingMessages.length]);
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -345,11 +369,11 @@ const App: React.FC = () => {
               onClick={() => !isParsing && fileInputRef.current?.click()}
             >
                {isParsing ? (
-                 <div className="animate-pulse flex flex-col items-center">
-                    <Sparkles size={48} className="text-primary mb-4" />
-                    <h3 className="text-xl font-semibold text-gray-800">Analyzing Resume...</h3>
-                    <p className="text-gray-500">We are extracting your profile details</p>
-                 </div>
+            <div className="animate-pulse flex flex-col items-center">
+              <Sparkles size={48} className="text-primary mb-4" />
+              <h3 className="text-xl font-semibold text-gray-800">Analyzing Resume...</h3>
+              <p className="text-gray-500">We are extracting your profile details</p>
+            </div>
                ) : (
                  <>
                     <UploadCloud size={64} className="text-gray-400 mb-6" />
@@ -409,7 +433,7 @@ const App: React.FC = () => {
                   disabled={isGenerating}
                   className="w-full sm:w-auto bg-slate-900 text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-slate-800 shadow-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
                 >
-                  {isGenerating ? 'Generating Resume...' : <><Sparkles size={20}/> {generatedHtml ? 'Regenerate Resume' : 'Generate Resume'}</>}
+                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {generatedHtml ? 'Regenerate Resume' : 'Generate Resume'}</>}
                 </button>
               </div>
             </div>
