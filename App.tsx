@@ -3,7 +3,6 @@
 import React, { useState, useRef } from 'react';
 import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download } from 'lucide-react';
 import { parseResume } from './services/resumeService';
-import { generateResumeHtml } from './services/geminiService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
 import ProfileEditor from './components/ProfileEditor';
 import ResumePreview from './components/ResumePreview';
@@ -98,7 +97,17 @@ const App: React.FC = () => {
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const html = await generateResumeHtml(profileData, refinementPrompt, seed);
+      const response = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate resume');
+      }
+
+      const { html } = await response.json();
       setGeneratedHtml(html);
       setRefinementPrompt(''); 
       setShowPreviewModal(true);
@@ -113,7 +122,17 @@ const App: React.FC = () => {
     if (!refinementPrompt.trim()) return;
     setIsGenerating(true);
     try {
-      const html = await generateResumeHtml(profileData, refinementPrompt, seed);
+      const response = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate resume');
+      }
+
+      const { html } = await response.json();
       setGeneratedHtml(html);
       setRefinementPrompt('');
       // Keep modal open

@@ -1,7 +1,13 @@
 import { GoogleGenAI } from "@google/genai";
 import { ProfileData } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const apiKey = process.env.GEMINI_API_KEY;
+
+if (!apiKey) {
+  throw new Error("GEMINI_API_KEY is not set in environment variables");
+}
+
+const ai = new GoogleGenAI({ apiKey });
 
 export const findCertificationBadge = async (name: string, issuer: string): Promise<string> => {
   if (!name) return "";

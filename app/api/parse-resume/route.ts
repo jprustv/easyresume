@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { GoogleGenAI, Type } from '@google/genai';
+import { ProfileData } from '../../../types';
+
+const apiKey = process.env.GEMINI_API_KEY;
+
+if (!apiKey) {
+  throw new Error('GEMINI_API_KEY is not set in environment variables');
+}
+
+const ai = new GoogleGenAI({ apiKey });
+
+export async function POST(req: NextRequest) {
+  try {
+    const { prompt, filePart } = await req.json() as {
+      prompt: string;
+      filePart: { inlineData: { data: string; mimeType: string } };
+    };
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        { text: prompt },
+        filePart,
+      ],
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            avatarUrl: { type: Type.STRING, description: 'Leave empty string' },
+            fullName: { type: Type.STRING, description: 'First and Last Name' },
+            role: { type: Type.STRING, description: 'Current Job Title' },
+            headline: { type: Type.STRING, description: 'Professional Headline' },
+            about: { type: Type.STRING, description: 'About/Summary section text' },
+            skills: { type: Type.ARRAY, items: { type: Type.STRING } },
+            certifications: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING },
+                  issuer: { type: Type.STRING },
+                  year: { type: Type.STRING },
+                  badgeUrl: { type: Type.STRING, description: 'Leave empty' },
+                },
+              },
+            },
+            languages: { type: Type.ARRAY, items: { type: Type.STRING } },
+            experience: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  company: { type: Type.STRING },
+                  duration: { type: Type.STRING },
+                  description: { type: Type.STRING, description: 'Short summary of responsibilities' },
+                },
+              },
+            },
+            education: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  school: { type: Type.STRING },
+                  degree: { type: Type.STRING },
+                  year: { type: Type.STRING },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const parsedData = JSON.parse(response.text || '{}') as ProfileData;
+
+    return NextResponse.json(parsedData);
+  } catch (error) {
+    console.error('Parse resume API error:', error);
+    return NextResponse.json(
+      { error: 'Failed to parse resume' },
+      { status: 500 },
+    );
+  }
+}

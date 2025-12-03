@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ProfileData, Experience, Education, Certification } from '../types';
 import { Trash2, Plus, Upload, User, Search, Award } from 'lucide-react';
-import { findCertificationBadge } from '../services/geminiService';
 
 interface ProfileEditorProps {
   data: ProfileData;
@@ -82,7 +81,18 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
     
     setBadgeLoading(index);
     try {
-      const url = await findCertificationBadge(cert.name, cert.issuer);
+      const response = await fetch('/api/find-badge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: cert.name, issuer: cert.issuer }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to lookup badge');
+      }
+
+      const { url } = await response.json();
+
       if (url) {
         handleCertificationChange(index, 'badgeUrl', url);
       } else {

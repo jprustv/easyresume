@@ -1,8 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { ProfileData } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
+// This helper stays client-safe; it does not access process.env
 const fileToGenerativePart = async (file: File) => {
   return new Promise<{ inlineData: { data: string; mimeType: string } }>((resolve, reject) => {
     const reader = new FileReader();
@@ -43,65 +42,18 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
       - Avatar: Leave empty. The user will upload their photo manually.
     `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [
-        { text: prompt },
-        filePart
-      ],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            avatarUrl: { type: Type.STRING, description: "Leave empty string" },
-            fullName: { type: Type.STRING, description: "First and Last Name" },
-            role: { type: Type.STRING, description: "Current Job Title" },
-            headline: { type: Type.STRING, description: "Professional Headline" },
-            about: { type: Type.STRING, description: "About/Summary section text" },
-            skills: { type: Type.ARRAY, items: { type: Type.STRING } },
-            certifications: { 
-              type: Type.ARRAY, 
-              items: { 
-                type: Type.OBJECT,
-                properties: {
-                  name: { type: Type.STRING },
-                  issuer: { type: Type.STRING },
-                  year: { type: Type.STRING },
-                  badgeUrl: { type: Type.STRING, description: "Leave empty" }
-                }
-              } 
-            },
-            languages: { type: Type.ARRAY, items: { type: Type.STRING } },
-            experience: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  company: { type: Type.STRING },
-                  duration: { type: Type.STRING },
-                  description: { type: Type.STRING, description: "Short summary of responsibilities" },
-                }
-              }
-            },
-            education: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  school: { type: Type.STRING },
-                  degree: { type: Type.STRING },
-                  year: { type: Type.STRING },
-                }
-              }
-            }
-          }
-        }
-      }
+    // Delegate the actual Gemini call to a server-side API route
+    const response = await fetch('/api/parse-resume', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, filePart }),
     });
 
-    const parsedData = JSON.parse(response.text || '{}');
+    if (!response.ok) {
+      throw new Error('Failed to parse resume');
+    }
+
+    const parsedData = await response.json();
     return parsedData as ProfileData;
 
   } catch (error) {
