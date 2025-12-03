@@ -20,6 +20,23 @@ const App: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
   
+  // Mobile responsiveness
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const [activeMobileTab, setActiveMobileTab] = useState<'preview' | 'refine'>('preview');
+
+  React.useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    
+    // Initial check
+    checkMobile();
+    
+    // Listen for resize
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+  
   // Generation States
   const [generatedHtml, setGeneratedHtml] = useState<string>('');
   const [refinementPrompt, setRefinementPrompt] = useState<string>('');
@@ -482,9 +499,82 @@ const App: React.FC = () => {
                  </button>
               </div>
 
-              {/* Modal Body */}
-              <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-                 
+          {/* Modal Body */}
+          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+            {isMobile ? (
+              <>
+                {/* Mobile Tabs Content */}
+                <div className="flex-1 overflow-hidden relative flex flex-col">
+                  {activeMobileTab === 'preview' ? (
+                    <div className="flex-1 bg-slate-100 overflow-y-auto p-2 flex justify-center items-start">
+                       <div className="w-full max-w-[640px] flex flex-col">
+                          <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
+                       </div>
+                    </div>
+                  ) : (
+                    <div className="flex-1 bg-white flex flex-col overflow-hidden">
+                      {/* Refinement Content for Mobile */}
+                      <div className="p-4 border-b bg-gray-50/50">
+                         <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg">
+                            <Sparkles size={20} className="text-amber-500 fill-amber-500" /> 
+                            AI Refinement
+                         </h3>
+                         <p className="text-sm text-gray-500 mt-1">
+                           Ask our AI to adjust the layout, fonts, or move sections around.
+                         </p>
+                      </div>
+                      <div className="flex-1 p-4 overflow-y-auto bg-gray-50/30">
+                          <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                            <strong>Tip:</strong> Try saying <em>&quot;Move the Skills section to the top&quot;</em>.
+                          </div>
+                      </div>
+                      <div className="p-4 border-t bg-white">
+                         <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Refinement Prompt</label>
+                         <div className="relative">
+                           <textarea 
+                              value={refinementPrompt}
+                              onChange={(e) => setRefinementPrompt(e.target.value)}
+                              placeholder="Describe changes..."
+                              className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none"
+                              onKeyDown={(e) => {
+                                 if(e.key === 'Enter' && !e.shiftKey) {
+                                   e.preventDefault();
+                                   handleRefine();
+                                 }
+                              }}
+                           />
+                           <button 
+                             onClick={handleRefine}
+                             disabled={isGenerating || !refinementPrompt}
+                             className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
+                           >
+                              {isGenerating ? <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"/> : <Send size={18} />}
+                           </button>
+                         </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Mobile Tab Bar */}
+                <div className="flex border-t bg-white shrink-0">
+                  <button 
+                    onClick={() => setActiveMobileTab('preview')}
+                    className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'preview' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+                  >
+                    <FileText size={18} /> Preview
+                  </button>
+                  <button 
+                    onClick={() => setActiveMobileTab('refine')}
+                    className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'refine' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+                  >
+                    <Sparkles size={18} /> Refine
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                 {/* Desktop Layout (Existing) */}
                  {/* Preview Pane */}
                  <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                      {/* Using the ResumePreview component without its internal header */}
@@ -540,9 +630,9 @@ const App: React.FC = () => {
                        </div>
                     </div>
                  </div>
-              </div>
-
-           </div>
+              </>
+            )}
+          </div>           </div>
         </div>
       )}
 
