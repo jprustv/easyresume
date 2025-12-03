@@ -16,6 +16,13 @@ dist-ssr
 .env.test
 .env.production
 
+# Next.js
+.next/
+out/
+build/
+.vercel/
+next-env.d.ts
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
