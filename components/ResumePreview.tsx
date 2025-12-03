@@ -1,5 +1,7 @@
-import React, { useState, useRef } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+
+import React, { useState, useRef, useEffect } from 'react';
+import { Download, Loader2, Lock, CheckCircle } from 'lucide-react';
+import { v4 as uuidv4 } from 'uuid';
 
 interface ResumePreviewProps {
   htmlContent: string;
@@ -8,77 +10,120 @@ interface ResumePreviewProps {
 
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false }) => {
   const [isDownloading, setIsDownloading] = useState(false);
-  
-  // This ref points to the hidden "print" version of the resume
+  const [userId, setUserId] = useState<string>('');
   const printRef = useRef<HTMLDivElement>(null);
 
-  const handleDownloadPdf = async () => {
+  useEffect(() => {
+    // Generate or retrieve a session user ID
+    let storedId = localStorage.getItem('resumegen_uid');
+    if (!storedId) {
+      storedId = uuidv4();
+      localStorage.setItem('resumegen_uid', storedId);
+    }
+    setUserId(storedId);
+  }, []);
+
+  // Generic PDF Generator Helper
+  const generatePdfBlob = async (element: HTMLElement): Promise<Blob | null> => {
+    // @ts-ignore
+    const html2canvas = window.html2canvas;
+    // @ts-ignore
+    const { jsPDF } = window.jspdf;
+
+    if (!html2canvas || !jsPDF) return null;
+
+    // Wait for images
+    const images = Array.from(element.getElementsByTagName('img'));
+    await Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise((r) => { img.onload = r; img.onerror = r; })));
+
+    const canvas = await html2canvas(element, { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' });
+    const imgData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    const pdfWidth = 595.28; 
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: [pdfWidth, pdfHeight] });
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+    
+    return pdf.output('blob');
+  };
+
+  // 1. FREE PREVIEW (Watermarked)
+  const handleDownloadPreview = async () => {
     if (!printRef.current) return;
     setIsDownloading(true);
 
     try {
-      // @ts-ignore
-      const html2canvas = window.html2canvas;
-      // @ts-ignore
-      const { jsPDF } = window.jspdf;
+      // Temporarily show watermark
+      const watermarkEl = printRef.current.querySelector('#watermark-layer');
+      if (watermarkEl) watermarkEl.classList.remove('hidden');
 
-      if (!html2canvas || !jsPDF) {
-        alert("PDF libraries not loaded. Please refresh.");
-        return;
+      const pdfBlob = await generatePdfBlob(printRef.current);
+      
+      // Hide watermark again
+      if (watermarkEl) watermarkEl.classList.add('hidden');
+
+      if (pdfBlob) {
+        // Download directly in browser
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'resume_preview_watermarked.pdf';
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error generating preview.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // 2. PAID DOWNLOAD (No Watermark)
+  const handleCheckout = async () => {
+    if (!printRef.current || !userId) return;
+    setIsDownloading(true);
+
+    try {
+      // A. Generate Clean PDF (No Watermark)
+      // Ensure watermark is hidden
+      const watermarkEl = printRef.current.querySelector('#watermark-layer');
+      if (watermarkEl) watermarkEl.classList.add('hidden');
+
+      const finalPdfBlob = await generatePdfBlob(printRef.current);
+      if (!finalPdfBlob) throw new Error("PDF generation failed");
+
+      // B. Upload Clean PDF to Supabase (via API)
+      const formData = new FormData();
+      formData.append('file', finalPdfBlob);
+      formData.append('userId', userId);
+      formData.append('type', 'final');
+
+      const uploadRes = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!uploadRes.ok) throw new Error("Failed to upload resume for processing");
+
+      // C. Initiate Stripe Checkout
+      const checkoutRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      });
+
+      const { url } = await checkoutRes.json();
+      if (url) {
+        window.location.href = url;
+      } else {
+        throw new Error("Could not create checkout session");
       }
 
-      const element = printRef.current;
-      
-      // 1. Wait for images to load
-      const images = Array.from(element.getElementsByTagName('img'));
-      await Promise.all(
-        images.map((img) => {
-          if (img.complete) return Promise.resolve();
-          return new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve; 
-          });
-        })
-      );
-      
-      // 2. Capture the element using html2canvas
-      // scale: 2 ensures high resolution (Retina-like quality)
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff'
-      });
-
-      // 3. Calculate PDF dimensions
-      // We want the PDF page to exactly match the content's aspect ratio
-      // COMPRESSION: Use 0.8 (80%) quality to significantly reduce file size (usually >40% reduction)
-      // while maintaining excellent visual quality for text.
-      const imgData = canvas.toDataURL('image/jpeg', 0.8);
-      
-      const contentWidthPx = canvas.width;
-      const contentHeightPx = canvas.height;
-      
-      // A4 width in pts is 595.28.
-      const pdfWidth = 595.28; 
-      const pdfHeight = (contentHeightPx * pdfWidth) / contentWidthPx;
-
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'pt',
-        format: [pdfWidth, pdfHeight] // Single page with exact height
-      });
-
-      // 4. Add image to PDF
-      // Use 'FAST' compression to ensure optimized handling of the image data
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-      
-      // 5. Save
-      pdf.save('resume.pdf');
-
-    } catch (error) {
-      console.error("PDF generation error:", error);
-      alert("Failed to generate PDF. Please try again.");
+    } catch (e) {
+      console.error(e);
+      alert("Checkout failed. Please try again.");
     } finally {
       setIsDownloading(false);
     }
@@ -87,51 +132,76 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
   return (
     <div className="h-full flex flex-col relative">
       {!hideHeader && (
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-center mb-4 gap-4">
           <h2 className="text-xl font-bold text-gray-800">Preview</h2>
-          <button 
-            onClick={handleDownloadPdf}
-            disabled={isDownloading}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded hover:bg-slate-900 transition-colors disabled:opacity-70 disabled:cursor-wait"
-          >
-            {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} 
-            {isDownloading ? "Generating..." : "Save as PDF"}
-          </button>
+          
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={handleDownloadPreview}
+              disabled={isDownloading}
+              className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors text-sm disabled:opacity-70"
+            >
+              <Download size={14} /> Preview (Watermarked)
+            </button>
+            <button 
+              onClick={handleCheckout}
+              disabled={isDownloading}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded font-medium hover:from-indigo-700 hover:to-blue-700 shadow transition-all disabled:opacity-70"
+            >
+              {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />} 
+              Remove Watermark ($4.99)
+            </button>
+          </div>
         </div>
       )}
 
       {hideHeader && (
-          <div className="absolute top-0 right-4 z-20 pt-4">
+          <div className="absolute top-0 right-4 z-20 pt-4 flex gap-3">
              <button 
-               onClick={handleDownloadPdf}
+               onClick={handleCheckout}
                disabled={isDownloading}
-               className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-full hover:bg-black transition-all shadow-xl hover:scale-105 text-sm font-medium ring-1 ring-white/20 disabled:opacity-70 disabled:cursor-wait"
+               className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70"
              >
-               {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-               {isDownloading ? "Saving..." : "Save PDF"}
+               {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}
+               Download Final ($4.99)
              </button>
           </div>
       )}
       
-      {/* Visible Preview Area (Scaled) */}
+      {/* Visible Preview Area */}
       <div className={`flex-1 overflow-y-auto p-4 sm:p-8 rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
-        <div className="max-w-[210mm] min-h-[297mm] mx-auto bg-white shadow-2xl origin-top transform scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 transition-transform">
+        <div className="max-w-[210mm] min-h-[297mm] mx-auto bg-white shadow-2xl origin-top transform scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 transition-transform relative">
             <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+            {/* Visual Overlay Watermark for UI Preview */}
+            <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center opacity-[0.08] -rotate-45 overflow-hidden">
+                <div className="text-6xl font-black text-slate-900 whitespace-nowrap select-none">
+                   PREVIEW MODE • PREVIEW MODE • PREVIEW MODE
+                </div>
+            </div>
         </div>
       </div>
 
       {/* 
         Hidden Print Container 
-        - Position: fixed and far off-screen to ensure the browser renders it fully 
-          (opacity:0 sometimes causes blank screenshots).
-        - Width set to A4 standard (210mm) to ensure reflow matches the preview.
-        - 'bg-white' is crucial for the screenshot background.
+        Used for generating both the Preview and Final PDF blobs.
+        We toggle the watermark div via DOM manipulation before capturing.
       */}
       <div 
         style={{ position: 'fixed', top: 0, left: '-10000px', width: '210mm' }}
         className="z-[-50] pointer-events-none"
       >
-         <div ref={printRef} className="bg-white text-slate-900 p-8" dangerouslySetInnerHTML={{ __html: htmlContent }} />
+         <div ref={printRef} className="bg-white text-slate-900 p-8 relative">
+            {/* Watermark Layer (Hidden by default, toggled by JS) */}
+            <div id="watermark-layer" className="absolute inset-0 z-[9999] pointer-events-none flex flex-wrap items-center justify-center content-center opacity-[0.15] -rotate-45 hidden">
+                 {Array.from({ length: 10 }).map((_, i) => (
+                    <div key={i} className="text-4xl font-bold text-slate-900 m-12 whitespace-nowrap">
+                       Generated with ResumeGen.ai
+                    </div>
+                 ))}
+            </div>
+            
+            <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+         </div>
       </div>
 
     </div>
