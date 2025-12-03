@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Linkedin, FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare } from 'lucide-react';
+import { Linkedin, FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download } from 'lucide-react';
 import { parseResume } from './services/resumeService';
 import { generateResumeHtml } from './services/geminiService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
@@ -16,6 +16,8 @@ const App: React.FC = () => {
   const [parseError, setParseError] = useState<string | null>(null);
   const [hasData, setHasData] = useState<boolean>(false);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
+  const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [successUserId, setSuccessUserId] = useState<string | null>(null);
   
   // Generation States
   const [generatedHtml, setGeneratedHtml] = useState<string>('');
@@ -31,17 +33,36 @@ const App: React.FC = () => {
       // Clear the URL parameters
       window.history.replaceState({}, '', window.location.pathname);
       
-      // Trigger download
-      const downloadLink = document.createElement('a');
-      downloadLink.href = `/api/download?userId=${userId}`;
-      downloadLink.download = 'Resume_Final.pdf';
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      document.body.removeChild(downloadLink);
+      // Restore HTML from localStorage
+      const savedHtml = localStorage.getItem('resumegen_html');
+      if (savedHtml) {
+        setGeneratedHtml(savedHtml);
+      }
 
-      alert("Payment successful! Your download should start automatically.");
+      setIsSuccess(true);
+      setSuccessUserId(userId);
     }
   }, []);
+
+  const handleStartOver = () => {
+    setIsSuccess(false);
+    setSuccessUserId(null);
+    setGeneratedHtml('');
+    setProfileData(INITIAL_PROFILE_DATA);
+    setHasData(false);
+    localStorage.removeItem('resumegen_html');
+    localStorage.removeItem('resumegen_uid');
+  };
+
+  const handleDownloadFinal = () => {
+    if (!successUserId) return;
+    const downloadLink = document.createElement('a');
+    downloadLink.href = `/api/download?userId=${successUserId}`;
+    downloadLink.download = 'Resume_Final.pdf';
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -119,6 +140,63 @@ const App: React.FC = () => {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
+        {/* Success View */}
+        {isSuccess ? (
+          <div className="max-w-4xl mx-auto mt-8 animate-fade-in">
+            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-green-100">
+              <div className="bg-green-50 p-8 text-center border-b border-green-100">
+                <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+                  <CheckCircle size={40} />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Payment Successful!</h2>
+                <p className="text-gray-600 text-lg max-w-lg mx-auto">
+                  Your professional resume is ready. You can download the final PDF below without any watermarks.
+                </p>
+              </div>
+              
+              <div className="p-8 flex flex-col md:flex-row gap-8">
+                {/* Preview Area */}
+                <div className="flex-1 bg-gray-100 rounded-xl p-4 border shadow-inner min-h-[400px] flex items-center justify-center overflow-hidden relative">
+                   {generatedHtml ? (
+                     <div className="w-full h-full overflow-y-auto max-h-[600px] scrollbar-thin">
+                        <div className="transform scale-[0.6] origin-top-left w-[200%] h-[200%]">
+                           <div dangerouslySetInnerHTML={{ __html: generatedHtml }} className="bg-white shadow-lg min-h-[297mm] w-[210mm]" />
+                        </div>
+                     </div>
+                   ) : (
+                     <div className="text-gray-400 flex flex-col items-center">
+                       <FileText size={48} className="mb-2" />
+                       <p>Preview not available</p>
+                     </div>
+                   )}
+                </div>
+
+                {/* Actions */}
+                <div className="w-full md:w-80 flex flex-col gap-4 justify-center">
+                   <button 
+                     onClick={handleDownloadFinal}
+                     className="w-full bg-linkedin text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-linkedin-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
+                   >
+                     <Download size={24} /> Download PDF
+                   </button>
+                   
+                   <div className="h-px bg-gray-200 my-4"></div>
+                   
+                   <button 
+                     onClick={handleStartOver}
+                     className="w-full bg-white text-gray-700 border border-gray-300 py-3 px-6 rounded-xl font-medium hover:bg-gray-50 hover:text-gray-900 transition-colors flex items-center justify-center gap-2"
+                   >
+                     <Sparkles size={18} /> Create New Resume
+                   </button>
+                   <p className="text-xs text-center text-gray-400 mt-2">
+                     Starting over will reset your current progress.
+                   </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Step 1: Upload */}
         {!hasData && (
           <div className="max-w-2xl mx-auto mt-16 text-center">
@@ -169,7 +247,7 @@ const App: React.FC = () => {
         )}
 
         {/* Step 2 & 3: Editor and View */}
-        {hasData && (
+        {hasData && !isSuccess && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-[calc(100vh-140px)]">
             
             {/* Left Column: Editor */}
@@ -217,6 +295,8 @@ const App: React.FC = () => {
             </div>
 
           </div>
+        )}
+        </>
         )}
       </main>
 

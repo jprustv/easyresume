@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { Download, Loader2, Lock, CheckCircle } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
@@ -108,6 +107,9 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       if (!uploadRes.ok) throw new Error("Failed to upload resume for processing");
 
       // C. Initiate Stripe Checkout
+      // Save HTML content to recover state after redirect
+      localStorage.setItem('resumegen_html', htmlContent);
+
       const checkoutRes = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
