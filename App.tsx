@@ -148,12 +148,12 @@ const App: React.FC = () => {
       {/* Header */}
       <header className="bg-white border-b sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <a href="/" className="flex items-center gap-2">
             <div className="bg-primary text-white p-1.5 rounded">
               <FileText size={24} />
             </div>
             <h1 className="text-xl font-bold text-gray-900">EasyResume</h1>
-          </div>
+          </a>
         </div>
       </header>
 
