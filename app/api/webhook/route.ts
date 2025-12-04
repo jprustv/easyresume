@@ -33,7 +33,13 @@ export async function POST(req: NextRequest) {
       // Mark payment and link it to the specific resume
       const { error } = await supabaseAdmin
         .from('payments')
-        .insert({ user_id: userId, has_paid: true, created_at: new Date(), resume_id: resumeId });
+        .insert({ 
+          user_id: userId, 
+          has_paid: true, 
+          created_at: new Date(), 
+          resume_id: resumeId,
+          email: customerEmail 
+        });
 
       if (error) {
         console.error('Database update failed:', error);
