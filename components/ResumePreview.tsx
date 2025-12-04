@@ -17,7 +17,27 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
   // Pricing logic
   const isBrazilian = language === 'pt';
-  const priceDisplay = isBrazilian ? 'R$ 24,99' : '$4.99';
+  const [priceDisplay, setPriceDisplay] = useState<string>(isBrazilian ? 'R$ 24,99' : '$4.99');
+
+  useEffect(() => {
+    // Fetch dynamic prices
+    const fetchPrices = async () => {
+      try {
+        const res = await fetch('/api/prices');
+        if (res.ok) {
+          const data = await res.json();
+          if (isBrazilian && data.brl?.display) {
+            setPriceDisplay(data.brl.display);
+          } else if (!isBrazilian && data.usd?.display) {
+            setPriceDisplay(data.usd.display);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch prices:', error);
+      }
+    };
+    fetchPrices();
+  }, [isBrazilian]);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 1024);
