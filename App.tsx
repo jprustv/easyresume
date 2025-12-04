@@ -7,7 +7,10 @@ import { ProfileData, INITIAL_PROFILE_DATA } from './types';
 import ProfileEditor from './components/ProfileEditor';
 import ResumePreview from './components/ResumePreview';
 
-const App: React.FC = () => {
+import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+
+const MainApp: React.FC = () => {
+  const { t } = useLanguage();
   const [profileData, setProfileData] = useState<ProfileData>(INITIAL_PROFILE_DATA);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -45,12 +48,12 @@ const App: React.FC = () => {
 
   const loadingMessages = React.useMemo(
     () => [
-      'Generating your resume...',
-      "We\'re still here, polishing the details...",
-      'Teaching AI about your experience...',
-      'Almost there — lining up your bullet points...'
+      t('editor.generating'),
+      t('editor.polishing'),
+      t('editor.teaching'),
+      t('editor.liningUp')
     ],
-    []
+    [t]
   );
 
   React.useEffect(() => {
@@ -213,12 +216,11 @@ const App: React.FC = () => {
           {/* Left column: copy + CTAs */}
           <div className="w-full lg:w-1/2 space-y-6">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
-              Turn your experience into a
-              <span className="text-primary"> job‑winning resume</span>.
+              {t('hero.title')}
+              <span className="text-primary">{t('hero.titleHighlight')}</span>.
             </h1>
             <p className="text-lg text-gray-600 max-w-xl">
-              EasyResume transforms your background into a clear, ATS‑friendly story — written with AI,
-              tailored to the roles you actually care about.
+              {t('hero.subtitle')}
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -229,7 +231,7 @@ const App: React.FC = () => {
                   document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
-                Create my resume
+                {t('hero.createResume')}
               </button>
               <button
                 type="button"
@@ -239,7 +241,7 @@ const App: React.FC = () => {
                   document.getElementById('analyzing-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
-                Upload my resume
+                {t('hero.uploadResume')}
               </button>
             </div>
 
@@ -248,11 +250,11 @@ const App: React.FC = () => {
                 <span className="h-5 w-5 rounded-full bg-emerald-500 flex items-center justify-center text-white text-[10px] font-bold">
                   ★
                 </span>
-                <span>Trusted by job seekers in tech, marketing, sales and more</span>
+                <span>{t('hero.trustedBy')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-6 px-2 items-center justify-center rounded-full bg-sky-100 text-sky-700 text-[11px] font-semibold">
-                  Real‑time AI feedback
+                  {t('hero.realTimeFeedback')}
                 </span>
               </div>
             </div>
@@ -301,14 +303,14 @@ const App: React.FC = () => {
                   Pro
                 </div>
                 <div className="text-xs">
-                  <p className="font-semibold text-gray-800">Resume strength</p>
-                  <p className="text-gray-500">Polished and recruiter‑ready</p>
+                  <p className="font-semibold text-gray-800">{t('hero.resumeStrength')}</p>
+                  <p className="text-gray-500">{t('hero.resumeStrengthText')}</p>
                 </div>
               </div>
 
               {/* Highlighted feature badge */}
               <div className="absolute top-1/2 -right-4 translate-y-[-50%] bg-indigo-600 text-white text-xs font-semibold rounded-full px-4 py-2 shadow-lg">
-                Tailored to each role
+                {t('hero.tailoredToRole')}
               </div>
 
               {/* AI coach pill */}
@@ -316,7 +318,7 @@ const App: React.FC = () => {
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-bold">
                   AI
                 </span>
-                <span>Ask AI to improve any section...</span>
+                <span>{t('hero.askAi')}</span>
               </div>
             </div>
           </div>
@@ -335,9 +337,9 @@ const App: React.FC = () => {
                 <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
                   <CheckCircle size={40} />
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Payment Successful!</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">{t('success.title')}</h2>
                 <p className="text-gray-600 text-base sm:text-lg max-w-md mx-auto">
-                  Your professional resume is ready. Download the final PDF below without any watermarks.
+                  {t('success.subtitle')}
                 </p>
               </div>
 
@@ -354,7 +356,7 @@ const App: React.FC = () => {
                    ) : (
                      <div className="text-gray-400 flex flex-col items-center">
                        <FileText size={48} className="mb-2" />
-                       <p>Preview not available</p>
+                       <p>{t('success.previewNotAvailable')}</p>
                      </div>
                    )}
                 </div>
@@ -365,17 +367,17 @@ const App: React.FC = () => {
                     onClick={handleDownloadFinal}
                     className="w-full bg-primary text-white py-3 sm:py-4 px-4 sm:px-6 rounded-xl font-bold text-base sm:text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2 sm:gap-3"
                   >
-                    <Download size={22} className="sm:h-6 sm:w-6" /> Download PDF
+                    <Download size={22} className="sm:h-6 sm:w-6" /> {t('success.downloadPdf')}
                   </button>
                   
                   <button 
                     onClick={handleStartOver}
                     className="w-full bg-white text-gray-700 border border-gray-300 py-3 px-4 sm:px-6 rounded-xl font-medium hover:bg-gray-50 hover:text-gray-900 transition-colors flex items-center justify-center gap-2"
                   >
-                    <Sparkles size={18} /> Create New Resume
+                    <Sparkles size={18} /> {t('success.createNew')}
                   </button>
                   <p className="text-[11px] sm:text-xs text-center text-gray-400 mt-1">
-                    Starting over will reset your current progress.
+                    {t('success.resetWarning')}
                   </p>
                 </div>
               </div>
@@ -386,8 +388,8 @@ const App: React.FC = () => {
         {/* Step 1: Upload */}
         {!hasData && (
           <div id="analyzing-section" className="max-w-2xl mx-auto mt-16 text-center">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Create a standout resume in minutes</h2>
-            <p className="text-gray-600 mb-10 text-lg">Upload an existing resume to jump‑start your profile, or start from a clean slate with our guided editor — whichever you prefer.</p>
+            <h2 className="text-3xl font-extrabold text-gray-900 mb-4">{t('upload.title')}</h2>
+            <p className="text-gray-600 mb-10 text-lg">{t('upload.subtitle')}</p>
             
             <div 
               className={`border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center text-center transition-all cursor-pointer ${isParsing ? 'bg-gray-50 border-primary opacity-50 cursor-wait' : 'border-gray-300 hover:border-primary hover:bg-white bg-gray-50/50'}`}
@@ -398,17 +400,17 @@ const App: React.FC = () => {
                {isParsing ? (
             <div className="animate-pulse flex flex-col items-center">
               <Sparkles size={48} className="text-primary mb-4" />
-              <h3 className="text-xl font-semibold text-gray-800">Analyzing Resume...</h3>
-              <p className="text-gray-500">We are extracting your profile details</p>
+              <h3 className="text-xl font-semibold text-gray-800">{t('upload.analyzingTitle')}</h3>
+              <p className="text-gray-500">{t('upload.analyzingSubtitle')}</p>
             </div>
                ) : (
                  <>
                     <UploadCloud size={64} className="text-gray-400 mb-6" />
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload your Resume</h3>
-                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">Drag & drop your PDF file here, click to browse, or choose &quot;Start from scratch&quot; to build a resume from nothing.</p>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">{t('upload.uploadTitle')}</h3>
+                    <p className="text-gray-500 mb-8 max-w-sm mx-auto">{t('upload.uploadSubtitle')}</p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
                       <button className="bg-primary text-white px-8 py-3 rounded-full font-medium hover:bg-primary-dark transition-colors shadow-sm text-lg">
-                        Select PDF File
+                        {t('upload.selectPdf')}
                       </button>
                       <button
                         type="button"
@@ -418,7 +420,7 @@ const App: React.FC = () => {
                         }}
                         className="px-8 py-3 rounded-full font-medium border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm text-lg"
                       >
-                        Start from scratch
+                        {t('upload.startScratch')}
                       </button>
                     </div>
                  </>
@@ -430,16 +432,16 @@ const App: React.FC = () => {
                <div className="mt-6 p-4 bg-red-50 text-red-700 rounded-lg text-sm text-left flex gap-3 items-start border border-red-100">
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Parsing Issue</p>
+                    <p className="font-bold">{t('upload.parsingIssue')}</p>
                     <p>{parseError}</p>
-                    <p className="mt-1 opacity-80">You can proceed to fill in your details manually.</p>
+                    <p className="mt-1 opacity-80">{t('upload.parsingIssueSubtitle')}</p>
                   </div>
                </div>
             )}
             
             <div className="mt-8 text-sm text-gray-400 flex justify-center gap-8">
-               <span className="flex items-center gap-2"><FileType size={16}/> Supports PDF</span>
-               <span className="flex items-center gap-2"><Sparkles size={16}/> Powered by Gemini 2.5</span>
+               <span className="flex items-center gap-2"><FileType size={16}/> {t('upload.supportsPdf')}</span>
+               <span className="flex items-center gap-2"><Sparkles size={16}/> {t('upload.poweredBy')}</span>
             </div>
           </div>
         )}
@@ -453,14 +455,14 @@ const App: React.FC = () => {
               </div>
               <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-sm text-gray-500 text-center sm:text-left">
-                  When you&apos;re happy with your details, generate a polished resume preview.
+                  {t('editor.generatePreview')}
                 </p>
                 <button 
                   onClick={handleGenerate}
                   disabled={isGenerating}
                   className="w-full sm:w-auto bg-slate-900 text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-slate-800 shadow-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
                 >
-                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {generatedHtml ? 'Regenerate Resume' : 'Generate Resume'}</>}
+                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {generatedHtml ? t('editor.regenerateResume') : t('editor.generateResume')}</>}
                 </button>
               </div>
             </div>
@@ -473,9 +475,9 @@ const App: React.FC = () => {
       {/* Footer */}
       <footer className="border-t bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500">
-          <span>© {new Date().getFullYear()} EasyResume. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {t('footer.rights')}</span>
           <span>
-            Need help? Email us at{' '}
+            {t('footer.needHelp')} {' '}
             <a href="mailto:support@easyresume.app" className="text-primary hover:text-primary-dark font-medium">
               support@easyresume.app
             </a>
@@ -494,7 +496,7 @@ const App: React.FC = () => {
                    <div className="bg-linkedin text-white p-1.5 rounded-md shadow-sm">
                       <FileText size={20} />
                    </div>
-                   <h2 className="text-xl font-bold text-gray-800">Preview Mode</h2>
+                   <h2 className="text-xl font-bold text-gray-800">{t('preview.title')}</h2>
                  </div>
                  <button 
                    onClick={() => setShowPreviewModal(false)}
@@ -524,24 +526,24 @@ const App: React.FC = () => {
                       <div className="p-4 border-b bg-gray-50/50">
                          <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg">
                             <Sparkles size={20} className="text-amber-500 fill-amber-500" /> 
-                            AI Refinement
+                            {t('preview.aiRefinement')}
                          </h3>
                          <p className="text-sm text-gray-500 mt-1">
-                           Ask our AI to adjust the layout, fonts, or move sections around.
+                           {t('preview.aiRefinementSubtitle')}
                          </p>
                       </div>
                       <div className="flex-1 p-4 overflow-y-auto bg-gray-50/30">
                           <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                            <strong>Tip:</strong> Try saying <em>&quot;Move the Skills section to the top&quot;</em>.
+                            <strong>{t('preview.tip')}</strong> {t('preview.tipText')} <em>{t('preview.tipExample')}</em>.
                           </div>
                       </div>
                       <div className="p-4 border-t bg-white">
-                         <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Refinement Prompt</label>
+                         <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">{t('preview.refinementPrompt')}</label>
                          <div className="relative">
                            <textarea 
                               value={refinementPrompt}
                               onChange={(e) => setRefinementPrompt(e.target.value)}
-                              placeholder="Describe changes..."
+                              placeholder={t('preview.placeholder')}
                               className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none"
                               onKeyDown={(e) => {
                                  if(e.key === 'Enter' && !e.shiftKey) {
@@ -569,13 +571,13 @@ const App: React.FC = () => {
                     onClick={() => setActiveMobileTab('preview')}
                     className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'preview' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                   >
-                    <FileText size={18} /> Preview
+                    <FileText size={18} /> {t('preview.mobileTabPreview')}
                   </button>
                   <button 
                     onClick={() => setActiveMobileTab('refine')}
                     className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'refine' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                   >
-                    <Sparkles size={18} /> Refine
+                    <Sparkles size={18} /> {t('preview.mobileTabRefine')}
                   </button>
                 </div>
               </>
@@ -595,27 +597,27 @@ const App: React.FC = () => {
                     <div className="p-6 border-b bg-gray-50/50">
                        <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg">
                           <Sparkles size={20} className="text-amber-500 fill-amber-500" /> 
-                          AI Refinement
+                          {t('preview.aiRefinement')}
                        </h3>
                        <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-                         Ask our AI to adjust the layout, fonts, or move sections around.
+                         {t('preview.aiRefinementSubtitle')}
                        </p>
                     </div>
                     
                     <div className="flex-1 p-6 flex flex-col gap-4 overflow-y-auto bg-gray-50/30">
                         {/* Chat History / Suggestions could go here */}
                 <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                  <strong>Tip:</strong> Try saying <em>&quot;Move the Skills section to the top&quot;</em> or <em>&quot;Make the name larger and centered&quot;</em>.
+                  <strong>{t('preview.tip')}</strong> {t('preview.tipText')} <em>{t('preview.tipExampleDesktop')}</em>.
                 </div>
                     </div>
 
                     <div className="p-4 border-t bg-white">
-                       <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Refinement Prompt</label>
+                       <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">{t('preview.refinementPrompt')}</label>
                        <div className="relative">
                          <textarea 
                             value={refinementPrompt}
                             onChange={(e) => setRefinementPrompt(e.target.value)}
-                            placeholder="Describe changes (e.g., 'Add a blue border to headers')..."
+                            placeholder={t('preview.placeholderDesktop')}
                             className="w-full border-gray-300 rounded-xl p-4 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none transition-all"
                             onKeyDown={(e) => {
                                if(e.key === 'Enter' && !e.shiftKey) {
@@ -633,7 +635,7 @@ const App: React.FC = () => {
                          </button>
                        </div>
                        <div className="text-center mt-3">
-                          <span className="text-xs text-gray-400 font-mono">Seed: {seed}</span>
+                          <span className="text-xs text-gray-400 font-mono">{t('preview.seed')} {seed}</span>
                        </div>
                     </div>
                  </div>
@@ -653,6 +655,14 @@ const App: React.FC = () => {
         }
       `}</style>
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <MainApp />
+    </LanguageProvider>
   );
 };
 
