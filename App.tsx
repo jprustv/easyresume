@@ -207,6 +207,7 @@ const App: React.FC = () => {
       </header>
 
       {/* Marketing hero section */}
+      <div className={`transition-all duration-700 ease-in-out overflow-hidden ${hasData || isSuccess ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100'}`}>
       <section className="bg-gradient-to-r from-sky-50 to-indigo-50 border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 flex flex-col lg:flex-row items-center gap-10">
           {/* Left column: copy + CTAs */}
@@ -321,6 +322,7 @@ const App: React.FC = () => {
           </div>
         </div>
       </section>
+      </div>
 
   <main id="resume-builder" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
