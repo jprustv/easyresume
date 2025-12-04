@@ -162,7 +162,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       )}
 
       {hideHeader && (
-          <div className="absolute top-0 right-4 z-20 pt-4 flex gap-3">
+          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 sm:absolute sm:top-0 sm:right-4 sm:bottom-auto sm:left-auto sm:translate-x-0 sm:pt-4 sm:z-20 flex gap-3">
              <button 
                onClick={handleCheckout}
                disabled={isDownloading}

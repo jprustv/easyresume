@@ -509,11 +509,13 @@ const App: React.FC = () => {
                 {/* Mobile Tabs Content */}
                 <div className="flex-1 overflow-hidden relative flex flex-col">
                   {activeMobileTab === 'preview' ? (
-                    <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
-                       <div className="w-full max-w-[640px] flex flex-col">
-                          <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
-                       </div>
-                    </div>
+                    <>
+                      <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
+                         <div className="w-full max-w-[640px] flex flex-col">
+                            <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
+                         </div>
+                      </div>
+                    </>
                   ) : (
                     <div className="flex-1 bg-white flex flex-col overflow-hidden">
                       {/* Refinement Content for Mobile */}
