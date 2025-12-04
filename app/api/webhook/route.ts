@@ -3,6 +3,9 @@ import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -24,6 +27,7 @@ export async function POST(req: NextRequest) {
     const session = event.data.object as any;
     const userId = session.metadata?.userId;
     const resumeId = session.metadata?.resumeId as string | undefined;
+    const customerEmail = session.customer_details?.email || session.customer_email;
 
     if (userId && resumeId) {
       // Mark payment and link it to the specific resume
@@ -34,6 +38,26 @@ export async function POST(req: NextRequest) {
       if (error) {
         console.error('Database update failed:', error);
         return NextResponse.json({ error: 'DB Update Failed' }, { status: 500 });
+      }
+
+      // Send Email Notification via Resend
+      if (customerEmail) {
+        const downloadUrl = `${process.env.NEXT_PUBLIC_APP_URL}/?payment_success=true&resumeId=${resumeId}`;
+        try {
+          await resend.emails.send({
+            from: 'EasyResume <no-reply@easyresume.app>',
+            to: customerEmail,
+            // @ts-ignore - Resend types might not be fully up to date with template support in all versions
+            template: {
+              id: 'b81a970e-c44a-49c6-8495-856ba1aa6757',
+              variables: {
+                DOWNLOAD_URL: downloadUrl
+              }
+            } ,
+          });
+        } catch (emailErr) {
+          console.error('Error sending email:', emailErr);
+        }
       }
     }
   }

@@ -19,15 +19,16 @@
     "next": "^16.0.6",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "resend": "^6.5.2",
     "stripe": "^20.0.0",
     "uuid": "^13.0.0"
   },
   "devDependencies": {
-    "eslint": "^9.0.0",
-    "eslint-config-next": "16.0.6",
     "@types/node": "^22.14.0",
     "@types/react": "19.2.7",
     "@vitejs/plugin-react": "^5.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.0.6",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }
