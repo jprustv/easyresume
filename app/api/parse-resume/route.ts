@@ -30,6 +30,11 @@ export async function POST(req: NextRequest) {
           properties: {
             avatarUrl: { type: Type.STRING, description: 'Leave empty string' },
             fullName: { type: Type.STRING, description: 'First and Last Name' },
+            email: { type: Type.STRING, description: 'Email address' },
+            phone: { type: Type.STRING, description: 'Phone number' },
+            location: { type: Type.STRING, description: 'City, Country' },
+            linkedinUrl: { type: Type.STRING, description: 'LinkedIn Profile URL' },
+            portfolioUrl: { type: Type.STRING, description: 'Portfolio/Website URL' },
             role: { type: Type.STRING, description: 'Current Job Title' },
             headline: { type: Type.STRING, description: 'Professional Headline' },
             about: { type: Type.STRING, description: 'About/Summary section text' },

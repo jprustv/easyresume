@@ -31,6 +31,7 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
       
       Requirements:
       - Name: Extract full name.
+      - Contact: Extract email, phone, location, LinkedIn URL, Portfolio URL.
       - Role: Extract current or most recent job title.
       - Headline: Create a professional headline based on the role and experience (e.g., "Senior Software Engineer specializing in React").
       - About: Summarize the professional profile in 3-4 sentences.

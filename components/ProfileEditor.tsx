@@ -160,6 +160,36 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
            <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
              value={data.fullName} onChange={(e) => handleChange('fullName', e.target.value)} />
         </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <input type="email" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+              value={data.email} onChange={(e) => handleChange('email', e.target.value)} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Phone</label>
+            <input type="tel" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+              value={data.phone} onChange={(e) => handleChange('phone', e.target.value)} />
+          </div>
+        </div>
+        <div>
+           <label className="block text-sm font-medium text-gray-700">Location</label>
+           <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+             value={data.location} onChange={(e) => handleChange('location', e.target.value)} placeholder="City, Country" />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
+            <input type="url" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+              value={data.linkedinUrl || ''} onChange={(e) => handleChange('linkedinUrl', e.target.value)} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Portfolio URL</label>
+            <input type="url" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+              value={data.portfolioUrl || ''} onChange={(e) => handleChange('portfolioUrl', e.target.value)} />
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700">Current Role</label>

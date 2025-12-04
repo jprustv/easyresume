@@ -93,6 +93,7 @@ export const generateResumeHtml = async (
 
     INSTRUCTIONS:
     - Avatar: Use <img src="${PLACEHOLDER_IMG}" class="w-24 h-24 object-cover rounded-full border-2 border-slate-200" /> if placeholder exists.
+    - Contact Info: Display email, phone, location, LinkedIn, and Portfolio prominently near the top if provided.
     - Badges: If 'badgeUrl' exists, show as 32x32px icon next to cert name.
     - Colors: Professional slate/gray/blue text on WHITE background.
     - Typography: Sans-serif.

@@ -21,6 +21,11 @@ export interface Certification {
 export interface ProfileData {
   avatarUrl: string;
   fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedinUrl?: string;
+  portfolioUrl?: string;
   role: string;
   headline: string;
   about: string;
@@ -34,6 +39,11 @@ export interface ProfileData {
 export const INITIAL_PROFILE_DATA: ProfileData = {
   avatarUrl: "",
   fullName: "",
+  email: "",
+  phone: "",
+  location: "",
+  linkedinUrl: "",
+  portfolioUrl: "",
   role: "",
   headline: "",
   about: "",
