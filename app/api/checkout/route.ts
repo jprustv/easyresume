@@ -4,17 +4,26 @@ import { stripe } from '@/lib/stripe';
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId, resumeId } = await req.json();
+    const { userId, resumeId, language } = await req.json();
 
     if (!userId || !resumeId) {
       return NextResponse.json({ error: 'User ID and resume ID required' }, { status: 400 });
+    }
+
+    // Determine price based on language
+    // Default to USD ($4.99)
+    let priceId = 'price_REDACTED';
+    
+    // If Portuguese, use BRL (R$ 24.99)
+    if (language === 'pt') {
+      priceId = 'price_REDACTED';
     }
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
         {
-          price: 'price_REDACTED',
+          price: priceId,
           quantity: 1,
         },
       ],

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Download, Loader2, Lock, CheckCircle } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface ResumePreviewProps {
   htmlContent: string;
@@ -8,10 +9,15 @@ interface ResumePreviewProps {
 }
 
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false }) => {
+  const { language } = useLanguage();
   const [isDownloading, setIsDownloading] = useState(false);
   const [userId, setUserId] = useState<string>('');
   const [isMobile, setIsMobile] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+
+  // Pricing logic
+  const isBrazilian = language === 'pt';
+  const priceDisplay = isBrazilian ? 'R$ 24,99' : '$4.99';
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 1024);
@@ -125,7 +131,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       const checkoutRes = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, resumeId }),
+        body: JSON.stringify({ userId, resumeId, language }),
       });
 
       const { url } = await checkoutRes.json();
@@ -163,7 +169,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white rounded font-medium hover:from-primary-dark hover:to-primary-dark shadow transition-all disabled:opacity-70"
             >
               {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />} 
-              Remove Watermark ($4.99)
+              Remove Watermark ({priceDisplay})
             </button>
           </div>
         </div>
@@ -180,7 +186,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
                className={`flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70 ${!isMobile ? 'pointer-events-auto' : ''}`}
              >
                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}
-               Download Final ($4.99)
+               Download Final ({priceDisplay})
              </button>
           </div>
       )}
