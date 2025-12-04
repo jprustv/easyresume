@@ -12,11 +12,11 @@ export async function POST(req: NextRequest) {
 
     // Determine price based on language
     // Default to USD ($4.99)
-    let priceId = 'price_REDACTED';
+    let priceId = process.env.STIRPE_RESUME_PRICE_ID_USD;
     
     // If Portuguese, use BRL (R$ 24.99)
     if (language === 'pt') {
-      priceId = 'price_REDACTED';
+      priceId = process.env.STRIPE_RESUME_PRICE_ID_REAL;
     }
 
     const session = await stripe.checkout.sessions.create({
