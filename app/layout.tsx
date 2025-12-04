@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 export const metadata = {
   title: 'EasyResume',
   description: 'Create a standout resume in minutes',
+  icons: {
+    icon: '/favicon.svg',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
