@@ -10,7 +10,15 @@ interface ResumePreviewProps {
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false }) => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [userId, setUserId] = useState<string>('');
+  const [isMobile, setIsMobile] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     // Generate or retrieve a session user ID
@@ -162,11 +170,14 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       )}
 
       {hideHeader && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 sm:absolute sm:top-0 sm:right-4 sm:bottom-auto sm:left-auto sm:translate-x-0 sm:pt-4 sm:z-20 flex gap-3">
+          <div className={isMobile 
+            ? "fixed left-1/2 -translate-x-1/2 z-50 sm:absolute sm:top-0 sm:right-4 sm:bottom-auto sm:left-auto sm:translate-x-0 sm:pt-4 sm:z-20 flex gap-3" 
+            : "sticky top-4 z-50 flex justify-end px-4 w-full h-full overflow-visible pointer-events-none"
+          } style={isMobile ? {bottom: "6rem"} : {}}>
              <button 
                onClick={handleCheckout}
                disabled={isDownloading}
-               className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70"
+               className={`flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70 ${!isMobile ? 'pointer-events-auto' : ''}`}
              >
                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}
                Download Final ($4.99)
