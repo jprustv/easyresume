@@ -241,7 +241,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
             <div id="watermark-layer" className="absolute inset-0 z-[9999] pointer-events-none flex flex-wrap items-center justify-center content-center opacity-[0.15] -rotate-45 hidden">
                  {Array.from({ length: 10 }).map((_, i) => (
                     <div key={i} className="text-4xl font-bold text-slate-900 m-12 whitespace-nowrap">
-                       Generated with ResumeGen.ai
+                       Generated with EasyResume.app
                     </div>
                  ))}
             </div>
