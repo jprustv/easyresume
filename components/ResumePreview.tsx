@@ -56,29 +56,83 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
     setUserId(storedId);
   }, []);
 
-  // Generic PDF Generator Helper
-  const generatePdfBlob = async (element: HTMLElement): Promise<Blob | null> => {
-    // @ts-ignore
-    const html2canvas = window.html2canvas;
-    // @ts-ignore
-    const { jsPDF } = window.jspdf;
+  // PDF helper wired to AWS Lambda via API Gateway `resume-pdf` route.
+  // Use the public env var injected at build time. This must be set in local
+  // development and production (NEXT_PUBLIC_* variables are inlined by Next.js).
+  const RESUME_PDF_ENDPOINT =
+    (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_RESUME_PDF_ENDPOINT as string)) || '';
 
-    if (!html2canvas || !jsPDF) return null;
+  if (!RESUME_PDF_ENDPOINT) {
+    // Fail fast for debugging: if the environment variable isn't set, throw
+    // an explicit error rather than silently hitting a hardcoded value.
+    throw new Error('NEXT_PUBLIC_RESUME_PDF_ENDPOINT is not set. Please add it to your .env or environment config.');
+  }
 
-    // Wait for images
-    const images = Array.from(element.getElementsByTagName('img'));
-    await Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise((r) => { img.onload = r; img.onerror = r; })));
+  const base64ToBlob = (base64: string, mime = 'application/pdf') => {
+    const binary = atob(base64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  };
 
-    const canvas = await html2canvas(element, { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' });
-    const imgData = canvas.toDataURL('image/jpeg', 0.8);
-    
-    const pdfWidth = 595.28; 
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+  const csvNumbersToBlob = (csv: string, mime = 'application/pdf') => {
+    const numbers = csv.split(',').map(s => Number(s.trim()));
+    const uint8 = new Uint8Array(numbers);
+    return new Blob([uint8], { type: mime });
+  };
 
-    const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: [pdfWidth, pdfHeight] });
-    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-    
-    return pdf.output('blob');
+  const generateServerPdfBlob = async (html: string, fileName: string): Promise<Blob> => {
+    const res = await fetch(RESUME_PDF_ENDPOINT,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ html, fileName }),
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error('Failed to generate PDF via resume-pdf API');
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    const mediaType = contentType.split(';')[0].trim().toLowerCase();
+
+    // JSON fallback (pdfBase64)
+    if (mediaType === 'application/json') {
+      const json = await res.json();
+      const pdfBase64OrNumbers = json?.pdfBase64;
+      if (!pdfBase64OrNumbers) {
+        throw new Error('PDF response missing `pdfBase64` property');
+      }
+
+      // Detect if the returned property is a CSV of numbers
+      if (typeof pdfBase64OrNumbers === 'string' && /^[0-9,\s]+$/.test(pdfBase64OrNumbers.slice(0, 50))) {
+        return csvNumbersToBlob(pdfBase64OrNumbers);
+      }
+
+      // Otherwise assume it's a base64-encoded string
+      return base64ToBlob(pdfBase64OrNumbers as string);
+    }
+
+    // PDF binary
+    if (contentType.includes('application/pdf') || mediaType === 'application/pdf') {
+      return await res.blob();
+    }
+
+    // Other error responses
+    const bodyText = await res.text();
+    try {
+      const json = JSON.parse(bodyText);
+      if (json && json.error) throw new Error(json.error);
+    } catch (e) {
+      // If parsing fails, throw the raw text for easier debugging
+      throw new Error(bodyText || 'Unknown error from PDF generation endpoint');
+    }
   };
 
   // 1. FREE PREVIEW (Watermarked)
@@ -91,26 +145,47 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       const watermarkEl = printRef.current.querySelector('#watermark-layer');
       if (watermarkEl) watermarkEl.classList.remove('hidden');
 
-      const pdfBlob = await generatePdfBlob(printRef.current);
-      
+      const pdfBlob = await generateServerPdfBlob(
+        printRef.current.innerHTML,
+        'resume_preview_watermarked.pdf',
+      );
+
       // Hide watermark again
       if (watermarkEl) watermarkEl.classList.add('hidden');
 
-      if (pdfBlob) {
-        // Download directly in browser
-        const url = URL.createObjectURL(pdfBlob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'resume_preview_watermarked.pdf';
-        link.click();
-        URL.revokeObjectURL(url);
-      }
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'resume_preview_watermarked.pdf';
+      link.click();
+      URL.revokeObjectURL(url);
     } catch (e) {
       console.error(e);
       alert("Error generating preview.");
     } finally {
       setIsDownloading(false);
     }
+  };
+
+  // TEMPORARY: Bypass checkout and directly download the clean PDF
+  const bypassAndDownloadDirectly = async () => {
+    if (!printRef.current) return;
+
+    // Ensure watermark is hidden (server route generates a clean PDF)
+    const watermarkEl = printRef.current.querySelector('#watermark-layer');
+    if (watermarkEl) watermarkEl.classList.add('hidden');
+
+    const finalPdfBlob = await generateServerPdfBlob(
+      printRef.current.innerHTML,
+      'resume_final.pdf',
+    );
+
+    const url = URL.createObjectURL(finalPdfBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'resume_final.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   // 2. PAID DOWNLOAD (No Watermark)
@@ -123,8 +198,10 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       // Ensure watermark is hidden
       const watermarkEl = printRef.current.querySelector('#watermark-layer');
       if (watermarkEl) watermarkEl.classList.add('hidden');
-
-      const finalPdfBlob = await generatePdfBlob(printRef.current);
+      const finalPdfBlob = await generateServerPdfBlob(
+        printRef.current.innerHTML,
+        'resume_final.pdf',
+      );
       if (!finalPdfBlob) throw new Error("PDF generation failed");
 
       // B. Upload Clean PDF to Supabase (via API)
