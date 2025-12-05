@@ -1,0 +1,11 @@
+{
+  "name": "resume-pdf-lambda",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "type": "commonjs",
+  "dependencies": {
+    "@sparticuz/chromium": "^119.0.0",
+    "puppeteer-core": "^23.9.0"
+  }
+}
