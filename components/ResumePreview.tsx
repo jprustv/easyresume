@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Loader2, Lock, CheckCircle } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -135,60 +135,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
     }
   };
 
-  // 1. FREE PREVIEW (Watermarked)
-  const handleDownloadPreview = async () => {
-    if (!printRef.current) return;
-    setIsDownloading(true);
-
-    try {
-      // Temporarily show watermark
-      const watermarkEl = printRef.current.querySelector('#watermark-layer');
-      if (watermarkEl) watermarkEl.classList.remove('hidden');
-
-      const pdfBlob = await generateServerPdfBlob(
-        printRef.current.innerHTML,
-        'resume_preview_watermarked.pdf',
-      );
-
-      // Hide watermark again
-      if (watermarkEl) watermarkEl.classList.add('hidden');
-
-      const url = URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'resume_preview_watermarked.pdf';
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      console.error(e);
-      alert("Error generating preview.");
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
-  // TEMPORARY: Bypass checkout and directly download the clean PDF
-  const bypassAndDownloadDirectly = async () => {
-    if (!printRef.current) return;
-
-    // Ensure watermark is hidden (server route generates a clean PDF)
-    const watermarkEl = printRef.current.querySelector('#watermark-layer');
-    if (watermarkEl) watermarkEl.classList.add('hidden');
-
-    const finalPdfBlob = await generateServerPdfBlob(
-      printRef.current.innerHTML,
-      'resume_final.pdf',
-    );
-
-    const url = URL.createObjectURL(finalPdfBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'resume_final.pdf';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // 2. PAID DOWNLOAD (No Watermark)
+  // PAID DOWNLOAD (No Watermark)
   const handleCheckout = async () => {
     if (!printRef.current || !userId) return;
     setIsDownloading(true);
@@ -248,29 +195,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
   return (
     <div className="h-full flex flex-col relative">
-      {!hideHeader && (
-        <div className="flex justify-between items-center mb-4 gap-4">
-          <h2 className="text-xl font-bold text-gray-800">Preview</h2>
-          
-          <div className="flex items-center gap-2">
-            <button 
-              onClick={handleDownloadPreview}
-              disabled={isDownloading}
-              className="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors text-sm disabled:opacity-70"
-            >
-              <Download size={14} /> Preview (Watermarked)
-            </button>
-            <button 
-              onClick={handleCheckout}
-              disabled={isDownloading}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white rounded font-medium hover:from-primary-dark hover:to-primary-dark shadow transition-all disabled:opacity-70"
-            >
-              {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />} 
-              Remove Watermark ({priceDisplay})
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Header removed (Preview/Watermarked buttons are intentionally disabled). */}
 
       {hideHeader && (
           <div className={isMobile 
@@ -284,14 +209,14 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
              >
                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}
                Download Final ({priceDisplay})
-             </button>
+            </button>
           </div>
       )}
       
-      {/* Visible Preview Area */}
-      <div className={`flex-1 overflow-auto rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
-        <div className="relative min-h-full">
-           <div className="transform origin-top-left lg:origin-top scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 w-[190%] sm:w-[160%] md:w-[140%] lg:w-full lg:mx-auto transition-transform">
+    {/* Visible Preview Area */}
+  <div className={`flex-1 overflow-auto rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
+       <div className="relative min-h-full">
+       <div className="transform origin-top-left lg:origin-top scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 w-[190%] sm:w-[160%] md:w-[140%] lg:w-full lg:mx-auto transition-transform">
               <div dangerouslySetInnerHTML={{ __html: htmlContent }} className="bg-white shadow-2xl min-h-[297mm] w-[210mm] inline-block" />
               
               {/* Visual Overlay Watermark for UI Preview */}
@@ -300,7 +225,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
                      PREVIEW MODE • PREVIEW MODE • PREVIEW MODE
                   </div>
               </div>
-           </div>
+        </div>
         </div>
       </div>
 
