@@ -1,0 +1,48 @@
+# NOTE: This workflow is a reference/draft only — it has not been
+# implemented or tested against our infra. Please confirm secrets and
+# permissions before enabling this in production (or use the local
+# `deploy.ps1` script to deploy the Lambda container image).
+name: Build and deploy Lambda container image
+
+on:
+  # Manual-only workflow: run from the Actions UI (workflow_dispatch).
+  # This prevents accidental runs on pushes to main.
+  workflow_dispatch: {}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build and push Docker image
+        env:
+          ECR_URI: ${{ secrets.ECR_URI }}
+        run: |
+          IMAGE_TAG=${GITHUB_SHA}
+          docker build -t $ECR_URI:${IMAGE_TAG} ./lambda/resume-pdf-generator
+          docker push $ECR_URI:${IMAGE_TAG}
+
+      - name: Update Lambda function with new image
+        env:
+          ECR_URI: ${{ secrets.ECR_URI }}
+          LAMBDA_NAME: ${{ secrets.LAMBDA_FUNCTION_NAME }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          IMAGE_TAG=${GITHUB_SHA}
+          aws lambda update-function-code --function-name ${LAMBDA_NAME} --image-uri ${ECR_URI}:${IMAGE_TAG} --region ${AWS_REGION}
