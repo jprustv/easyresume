@@ -9,7 +9,7 @@ import ResumePreview from './components/ResumePreview';
 
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 
-const MainApp: React.FC = () => {
+const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
   const { t } = useLanguage();
   const [profileData, setProfileData] = useState<ProfileData>(INITIAL_PROFILE_DATA);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -658,12 +658,12 @@ const MainApp: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
+function App({ initialLanguage }: { initialLanguage?: 'en' | 'pt' }) {
   return (
-    <LanguageProvider>
-      <MainApp />
+    <LanguageProvider initialLanguage={initialLanguage}>
+      <MainApp initialLanguage={initialLanguage} />
     </LanguageProvider>
   );
-};
+}
 
 export default App;

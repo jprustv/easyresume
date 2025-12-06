@@ -13,18 +13,41 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<Language>('en');
+export const LanguageProvider: React.FC<{ children: ReactNode; initialLanguage?: Language }> = ({ children, initialLanguage }) => {
+  const getInitialLanguage = (): Language => {
+    // Client-side localStorage override
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('resumegen_lang');
+        if (saved === 'pt' || saved === 'en') return saved as Language;
+      } catch (e) {
+        // ignore errors reading localStorage
+      }
+    }
+
+    // Browser language fallback
+    if (typeof navigator !== 'undefined') {
+      const browserLang = navigator.language.toLowerCase();
+      return browserLang.startsWith('pt') ? 'pt' : 'en';
+    }
+
+    // Default
+    return 'en';
+  };
+
+  const [language, setLanguage] = useState<Language>(() => {
+    if (initialLanguage === 'pt' || initialLanguage === 'en') return initialLanguage as Language;
+    return getInitialLanguage();
+  });
 
   useEffect(() => {
-    // Detect browser language
-    const browserLang = navigator.language.toLowerCase();
-    if (browserLang.startsWith('pt')) {
-      setLanguage('pt');
-    } else {
-      setLanguage('en');
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('resumegen_lang', language);
+    } catch (e) {
+      // ignore write errors
     }
-  }, []);
+  }, [language]);
 
   const translations: Record<Language, Translations> = {
     en,
