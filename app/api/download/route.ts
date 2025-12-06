@@ -11,14 +11,22 @@ export async function GET(req: NextRequest) {
   }
 
   // 1. Verify Payment Status and fetch resume storage path
-  const { data: payment, error: paymentError } = await supabaseAdmin
+  // Use ordered query to pick the most recent payment for this resumeId
+  const { data: payments, error: paymentsError } = await supabaseAdmin
     .from('payments')
-    .select('has_paid, resume_id')
+    .select('has_paid, resume_id, created_at')
     .eq('resume_id', resumeId)
     .eq('has_paid', true)
-    .maybeSingle();
+    .order('created_at', { ascending: false })
+    .limit(1);
 
-  if (paymentError || !payment?.has_paid || !payment.resume_id) {
+  if (paymentsError) {
+    return new NextResponse('Payment Required', { status: 403 });
+  }
+
+  const payment = Array.isArray(payments) && payments.length > 0 ? payments[0] : null;
+
+  if (!payment || !payment.has_paid || !payment.resume_id) {
     return new NextResponse('Payment Required', { status: 403 });
   }
 
