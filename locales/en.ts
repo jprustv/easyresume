@@ -65,4 +65,9 @@ export const en = {
     rights: "EasyResume. All rights reserved.",
     needHelp: "Need help? Email us at",
   }
+  ,
+  errors: {
+    paymentVerification: "We couldn't verify the payment for this resume. If you've already paid, please contact support and include your session ID.",
+    downloadFailed: "We couldn't download your resume. Please try again or contact support if the problem persists.",
+  }
 };

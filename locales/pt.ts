@@ -65,4 +65,9 @@ export const pt = {
     rights: "EasyResume. Todos os direitos reservados.",
     needHelp: "Precisa de ajuda? Envie um e-mail para",
   }
+  ,
+  errors: {
+    paymentVerification: "Não foi possível verificar o pagamento deste currículo. Se você já pagou, entre em contato com o suporte e inclua seu ID de sessão.",
+    downloadFailed: "Não foi possível baixar seu currículo. Tente novamente ou entre em contato com o suporte se o problema persistir.",
+  }
 };

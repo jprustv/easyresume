@@ -1,10 +1,25 @@
+export class DownloadError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function downloadFromApi(
   url: string,
   filename = 'download.pdf',
   onProgress?: (p: number) => void
 ): Promise<void> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error('Download failed');
+  if (!res.ok) {
+    let msg = `Download failed with code ${res.status}`;
+    try {
+      const txt = await res.text();
+      msg = txt || msg;
+    } catch (_) {}
+    throw new DownloadError(msg, res.status);
+  }
 
   const contentType = res.headers.get('content-type') || '';
   const mediaType = contentType.split(';')[0].trim().toLowerCase();

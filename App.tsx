@@ -8,6 +8,7 @@ import ProfileEditor from './components/ProfileEditor';
 import ResumePreview from './components/ResumePreview';
 
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+import { NotificationProvider, useNotification } from './contexts/NotificationContext';
 import downloadFromApi from './lib/download';
 
 const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
@@ -107,12 +108,22 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     localStorage.removeItem('resumegen_uid');
   };
 
+  const { showError } = useNotification();
+
   const handleDownloadFinal = async () => {
     if (!successResumeId) return;
     setIsDownloadingFinal(true);
   
     try {
       await downloadFromApi(`/api/download?resumeId=${successResumeId}`, 'Resume_Final.pdf');
+    } catch (err: any) {
+      console.error(err);
+      if (err instanceof Error && 'status' in err && (err as any).status === 403) {
+        // Translate and show friendly message
+        showError(t('errors.paymentVerification'));
+      } else {
+        showError(t('errors.downloadFailed'));
+      }
     } finally {
       setIsDownloadingFinal(false);
     }
@@ -677,7 +688,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
 function App({ initialLanguage }: { initialLanguage?: 'en' | 'pt' }) {
   return (
     <LanguageProvider initialLanguage={initialLanguage}>
-      <MainApp initialLanguage={initialLanguage} />
+      <NotificationProvider>
+        <MainApp initialLanguage={initialLanguage} />
+      </NotificationProvider>
     </LanguageProvider>
   );
 }
