@@ -50,6 +50,7 @@ export const pt = {
     placeholder: "Descreva as alterações...",
     placeholderDesktop: "Descreva as alterações (ex: 'Adicione uma borda azul aos cabeçalhos')...",
     seed: "Seed:",
+    downloading: "Baixando...",
   },
   success: {
     title: "Pagamento Realizado!",
@@ -58,6 +59,7 @@ export const pt = {
     createNew: "Criar Novo Currículo",
     resetWarning: "Começar de novo irá redefinir seu progresso atual.",
     previewNotAvailable: "Prévia não disponível",
+    downloadingPdf: "Baixando...",
   },
   footer: {
     rights: "EasyResume. Todos os direitos reservados.",

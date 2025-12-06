@@ -50,6 +50,7 @@ export const en = {
     placeholder: "Describe changes...",
     placeholderDesktop: "Describe changes (e.g., 'Add a blue border to headers')...",
     seed: "Seed:",
+    downloading: "Downloading...",
   },
   success: {
     title: "Payment Successful!",
@@ -58,6 +59,7 @@ export const en = {
     createNew: "Create New Resume",
     resetWarning: "Starting over will reset your current progress.",
     previewNotAvailable: "Preview not available",
+    downloadingPdf: "Downloading...",
   },
   footer: {
     rights: "EasyResume. All rights reserved.",

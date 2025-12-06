@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useRef } from 'react';
-import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download } from 'lucide-react';
+import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download, Loader2 } from 'lucide-react';
 import { parseResume } from './services/resumeService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
 import ProfileEditor from './components/ProfileEditor';
 import ResumePreview from './components/ResumePreview';
 
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+import downloadFromApi from './lib/download';
 
 const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
   const { t } = useLanguage();
@@ -22,6 +23,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
+  const [isDownloadingFinal, setIsDownloadingFinal] = useState<boolean>(false);
   
   // Mobile responsiveness
   const [isMobile, setIsMobile] = useState<boolean>(false);
@@ -105,14 +107,15 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     localStorage.removeItem('resumegen_uid');
   };
 
-  const handleDownloadFinal = () => {
+  const handleDownloadFinal = async () => {
     if (!successResumeId) return;
-    const downloadLink = document.createElement('a');
-    downloadLink.href = `/api/download?resumeId=${successResumeId}`;
-    downloadLink.download = 'Resume_Final.pdf';
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
+    setIsDownloadingFinal(true);
+  
+    try {
+      await downloadFromApi(`/api/download?resumeId=${successResumeId}`, 'Resume_Final.pdf');
+    } finally {
+      setIsDownloadingFinal(false);
+    }
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -364,10 +367,23 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 {/* Actions */}
                 <div className="w-full flex flex-col gap-3 justify-center mt-4">
                   <button 
+                    id="download-final-app"
+                    data-source="app-success"
                     onClick={handleDownloadFinal}
-                    className="w-full bg-primary text-white py-3 sm:py-4 px-4 sm:px-6 rounded-xl font-bold text-base sm:text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2 sm:gap-3"
+                    disabled={isDownloadingFinal}
+                    aria-busy={isDownloadingFinal}
+                    className="w-full bg-primary text-white py-3 sm:py-4 px-4 sm:px-6 rounded-xl font-bold text-base sm:text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-70"
                   >
-                    <Download size={22} className="sm:h-6 sm:w-6" /> {t('success.downloadPdf')}
+                    {isDownloadingFinal ? (
+                      <>
+                        <Loader2 className="animate-spin" />
+                        <span>{t('success.downloadingPdf')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download size={22} className="sm:h-6 sm:w-6" /> {t('success.downloadPdf')}
+                      </>
+                    )}
                   </button>
                   
                   <button 
