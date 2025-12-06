@@ -6,10 +6,12 @@ import { useLanguage } from '../contexts/LanguageContext';
 interface ResumePreviewProps {
   htmlContent: string;
   hideHeader?: boolean;
+  isPreviewLoading?: boolean;
 }
 
-const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false }) => {
+const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false }) => {
   const { language } = useLanguage();
+  const isLoading = isPreviewLoading;
   const [isDownloading, setIsDownloading] = useState(false);
   const [userId, setUserId] = useState<string>('');
   const [isMobile, setIsMobile] = useState(false);
@@ -152,10 +154,12 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       if (!finalPdfBlob) throw new Error("PDF generation failed");
 
       // B. Upload Clean PDF to Supabase (via API)
-      const formData = new FormData();
-      formData.append('file', finalPdfBlob);
+  const formData = new FormData();
+  formData.append('file', finalPdfBlob);
       formData.append('userId', userId);
       formData.append('type', 'final');
+  // Attach the generated HTML so the server can persist it for previewing after redirect
+  formData.append('html', htmlContent);
 
       const uploadRes = await fetch('/api/upload', {
         method: 'POST',
@@ -164,7 +168,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
       if (!uploadRes.ok) throw new Error("Failed to upload resume for processing");
 
-      const uploadJson = await uploadRes.json();
+  const uploadJson = await uploadRes.json();
+  console.log('Upload response', uploadJson);
       const resumeId = uploadJson.resumeId as string | undefined;
       if (!resumeId) throw new Error("Missing resumeId from upload response");
 
@@ -204,7 +209,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
           } style={isMobile ? {bottom: "6rem"} : {}}>
              <button 
                onClick={handleCheckout}
-               disabled={isDownloading}
+               disabled={isDownloading || isLoading || !htmlContent}
                className={`flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70 ${!isMobile ? 'pointer-events-auto' : ''}`}
              >
                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Lock size={14} />}

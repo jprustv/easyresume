@@ -25,6 +25,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
   const [isDownloadingFinal, setIsDownloadingFinal] = useState<boolean>(false);
+  const [isFetchingPreview, setIsFetchingPreview] = useState<boolean>(false);
   
   // Mobile responsiveness
   const [isMobile, setIsMobile] = useState<boolean>(false);
@@ -78,15 +79,35 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     const userId = params.get('userId');
     const resumeId = params.get('resumeId');
 
-    if (paymentSuccess === 'true' && resumeId) {
+  if (paymentSuccess === 'true' && resumeId) {
       // Clear the URL parameters
       window.history.replaceState({}, '', window.location.pathname);
       
       // Restore HTML from localStorage
-      const savedHtml = localStorage.getItem('resumegen_html');
-      if (savedHtml) {
-        setGeneratedHtml(savedHtml);
-      }
+      // Prefer server-stored preview where available; fallback to localStorage
+      (async () => {
+        setIsFetchingPreview(true);
+        try {
+          const previewResp = await fetch(`/api/preview?resumeId=${resumeId}`);
+          if (previewResp.ok) {
+            const body = await previewResp.json();
+            if (body?.html) {
+              setGeneratedHtml(body.html);
+            } else {
+              const savedHtml = localStorage.getItem('resumegen_html');
+              if (savedHtml) setGeneratedHtml(savedHtml);
+            }
+          } else {
+            const savedHtml = localStorage.getItem('resumegen_html');
+            if (savedHtml) setGeneratedHtml(savedHtml);
+          }
+        } catch (err) {
+          const savedHtml = localStorage.getItem('resumegen_html');
+          if (savedHtml) setGeneratedHtml(savedHtml);
+        } finally {
+          setIsFetchingPreview(false);
+        }
+      })();
 
       setIsSuccess(true);
       setSuccessResumeId(resumeId);
@@ -368,10 +389,17 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                         </div>
                      </div>
                    ) : (
-                     <div className="text-gray-400 flex flex-col items-center">
-                       <FileText size={48} className="mb-2" />
-                       <p>{t('success.previewNotAvailable')}</p>
-                     </div>
+                     isFetchingPreview ? (
+                       <div className="text-gray-400 flex flex-col items-center">
+                         <Loader2 className="animate-spin mb-2" />
+                         <p>{t('preview.downloading')}</p>
+                       </div>
+                     ) : (
+                       <div className="text-gray-400 flex flex-col items-center">
+                         <FileText size={48} className="mb-2" />
+                         <p>{t('success.previewNotAvailable')}</p>
+                       </div>
+                     )
                    )}
                 </div>
 
@@ -381,8 +409,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                     id="download-final-app"
                     data-source="app-success"
                     onClick={handleDownloadFinal}
-                    disabled={isDownloadingFinal}
-                    aria-busy={isDownloadingFinal}
+                    disabled={isDownloadingFinal || isFetchingPreview}
+                    aria-busy={isDownloadingFinal || isFetchingPreview}
                     className="w-full bg-primary text-white py-3 sm:py-4 px-4 sm:px-6 rounded-xl font-bold text-base sm:text-lg hover:bg-primary-dark shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-70"
                   >
                     {isDownloadingFinal ? (
@@ -543,7 +571,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                     <>
                       <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                          <div className="w-full max-w-[640px] flex flex-col">
-                            <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
+                            <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} />
                          </div>
                       </div>
                     </>
@@ -615,7 +643,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                  <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                      {/* Using the ResumePreview component without its internal header */}
                      <div className="w-full flex flex-col">
-                        <ResumePreview htmlContent={generatedHtml} hideHeader={true} />
+                        <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} />
                      </div>
                  </div>
                  

@@ -14,7 +14,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const arrayBuffer = await file.arrayBuffer();
+  const arrayBuffer = await file.arrayBuffer();
+  const htmlContent = formData.get('html') as string | null;
 
     // Generate a unique resume ID so we never overwrite previous files
     const resumeId = randomUUID();
@@ -50,7 +51,31 @@ export async function POST(req: NextRequest) {
       throw new Error('Resume record creation failed');
     }
 
-    return NextResponse.json({ success: true, resumeId: resumeRow.id });
+    // Optionally store the preview HTML alongside the PDF so it's available on success pages
+    // Track whether the html upload succeeded so the client can detect it.
+  let htmlUploaded = false;
+  let htmlPathUploaded: string | null = null;
+    if (htmlContent) {
+      try {
+        const htmlPath = `${userId}/resumes/${resumeId}.html`;
+        const htmlBuffer = Buffer.from(htmlContent, 'utf8');
+        const { error: htmlUploadError } = await supabaseAdmin.storage
+          .from('resumes')
+          .upload(htmlPath, htmlBuffer, { contentType: 'text/html', upsert: false });
+
+        if (htmlUploadError) {
+          console.warn('Failed to upload preview HTML', htmlUploadError);
+        } else {
+          htmlUploaded = true;
+          htmlPathUploaded = htmlPath;
+          console.log('Uploaded preview HTML to', htmlPath);
+        }
+      } catch (err) {
+        console.warn('Failed saving preview HTML', err);
+      }
+    }
+
+  return NextResponse.json({ success: true, resumeId: resumeRow.id, htmlUploaded, htmlPath: htmlPathUploaded });
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

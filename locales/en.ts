@@ -50,7 +50,7 @@ export const en = {
     placeholder: "Describe changes...",
     placeholderDesktop: "Describe changes (e.g., 'Add a blue border to headers')...",
     seed: "Seed:",
-    downloading: "Downloading...",
+  downloading: "Loading your resume...",
   },
   success: {
     title: "Payment Successful!",

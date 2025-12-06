@@ -50,7 +50,7 @@ export const pt = {
     placeholder: "Descreva as alterações...",
     placeholderDesktop: "Descreva as alterações (ex: 'Adicione uma borda azul aos cabeçalhos')...",
     seed: "Seed:",
-    downloading: "Baixando...",
+  downloading: "Carregando seu currículo...",
   },
   success: {
     title: "Pagamento Realizado!",
