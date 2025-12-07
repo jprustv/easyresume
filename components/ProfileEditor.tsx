@@ -134,14 +134,24 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
   };
 
   // --- Photo Upload ---
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [processingAvatar, setProcessingAvatar] = useState(false);
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+    try {
+      setProcessingAvatar(true);
+      const dataUrl = await resizeImageToDataUrl(file, 256, 'image/webp', 0.8);
+      handleChange('avatarUrl', dataUrl);
+    } catch (err) {
+      console.error('[ProfileEditor] handlePhotoUpload resize error:', err);
+      // fallback: set raw data URL
       const reader = new FileReader();
       reader.onloadend = () => {
         handleChange('avatarUrl', reader.result as string);
       };
       reader.readAsDataURL(file);
+    } finally {
+      setProcessingAvatar(false);
     }
   };
 
@@ -168,9 +178,11 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
              <label className="block text-sm font-medium text-gray-700 mb-1">Profile Photo</label>
              <button 
                onClick={() => fileInputRef.current?.click()}
-               className="text-sm flex items-center gap-2 bg-white px-3 py-2 border rounded hover:bg-gray-50 text-gray-700 font-medium shadow-sm transition-colors"
+               disabled={processingAvatar}
+               className={`text-sm flex items-center gap-2 bg-white px-3 py-2 border rounded hover:bg-gray-50 text-gray-700 font-medium shadow-sm transition-colors ${processingAvatar ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}`}
              >
-               <Upload size={14} /> Upload Photo
+               <Upload size={14} />
+               <span>{processingAvatar ? 'Processing…' : 'Upload Photo'}</span>
              </button>
              <input 
                ref={fileInputRef} 
@@ -179,7 +191,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                className="hidden" 
                onChange={handlePhotoUpload} 
              />
-             <p className="text-xs text-gray-500 mt-1">Recommended: Square JPG or PNG</p>
+             <p className="text-xs text-gray-500 mt-1">Recommended: Square JPG or PNG. Avatars are resized to 256x256 and stored as Data URLs.</p>
            </div>
         </div>
 
