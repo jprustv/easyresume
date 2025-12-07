@@ -36,3 +36,33 @@ next-env.d.ts
  
 # TypeScript incremental build cache
 tsconfig.tsbuildinfo
+
+# Ignore Lambda extract-images built artifacts, compiled libs and caches
+/lambda/extract-images-from-pdf/bin/
+/lambda/extract-images-from-pdf/*.zip
+/lambda/extract-images-from-pdf/*.exe
+/lambda/extract-images-from-pdf/*.so
+/lambda/extract-images-from-pdf/**/*.so
+/lambda/extract-images-from-pdf/**/*.a
+/lambda/extract-images-from-pdf/__pycache__/
+/lambda/extract-images-from-pdf/**/*.pyc
+/lambda/extract-images-from-pdf/pymupdf-*/
+/lambda/extract-images-from-pdf/pymupdf-*.dist-info/
+/lambda/extract-images-from-pdf/pymupdf/mupdf-devel/
+
+# Don't track node_modules inside any lambda folder
+lambda/**/node_modules/
+
+# Local python/virtualenvs and general python caches
+venv/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+**/*.pyd
+**/*.so
+**/*.dll
+
+# Ignore lambda build artifacts and compiled python wheel info
+lambda/**/dist/
+lambda/**/build/
+lambda/**/*.egg-info/
