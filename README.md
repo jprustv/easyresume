@@ -227,6 +227,7 @@ If this succeeds locally, your Vercel build should also succeed, assuming env va
   - `app/success/page.tsx` – Payment success page.
   - `app/api/*/route.ts` – API routes (upload, checkout, webhook, download, Gemini helpers, etc.).
 - `components/` – UI components like `ProfileEditor` and `ResumePreview`.
+  - `ProfileEditor` – Badge uploads are manual only; uploaded badge images are resized to 256x256 on the client and stored as small Data URL strings (the app does not automatically lookup badges).
 - `services/` – Client and server helpers (Gemini, resume parsing, LinkedIn integration).
 - `lib/` – Shared clients (Stripe, Supabase admin, etc.).
 
