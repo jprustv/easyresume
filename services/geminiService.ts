@@ -9,50 +9,11 @@ if (!apiKey) {
 
 const ai = new GoogleGenAI({ apiKey });
 
-export const findCertificationBadge = async (name: string, issuer: string): Promise<string> => {
-  if (!name) return "";
-  
-  try {
-    const prompt = `
-      Find a DIRECT, PUBLICLY ACCESSIBLE image URL for the official generic logo or icon of the certification: "${name}" issued by "${issuer}".
-      
-      CRITICAL RULES:
-      1. The URL MUST point directly to an image file (png, jpg, jpeg, svg, webp).
-      2. It MUST be the GENERIC logo/badge used for marketing, NOT a specific person's earned credential or a private image.
-      3. Avoid URLs that look like specific user assets (e.g., some deep links into credly/badgr that expire or require auth).
-      4. Return ONLY the raw URL string. Do not wrap in markdown or add text.
-      5. If no suitable public image is found, return "NOT_FOUND".
-    `;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-      config: {
-        tools: [{ googleSearch: {} }],
-      }
-    });
-    
-    const text = response.text?.trim() || "";
-    
-    // Regex to find http/https URLs. 
-    // We exclude whitespace, quotes, and common markdown delimiters.
-    const urlMatch = text.match(/https?:\/\/[^\s"']+/);
-    
-    if (urlMatch && !text.includes("NOT_FOUND")) {
-      let url = urlMatch[0];
-      
-      // Fix: Remove trailing punctuation that might have been captured (.,;))
-      url = url.replace(/[.,;)]+$/, '');
-      
-      return url;
-    }
-    
-    return "";
-  } catch (e) {
-    console.error("Badge search failed", e);
-    return "";
-  }
-};
+// NOTE: `findCertificationBadge` server-side AI-based badge search was removed.
+// Badge lookup is no longer supported on the server. The UI now supports a
+// client-side upload which places the badge image as a Data URL into the
+// `cert.badgeUrl` field (similar to `avatarUrl`) so the resume generator can
+// render inline images without requiring a server-side upload step.
 
 export const generateResumeHtml = async (
   data: ProfileData, 
