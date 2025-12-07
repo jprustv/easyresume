@@ -112,7 +112,7 @@ export const generateResumeHtml = async (
 
     let html = response.text || "";
     
-    // Clean up markdown
+  // Clean up markdown
     html = html.replace(/```html/g, '').replace(/```/g, '');
     
     // Inject avatar (validated) - ensure we only replace the placeholder
@@ -133,6 +133,105 @@ export const generateResumeHtml = async (
       // Replace all occurrences of the token with the original data URL.
       html = html.replaceAll(token, dataUrl);
     });
+
+  // Post-process templating constructs that some models may emit.
+    // 1) Expand simple Jinja-style for loops {% for item in data.collection %}...{% endfor %}
+    // 2) Evaluate if-blocks {% if data.field %}...{% endif %}
+    // 3) Replace direct mustache placeholders like {{data.field}} or {{item.prop}}
+
+    const replaceMustache = (tpl: string, ctx: Record<string, any>) => {
+      return tpl.replace(/{{\s*([\w.]+)\s*}}/g, (_, path) => {
+        const parts = path.split('.');
+        let v: any = ctx;
+        for (const p of parts) {
+          if (v && p in v) v = v[p];
+          else { v = undefined; break; }
+        }
+        if (v === undefined || v === null) return '';
+        if (typeof v === 'object') return JSON.stringify(v);
+        return String(v);
+      });
+    };
+
+    // Evaluate if blocks that look like: {% if data.field %} ... {% endif %}
+    const evaluateIfBlocks = (tpl: string, ctx: Record<string, any>) => {
+      return tpl.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (_, path, inner) => {
+        const parts = path.split('.');
+        let v: any = ctx;
+        for (const p of parts) {
+          if (v && p in v) v = v[p]; else { v = undefined; break; }
+        }
+        if (v) return inner; // Keep inner content; will be processed later
+        return '';
+      });
+    };
+
+    // Expand for loops for top-level arrays like data.skills, data.experience, etc.
+    const expandForLoops = (tpl: string, ctx: Record<string, any>) => {
+      return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName, arrName, inner) => {
+        const arr = ctx[arrName];
+        if (!Array.isArray(arr)) return '';
+        let out = '';
+        for (const item of arr) {
+          // For each item, evaluate any if-blocks referencing the loop var or data
+          let rendered = inner;
+          // Process if-blocks that reference either data.* or the loop var
+          rendered = rendered.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (m, condition, content) => {
+            // condition may be like 'data.foo' or 'varName.prop'
+            const pathParts = condition.split('.');
+            let v: any = null;
+            if (pathParts[0] === varName) {
+              v = item;
+              for (let i = 1; i < pathParts.length; i++) v = v ? v[pathParts[i]] : undefined;
+            } else if (pathParts[0] === 'data') {
+              v = (ctx as any)[pathParts[1]];
+            }
+            return v ? content : '';
+          });
+          // Replace placeholders for loop var like {{varName}} or {{varName.prop}}
+          rendered = rendered.replace(/{{\s*`?\s*\b(?:`)?(\w+)(?:\.([\w]+))?\s*`?\s*}}/g, (_, vname, prop) => {
+            // This pattern isn't used elsewhere but keep a cautious approach
+            return '';
+          });
+          // Replace proper placeholders
+          rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
+            if (!prop) return String(item ?? '');
+            const val = (item as any)[prop];
+            return val == null ? '' : String(val);
+          });
+          // Replace any {{data.something}} inside with ctx values
+          rendered = replaceMustache(rendered, ctx);
+          out += rendered;
+        }
+        return out;
+      });
+    };
+
+    // Apply expansion and replacements. We run in rounds to ensure nested constructs are handled.
+    html = await postProcessGeneratedHtml(html, data as unknown as Record<string, any>, badgePlaceholderMap, AVATAR_PLACEHOLDER);
+
+  // If templating seems to persist after our best efforts, retry once with a stricter
+    // system instruction (lower randomness) to produce static content.
+    if (/(\{\{\s*data\.|\{%\s*(if|for)\s+)/i.test(html)) {
+      console.warn('Detected leftover templating constructs in generated HTML; retrying generation with stricter instruction and temperature=0.0');
+      const retryResp = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
+      });
+      let retryHtml = (retryResp.text || '').replace(/```html/g, '').replace(/```/g, '');
+      // Re-run the same transformations on the retry
+      if (hasAvatar && retryHtml.includes(AVATAR_PLACEHOLDER) && isValidImageDataUrl(data.avatarUrl)) {
+        retryHtml = retryHtml.replaceAll(AVATAR_PLACEHOLDER, data.avatarUrl as string);
+      }
+      Object.entries(badgePlaceholderMap).forEach(([token, dataUrl]) => {
+        if (isValidImageDataUrl(dataUrl)) retryHtml = retryHtml.replaceAll(token, dataUrl);
+      });
+      retryHtml = evaluateIfBlocks(retryHtml, data as unknown as Record<string, any>);
+      retryHtml = expandForLoops(retryHtml, data as unknown as Record<string, any>);
+      retryHtml = replaceMustache(retryHtml, data as unknown as Record<string, any>);
+      html = retryHtml;
+    }
     
     return html;
   } catch (error) {
@@ -140,3 +239,79 @@ export const generateResumeHtml = async (
     throw new Error("Failed to generate resume HTML.");
   }
 };
+
+export async function postProcessGeneratedHtml(html: string, data: Record<string, any>, badgePlaceholderMap: Record<string, string>, avatarPlaceholder: string) {
+  // Utilities from earlier
+  const replaceMustache = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/{{\s*([\w.]+)\s*}}/g, (_, path) => {
+      const parts = path.split('.');
+      let v: any = ctx;
+      for (const p of parts) {
+        if (v && p in v) v = v[p];
+        else { v = undefined; break; }
+      }
+      if (v === undefined || v === null) return '';
+      if (typeof v === 'object') return JSON.stringify(v);
+      return String(v);
+    });
+  };
+
+  const evaluateIfBlocks = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (_, path, inner) => {
+      const parts = path.split('.');
+      let v: any = ctx;
+      for (const p of parts) {
+        if (v && p in v) v = v[p]; else { v = undefined; break; }
+      }
+      if (v) return inner; // Keep inner content; will be processed later
+      return '';
+    });
+  };
+
+  const expandForLoops = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName, arrName, inner) => {
+      const arr = ctx[arrName];
+      if (!Array.isArray(arr)) return '';
+      let out = '';
+      for (const item of arr) {
+        let rendered = inner;
+        rendered = rendered.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (m, condition, content) => {
+          const pathParts = condition.split('.');
+          let v: any = null;
+          if (pathParts[0] === varName) {
+            v = item;
+            for (let i = 1; i < pathParts.length; i++) v = v ? v[pathParts[i]] : undefined;
+          } else if (pathParts[0] === 'data') {
+            v = (ctx as any)[pathParts[1]];
+          }
+          return v ? content : '';
+        });
+        rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
+          if (!prop) return String(item ?? '');
+          const val = (item as any)[prop];
+          return val == null ? '' : String(val);
+        });
+        rendered = replaceMustache(rendered, ctx);
+        out += rendered;
+      }
+      return out;
+    });
+  };
+
+  // Run in passes
+  html = evaluateIfBlocks(html, data);
+  html = expandForLoops(html, data);
+  html = replaceMustache(html, data);
+  html = html.replace(/\{%\s*endif\s*%\}/g, '').replace(/\{%\s*endfor\s*%\}/g, '');
+  html = html.replace(/\{%\s*if\s+[\w.]+\s*%\}/g, '');
+
+  // Replace placeholders with real data for avatar and badges
+  if (avatarPlaceholder && data.avatarUrl && typeof data.avatarUrl === 'string') {
+    html = html.replaceAll(avatarPlaceholder, data.avatarUrl);
+  }
+  Object.entries(badgePlaceholderMap).forEach(([token, dataUrl]) => {
+    if (typeof dataUrl === 'string') html = html.replaceAll(token, dataUrl);
+  });
+
+  return html;
+}
