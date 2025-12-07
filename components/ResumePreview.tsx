@@ -168,8 +168,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
       if (!uploadRes.ok) throw new Error("Failed to upload resume for processing");
 
-  const uploadJson = await uploadRes.json();
-  console.log('Upload response', uploadJson);
+      const uploadJson = await uploadRes.json();
+ 
       const resumeId = uploadJson.resumeId as string | undefined;
       if (!resumeId) throw new Error("Missing resumeId from upload response");
 
