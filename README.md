@@ -232,3 +232,42 @@ If this succeeds locally, your Vercel build should also succeed, assuming env va
 - `lib/` – Shared clients (Stripe, Supabase admin, etc.).
 
 Use this as a reference when changing behavior or wiring new features.
+
+## 6. Testing
+
+Unit and integration tests are provided using Jest + ts-jest.
+
+Install dev dependencies:
+```bash
+npm install
+```
+
+Run the tests:
+```bash
+npm test
+```
+
+Notes:
+- Tests are located under `__tests__`.
+- Tests exclude the `__tests__` directory from TypeScript compilation; Jest uses ts-jest to compile tests.
+
+Run only the unit or integration suites:
+```bash
+npm run test:unit
+npm run test:integration
+```
+
+Run only tests that match a partial name (supports passing a partial file name or pattern):
+```bash
+# Example: runs only the integration test that contains 'generate-res' in the
+# file name (works with partial names like 'generate-res')
+npm run test:integration -- generate-res
+```
+
+Notes:
+- If you pass a partial pattern and no test files under the selected scope match, the runner prints a message and exits without running jest. This prevents accidentally running the wider test suite when your pattern matches nothing in the selected scope.
+
+Notes:
+- The `run-jest.cjs` script prints the fully constructed jest command and lists the test files it found that match your provided partial pattern (handy for debugging when no tests run).
+- The runner executes the local `node_modules/jest` binary directly for maximum compatibility on Windows and Unix platforms.
+
