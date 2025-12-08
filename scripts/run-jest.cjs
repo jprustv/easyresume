@@ -20,7 +20,8 @@ const baseArgs = [
   'jest',
   '--config', 'jest.config.cjs',
   '--passWithNoTests',
-  '--runInBand'
+  '--runInBand',
+  '--detectOpenHandles'
 ];
 
 // Build a pretty command string for debug visibility (we'll add the testPathPattern below)
