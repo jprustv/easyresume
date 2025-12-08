@@ -18,17 +18,23 @@ describe('generateResumeHtml (end-to-end with real AI)', () => {
       );
     }
 
-    const data: ProfileData = {
+  // Use realistic small SVG images encoded as base64 data URLs so both HTML and PDF render them reliably.
+  const avatarSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><rect width='100%' height='100%' fill='white'/><circle cx='64' cy='64' r='56' fill='#ff4500'/></svg>`;
+  const badgeSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='100%' height='100%' fill='transparent'/><circle cx='32' cy='32' r='28' fill='#ffd700'/></svg>`;
+  const avatarBase64 = `data:image/svg+xml;base64,${Buffer.from(avatarSvg).toString('base64')}`;
+  const badgeBase64 = `data:image/svg+xml;base64,${Buffer.from(badgeSvg).toString('base64')}`;
+
+  const data: ProfileData = {
       fullName: 'Integration Test User',
       headline: 'Senior Software Engineer',
       email: 'e2e@example.com',
       phone: '+1 555 555 5555',
       location: 'Remote',
       about: 'Experienced engineer with Node.js & GenAI expertise. Test payload.',
-      avatarUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQI12P4z8DwHwAFiAKbH+m8WwAAAABJRU5ErkJggg==',
+  avatarUrl: avatarBase64,
       skills: ['Node.js', 'Typescript', 'GenAI'],
       certifications: [
-        { name: 'Mock Certificate', issuer: 'CI', year: '2025', badgeUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQI12P4z8DwHwAFiAKbH+m8WwAAAABJRU5ErkJggg==' }
+  { name: 'Mock Certificate', issuer: 'CI', year: '2025', badgeUrl: badgeBase64 }
       ],
       experience: [
         { role: 'Engineer', company: 'Acme', start: '2020-01', end: '2021-01', description: 'Did stuff' }
