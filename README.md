@@ -267,6 +267,37 @@ npm run test:integration -- generate-res
 Notes:
 - If you pass a partial pattern and no test files under the selected scope match, the runner prints a message and exits without running jest. This prevents accidentally running the wider test suite when your pattern matches nothing in the selected scope.
 
+E2E / AI-based validation tests
+------------------------------
+Some integration tests are E2E and perform real AI API calls (we call the Gemini API). These tests are designed to be run manually or in CI when you have a valid API key. The E2E test will error if a valid `GEMINI_API_KEY` is not present or is set to the placeholder test token; the error will include helpful instructions on how to set the API key (env var or `.env.test`).
+
+To run the E2E tests locally:
+```bash
+# set your Gemini API key in the environment (PowerShell):
+$env:GEMINI_API_KEY = '<your-real-key>'
+npm run test:e2e
+```
+
+The e2e test validates generated HTML with a real AI auditor that returns a JSON { pass, errors } payload; tests assert the auditor returns a pass.
+
+You can also create a `.env.test` file at the project root with the following content (use `.env.test.example` as a template):
+```
+GEMINI_API_KEY=your_real_gemini_api_key_here
+```
+
+Note: the test runner loads `.env.test` and will override any existing environment variable values so long as the file is present. If you previously set a placeholder token as a global environment variable, delete or update it and restart your terminal to avoid it taking precedence.
+
+Produce local HTML output:
+--------------------------
+If you want the test to write the generated resume HTML to a local file for inspection, set the `PRODUCE_LOCAL_HTML_FILE` env variable to `true` before running the test. The test will write HTML files into `__tests__/integration/outputs` with Tailwind and Inter font loaded so you can open them in a browser and confirm visually.
+
+PowerShell example:
+```powershell
+$env:PRODUCE_LOCAL_HTML_FILE = 'true'
+$env:GEMINI_API_KEY = '<your-real-key>'
+npm run test:e2e
+```
+
 Notes:
 - The `run-jest.cjs` script prints the fully constructed jest command and lists the test files it found that match your provided partial pattern (handy for debugging when no tests run).
 - The runner executes the local `node_modules/jest` binary directly for maximum compatibility on Windows and Unix platforms.
