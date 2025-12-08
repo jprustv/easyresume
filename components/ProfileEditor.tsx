@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ProfileData, Experience, Education, Certification } from '../types';
-import { Trash2, Plus, Upload, User, Award } from 'lucide-react';
+import { Trash2, Plus, Upload, User, Award, Wand } from 'lucide-react';
 
 interface ProfileEditorProps {
   data: ProfileData;
@@ -135,6 +135,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
 
   // --- Photo Upload ---
   const [processingAvatar, setProcessingAvatar] = useState(false);
+  const [generatingHeadline, setGeneratingHeadline] = useState(false);
+  const [generatingAbout, setGeneratingAbout] = useState(false);
+  const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -201,7 +204,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
              value={data.fullName} onChange={(e) => handleChange('fullName', e.target.value)} />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700">Email</label>
             <input type="email" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
@@ -238,14 +241,46 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700">Headline</label>
-            <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
-              value={data.headline} onChange={(e) => handleChange('headline', e.target.value)} />
+            <div className="flex items-center gap-2">
+              <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+                value={data.headline} onChange={(e) => handleChange('headline', e.target.value)} />
+              <button
+                title="Generate Headline with AI"
+                onClick={async () => {
+                  try { setGeneratingHeadline(true);
+                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data }) });
+                    const json = await res.json();
+                    if (json?.text) handleChange('headline', json.text.trim());
+                  } catch (e) { console.error('AI headline error', e); }
+                  finally { setGeneratingHeadline(false); }
+                }}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded ${generatingHeadline ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+                <Wand size={14} />
+                <span className="text-sm">AI</span>
+              </button>
+            </div>
           </div>
         </div>
         <div>
            <label className="block text-sm font-medium text-gray-700">About Me</label>
-           <textarea rows={4} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
-             value={data.about} onChange={(e) => handleChange('about', e.target.value)} />
+           <div className="relative">
+             <textarea rows={4} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
+               value={data.about} onChange={(e) => handleChange('about', e.target.value)} />
+             <button
+               title="Generate About with AI"
+               onClick={async () => {
+                 try { setGeneratingAbout(true);
+                   const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data }) });
+                   const json = await res.json();
+                   if (json?.text) handleChange('about', json.text.trim());
+                 } catch (e) { console.error('AI about error', e); }
+                 finally { setGeneratingAbout(false); }
+               }}
+               className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${generatingAbout ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+               <Wand size={14} />
+               <span className="text-sm">AI</span>
+             </button>
+           </div>
         </div>
       </div>
 
@@ -263,7 +298,24 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
               <input placeholder="Company" value={exp.company} onChange={(e) => handleExperienceChange(idx, 'company', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
             </div>
             <input placeholder="Duration (e.g. 2020 - Present)" value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
-            <textarea placeholder="Description" value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
+            <div className="relative">
+              <textarea placeholder="Description" value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
+              <button
+                title="Generate Experience Description with AI"
+                onClick={async () => {
+                  try {
+                    setGeneratingExperience(idx);
+                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx }) });
+                    const json = await res.json();
+                    if (json?.text) handleExperienceChange(idx, 'description', json.text.trim());
+                  } catch (e) { console.error('AI experience description error', e); }
+                  finally { setGeneratingExperience(null); }
+                }}
+                className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${generatingExperience === idx ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+                <Wand size={14} />
+                <span className="text-sm">AI</span>
+              </button>
+            </div>
           </div>
         ))}
       </div>

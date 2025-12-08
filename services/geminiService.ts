@@ -240,6 +240,37 @@ export const generateResumeHtml = async (
   }
 };
 
+export const generateProfileFieldText = async (
+  data: ProfileData,
+  field: string,
+  options?: { experienceIndex?: number }
+): Promise<string> => {
+  if (!data) throw new Error('Missing profile data');
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
+  const ai = new GoogleGenAI({ apiKey });
+
+  const fieldFriendly = field.replace(/([A-Z])/g, ' $1').trim();
+  const systemInstruction = `You are an expert resume editor. Given a candidate's JSON data, produce a concise and professional text snippet suitable for the requested field (${fieldFriendly}). Use the candidate details to be as specific as possible. Return only the generated text without any markup or JSON.`;
+  // Build a concise prompt with relevant fields first; include a per-experience fragment if requested
+  const experienceFragment = options?.experienceIndex != null ? `Experience: ${JSON.stringify(data.experience[options.experienceIndex])}` : '';
+  const prompt = `Candidate JSON:\n${JSON.stringify(data, null, 2)}\n\n${experienceFragment}\nGenerate ${fieldFriendly} text:`;
+
+  try {
+    const res = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: { systemInstruction, temperature: 0.0 },
+    });
+    const text = res.text || '';
+    // Post-process: remove markdown, fences, or templating remnants.
+    return text.replace(/```[a-z]*|```/g, '').trim();
+  } catch (err) {
+    console.error('generateProfileFieldText', err);
+    throw err;
+  }
+};
+
 export async function postProcessGeneratedHtml(html: string, data: Record<string, any>, badgePlaceholderMap: Record<string, string>, avatarPlaceholder: string) {
   // Utilities from earlier
   const replaceMustache = (tpl: string, ctx: Record<string, any>) => {
