@@ -69,3 +69,4 @@ lambda/**/*.egg-info/
 
 # Ignore generated resume HTML files
 __tests__/**/*.html
+__tests__/**/*.pdf
