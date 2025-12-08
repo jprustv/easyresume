@@ -347,9 +347,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
           <button onClick={addCertification} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
         </div>
         {data.certifications.map((cert, idx) => (
-          <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm">
+          <div key={idx} className="p-4 pr-10 border rounded-lg bg-white relative shadow-sm">
             <button onClick={() => removeCertification(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
-            <div className="flex items-start gap-4">
+            <div className="flex flex-wrap items-start gap-4">
                {/* Badge Icon Display */}
                <div className="shrink-0">
                   {cert.badgeUrl ? (
@@ -362,9 +362,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   )}
                </div>
                
-               <div className="flex-1 space-y-2">
+               <div className="flex-1 space-y-2 min-w-0">
                   <div className="flex gap-2">
-                    <input placeholder="Certification Name" value={cert.name} onChange={(e) => handleCertificationChange(idx, 'name', e.target.value)} className="flex-1 border p-2 rounded focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder="Certification Name" value={cert.name} onChange={(e) => handleCertificationChange(idx, 'name', e.target.value)} className="flex-1 min-w-0 border p-2 rounded focus:ring-1 focus:ring-linkedin outline-none" />
                     <div>
                         <label
                           htmlFor={`badge-upload-${idx}`}
@@ -377,8 +377,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <input placeholder="Issuer (e.g. AWS, Google)" value={cert.issuer} onChange={(e) => handleCertificationChange(idx, 'issuer', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-                    <input placeholder="Year" value={cert.year} onChange={(e) => handleCertificationChange(idx, 'year', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder="Issuer (e.g. AWS, Google)" value={cert.issuer} onChange={(e) => handleCertificationChange(idx, 'issuer', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder="Year" value={cert.year} onChange={(e) => handleCertificationChange(idx, 'year', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
                   </div>
                   {/* Upload badge (Optional): replaces the old Badge URL input */}
                   {/* Show filename or a small preview is already covered by the badge image above */}
