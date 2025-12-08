@@ -3,7 +3,6 @@ const fs = require('fs');
 const path = require('path');
 let loaded = false;
 if (fs.existsSync('.env.test')) {
-		// eslint-disable-next-line @typescript-eslint/no-var-requires
 		require('dotenv').config({ path: '.env.test', override: true });
 	loaded = true;
 }
