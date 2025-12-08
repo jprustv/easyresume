@@ -69,11 +69,21 @@ export const generateResumeHtml = async (
     3. SINGLE PAGE: Design as a continuous vertical scroll. NO page breaks.
     4. STYLE: Use Tailwind CSS. 
     5. BACKGROUND: The main container MUST have 'bg-white' and 'text-slate-900'.
-    
+    6. ICONS: Use Font Awesome (free) classes for icons (e.g., 
+     <i class="fa-solid fa-envelope"></i>) for email/phone/location,] 
+     and DO NOT use typographic ligatures or emoji (e.g., ✉, 📞, 📍) 
+     as icons. Avoid inline emoji or glyph ligatures for iconography 
+     as they do not render reliably in headless PDF rendering. 
+     Prefer to use font-awesome icons than not using icons at all.
+
     Layout constraints:
     - Width: Fixed to roughly 210mm (using max-w-[210mm] or w-full).
     - Height: Automatic (h-auto).
     - Padding: Generous (p-8 or p-10).
+
+    Also, make sure to:
+    1. Never let an img tag without a valid src appear in the output. 
+     If no avatar or badge is provided, do NOT render an img tag for it.
   `;
 
   const prompt = `
@@ -85,6 +95,9 @@ export const generateResumeHtml = async (
 
     INSTRUCTIONS:
   - Avatar: Use <img src="${AVATAR_PLACEHOLDER}" class="w-24 h-24 object-cover rounded-full border-2 border-slate-200" /> if placeholder exists.
+    - Icons: For visual icons (email, phone, location, linkedin, toolkit), 
+    use Font Awesome free classes instead of using emoji/ligature glyphs. 
+    Example: <i class="fa-solid fa-envelope"></i>.
     - Contact Info:
       - Display email, phone, location, LinkedIn, and Portfolio prominently near the top ONLY if the corresponding value in the JSON is non-empty.
       - If any of these fields is missing, null, or an empty string, do NOT render its icon, label, or placeholder at all.
