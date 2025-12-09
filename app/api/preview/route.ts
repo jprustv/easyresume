@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(req: NextRequest) {
+  try {
   const searchParams = req.nextUrl.searchParams;
   const resumeId = searchParams.get('resumeId');
 
@@ -37,6 +39,7 @@ export async function GET(req: NextRequest) {
 
   if (resumeError || !resumeRow?.storage_path) {
     console.error('Resume lookup error', resumeError);
+    try { Sentry.captureException(resumeError || new Error('Missing storage_path')); await Sentry.flush(2000); } catch {}
     return new NextResponse('Resume not found', { status: 404 });
   }
 
@@ -52,10 +55,17 @@ export async function GET(req: NextRequest) {
 
   if (htmlError || !htmlData) {
     console.error('Preview HTML not found', htmlError);
+    try { Sentry.captureException(htmlError || new Error('No htmlData')); await Sentry.flush(2000); } catch {}
     return new NextResponse('Preview not found', { status: 404 });
   }
-
   const text = await htmlData.text();
 
   return NextResponse.json({ html: text });
+
+  } catch (error) {
+    console.error('Preview route error', error);
+    try { Sentry.captureException(error); await Sentry.flush(2000); } catch {}
+    return new NextResponse('Internal Server Error', { status: 500 });
+  }
+  
 }

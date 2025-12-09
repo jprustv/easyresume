@@ -5,6 +5,8 @@ import { ProfileData, Certification } from "../types";
 const apiKey = process.env.GEMINI_API_KEY;
 
 if (!apiKey) {
+  Sentry.captureException(new Error("GEMINI_API_KEY is not set in environment variables"));
+  void Sentry.flush(2000);
   throw new Error("GEMINI_API_KEY is not set in environment variables");
 }
 

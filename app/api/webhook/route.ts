@@ -1,6 +1,7 @@
 
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { stripe } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 import { Resend } from 'resend';
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
       process.env.STRIPE_WEBHOOK_SECRET!
     );
   } catch (err: any) {
+    try { Sentry.captureException(err); await Sentry.flush(2000); } catch {}
     return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
   }
 
@@ -43,6 +45,7 @@ export async function POST(req: NextRequest) {
 
       if (error) {
         console.error('Database update failed:', error);
+        try { Sentry.captureException(error); await Sentry.flush(2000); } catch {}
         return NextResponse.json({ error: 'DB Update Failed' }, { status: 500 });
       }
 
@@ -63,6 +66,7 @@ export async function POST(req: NextRequest) {
           });
         } catch (emailErr) {
           console.error('Error sending email:', emailErr);
+          try { Sentry.captureException(emailErr); await Sentry.flush(2000); } catch {}
         }
       }
     }

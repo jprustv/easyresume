@@ -62,3 +62,7 @@ When in doubt
 - If making changes that affect payments or downloading, confirm with logs and small manual tests (Stripe test mode and Supabase storage checks).
 
 Done — keep this file updated when new significant conventions or tools are introduced in the repo.
+
+Sentry guidance
+-------
+Always add an `await Sentry.flush(2000)` after a `Sentry.captureException` or `Sentry.captureMessage` to make sure the event is logged to Sentry, because there is a situation where if the request ends too fast it might not give enough time for Sentry to flush it.

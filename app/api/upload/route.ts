@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { supabaseAdmin } from '@/lib/supabase';
 import { randomUUID } from 'crypto';
 
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
 
     if (uploadError) {
       console.error('Supabase Upload Error:', uploadError);
+      try { Sentry.captureException(uploadError); await Sentry.flush(2000); } catch {}
       throw new Error('Upload failed');
     }
 
@@ -48,6 +50,7 @@ export async function POST(req: NextRequest) {
 
     if (dbError) {
       console.error('Supabase DB Error (resumes insert):', dbError);
+      try { Sentry.captureException(dbError); await Sentry.flush(2000); } catch {}
       throw new Error('Resume record creation failed');
     }
 
@@ -72,11 +75,13 @@ export async function POST(req: NextRequest) {
         }
       } catch (err) {
         console.warn('Failed saving preview HTML', err);
+        try { Sentry.captureException(err); await Sentry.flush(2000); } catch {}
       }
     }
 
   return NextResponse.json({ success: true, resumeId: resumeRow.id, htmlUploaded, htmlPath: htmlPathUploaded });
   } catch (error) {
+    try { Sentry.captureException(error); await Sentry.flush(2000); } catch {}
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

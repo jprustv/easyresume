@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { generateProfileFieldText } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
 
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ text });
   } catch (err: any) {
     console.error('generate-field route error:', err);
+    try { Sentry.captureException(err); await Sentry.flush(2000); } catch {};
     return NextResponse.json({ error: String(err?.message || err) }, { status: 500 });
   }
 }

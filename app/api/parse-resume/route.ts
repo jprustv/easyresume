@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { GoogleGenAI, Type } from '@google/genai';
 import { ProfileData } from '../../../types';
 
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(parsedData);
   } catch (error) {
     console.error('Parse resume API error:', error);
+    try { Sentry.captureException(error); await Sentry.flush(2000); } catch {}
     return NextResponse.json(
       { error: 'Failed to parse resume' },
       { status: 500 },
