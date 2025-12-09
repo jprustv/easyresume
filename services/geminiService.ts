@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import * as Sentry from '@sentry/nextjs';
 import { ProfileData, Certification } from "../types";
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -226,6 +227,43 @@ export const generateResumeHtml = async (
   // If templating seems to persist after our best efforts, retry once with a stricter
     // system instruction (lower randomness) to produce static content.
     if (/(\{\{\s*data\.|\{%\s*(if|for)\s+)/i.test(html)) {
+      // Collect some contextual information for debugging and log to Sentry (pre-retry)
+      const jinjaRegex = /\{\%\s*(if|for)\s+([\w.]+)\s*\%}/ig;
+      const mustacheRegex = /\{\{\s*([\w.]+)\s*\}\}/ig;
+      const matched: { type: string; expression: string }[] = [];
+      let m: RegExpExecArray | null;
+      while ((m = jinjaRegex.exec(html)) !== null) matched.push({ type: m[1], expression: m[2] });
+      while ((m = mustacheRegex.exec(html)) !== null) matched.push({ type: 'mustache', expression: m[1] });
+
+      const uniqueExpressions = Array.from(new Set(matched.map((x) => x.expression))).slice(0, 50);
+      const matchCount = matched.length;
+
+      const sanitizeForSentry = (s: string) => {
+        if (!s) return '';
+        const truncated = s.slice(0, 2000);
+        return truncated
+          .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\n\r]+/gi, '[REDACTED_IMAGE_DATA]')
+          .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+          .replace(/https?:\/\/[^\s'"<>]+/gi, '[REDACTED_URL]')
+          .replace(/\+?\d[\d\s().-]{5,}\d/g, '[REDACTED_PHONE]');
+      };
+
+      const sanitizedSnippet = sanitizeForSentry(html);
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'geminiService');
+          scope.setTag('event', 'leftover_templating');
+          scope.setExtra('model', 'gemini-2.5-flash');
+          scope.setExtra('seed', seed);
+          scope.setExtra('matchCount', matchCount);
+          scope.setExtra('uniqueExpressions', uniqueExpressions);
+          scope.setExtra('htmlSnippet', sanitizedSnippet);
+          scope.setExtra('retryAttempt', 'pre-retry');
+          Sentry.captureMessage('Detected leftover templating constructs in generated HTML (pre-retry)', 'warning');
+        });
+      } catch (sentryErr) {
+        console.error('Error capturing Sentry message for leftover templating:', sentryErr);
+      }
       console.warn('Detected leftover templating constructs in generated HTML; retrying generation with stricter instruction and temperature=0.0');
       const retryResp = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -245,10 +283,16 @@ export const generateResumeHtml = async (
       retryHtml = replaceMustache(retryHtml, data as unknown as Record<string, any>);
       html = retryHtml;
     }
-    
     return html;
   } catch (error) {
     console.error("Resume Generation Error:", error);
+    try {
+      // Capture the error in Sentry so we can trace resume generation failures
+      Sentry.captureException(error as unknown as Error);
+    } catch (sentryErr) {
+      // Do not let Sentry failures impact the main flow
+      console.error('Error capturing exception in Sentry:', sentryErr);
+    }
     throw new Error("Failed to generate resume HTML.");
   }
 };

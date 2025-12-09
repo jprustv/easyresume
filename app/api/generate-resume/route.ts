@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateResumeHtml } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
+import * as Sentry from '@sentry/nextjs';
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,6 +10,11 @@ export async function POST(req: NextRequest) {
       userInstructions?: string;
       seed?: number;
     };
+
+    if (data.fullName?.trim() === '') {
+      Sentry.captureException(new Error('Full name is missing in profile data'));
+      return NextResponse.json({ error: 'Full name is required in profile data' }, { status: 400 });
+    }
 
     const html = await generateResumeHtml(data, userInstructions, seed ?? 42);
 
