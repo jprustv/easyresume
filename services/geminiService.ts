@@ -312,6 +312,62 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
     });
   };
 
+  // Handlebars-style if blocks: {{#if data.field}}...{{/if}}
+  const evaluateHandlebarsIfBlocks = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/{{#if\s+([\w.]+)\s*}}([\s\S]*?){{\/if}}/g, (_, path, inner) => {
+      const parts = path.split('.');
+      let v: any = ctx;
+      for (const p of parts) {
+        if (v && p in v) v = v[p]; else { v = undefined; break; }
+      }
+      return v ? inner : '';
+    });
+  };
+
+  // Handlebars-style equality check: {{#ifEquals data.field "value"}}...{{/ifEquals}}
+  const evaluateHandlebarsIfEquals = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/{{#ifEquals\s+([\w.]+)\s+(?:'((?:[^']|\\')*)'|"((?:[^\"]|\\\")*)"|([^\s}]+))\s*}}([\s\S]*?){{\/ifEquals}}/g, (_, path, s1, s2, bare, inner) => {
+      const wanted = s1 ?? s2 ?? bare ?? '';
+      const parts = path.split('.');
+      let v: any = ctx;
+      for (const p of parts) {
+        if (v && p in v) v = v[p]; else { v = undefined; break; }
+      }
+      // loose equality comparing stringified values is fine here
+      return String(v) === String(wanted) ? inner : '';
+    });
+  };
+
+  // Basic Handlebars each: {{#each data.collection}}...{{/each}} or alias: {{#each data.collection as |item|}}...
+  const expandHandlebarsEach = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/{{#each\s+data\.([\w]+)(?:\s+as\s+\|([\w]+)\|)?\s*}}([\s\S]*?){{\/each}}/g, (_, arrName, alias, inner) => {
+      const arr = ctx[arrName];
+      if (!Array.isArray(arr)) return '';
+      let out = '';
+      for (const item of arr) {
+        let rendered = inner;
+        // Replace alias or this.* placeholders
+        const varName = alias || 'this';
+        rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
+          if (!prop) return String(item ?? '');
+          const val = (item as any)[prop];
+          return val == null ? '' : String(val);
+        });
+        // Replace simple property references like {{title}} when they match item keys
+        Object.keys(item || {}).forEach((k) => {
+          rendered = rendered.replace(new RegExp('{{\\s*' + k + '\\s*}}', 'g'), (_m) => {
+            const val = (item as any)[k];
+            return val == null ? '' : String(val);
+          });
+        });
+        // Let other placeholders (data.*) be filled by replaceMustache later
+        rendered = replaceMustache(rendered, ctx);
+        out += rendered;
+      }
+      return out;
+    });
+  };
+
   const expandForLoops = (tpl: string, ctx: Record<string, any>) => {
     return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName, arrName, inner) => {
       const arr = ctx[arrName];
@@ -342,9 +398,14 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
     });
   };
 
-  // Run in passes
+  // Run in passes: support jinja-style, then handlebars, then mustache
   html = evaluateIfBlocks(html, data);
   html = expandForLoops(html, data);
+  // Evaluate equality checks first so nested {{#ifEquals}} inside {{#if}} are
+  // resolved before the parent block is evaluated.
+  html = evaluateHandlebarsIfEquals(html, data);
+  html = evaluateHandlebarsIfBlocks(html, data);
+  html = expandHandlebarsEach(html, data);
   html = replaceMustache(html, data);
   html = html.replace(/\{%\s*endif\s*%\}/g, '').replace(/\{%\s*endfor\s*%\}/g, '');
   html = html.replace(/\{%\s*if\s+[\w.]+\s*%\}/g, '');
