@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       metadata: {
         userId,
         resumeId,
+        language: language ?? 'en',
       },
     });
 
