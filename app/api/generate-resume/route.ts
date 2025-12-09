@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateResumeHtml } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
-import * as Sentry from '@sentry/nextjs';
+import * as Sentry from "@sentry/nextjs";
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,7 +12,6 @@ export async function POST(req: NextRequest) {
     };
 
     if (data.fullName?.trim() === '') {
-      Sentry.captureException(new Error('Full name is missing in profile data'));
       return NextResponse.json({ error: 'Full name is required in profile data' }, { status: 400 });
     }
 
@@ -21,6 +20,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ html });
   } catch (error) {
     console.error('Generate resume API error:', error);
+    Sentry.captureException(error);
+    await Sentry.flush(2000);
     return NextResponse.json(
       { error: 'Failed to generate resume' },
       { status: 500 }
