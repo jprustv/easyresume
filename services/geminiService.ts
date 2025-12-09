@@ -78,6 +78,9 @@ export const generateResumeHtml = async (
      as icons. Avoid inline emoji or glyph ligatures for iconography 
      as they do not render reliably in headless PDF rendering. 
      Prefer to use font-awesome icons than not using icons at all.
+    7. NEVER let template constructs like {{...}} or {% ... %} or {{{...}}} or {{#unless appear in the final output.
+    8. NEVER let raw data URLs appear in the output HTML. Ex: data:image/webp;base64,UklGRhIYAABXRUJQVlA4... 
+     8.1. Data URLs are only allowed if they are in a <img> tag's src attribute.
 
     Layout constraints:
     - Width: Fixed to roughly 210mm (using max-w-[210mm] or w-full).
@@ -228,7 +231,7 @@ export const generateResumeHtml = async (
 
   // If templating seems to persist after our best efforts, retry once with a stricter
     // system instruction (lower randomness) to produce static content.
-    if (/(\{\{\s*data\.|\{%\s*(if|for)\s+)/i.test(html)) {
+    if (/(\{\{\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+)/i.test(html)) {
       // Collect some contextual information for debugging and log to Sentry (pre-retry)
       const jinjaRegex = /\{\%\s*(if|for)\s+([\w.]+)\s*\%}/ig;
       const mustacheRegex = /\{\{\s*([\w.]+)\s*\}\}/ig;
@@ -370,6 +373,74 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
     });
   };
 
+  // Handlebars-style 'unless' with optional helper expressions inside parentheses
+  // Example: {{#unless (eq avatarUrl "")}}...{{/unless}}
+  const evaluateHandlebarsUnless = (tpl: string, ctx: Record<string, any>) => {
+    return tpl.replace(/{{#unless\s+([\s\S]+?)\s*}}([\s\S]*?){{\/unless}}/g, (_, condition, inner) => {
+      const cond = condition.trim();
+      let condVal = false;
+      // If condition is a helper expression like (eq avatarUrl "")
+      const helperExprMatch = cond.match(/^\((\w+)\s+([\s\S]+)\)$/);
+      if (helperExprMatch) {
+        const helper = helperExprMatch[1];
+        const argsStr = helperExprMatch[2].trim();
+        // Extract args while keeping quoted strings intact
+        const argRegex = /'(?:[^']|\\')*'|"(?:[^\"]|\\\")*"|[^\s]+/g;
+        const rawArgs = Array.from(argsStr.matchAll(argRegex) ?? []).map(a => a[0]);
+        const args = rawArgs.map(a => {
+          // Trim quotes if present
+          const q = a.trim();
+          if ((q.startsWith('"') && q.endsWith('"')) || (q.startsWith("'") && q.endsWith("'"))) {
+            return q.slice(1, -1);
+          }
+          // Resolve path in ctx (support data.foo and foo)
+          const path = q;
+          const parts = path.split('.');
+          let v: any = ctx;
+          for (const p of parts) {
+            if (v && p in v) v = v[p]; else { v = undefined; break; }
+          }
+          // Fallback to ctx.data.* if top-level path not found
+          if ((v === undefined || v === null) && ctx && (ctx as any).data) {
+            v = (ctx as any).data;
+            for (const p of parts) {
+              if (v && p in v) v = v[p]; else { v = undefined; break; }
+            }
+          }
+          return v;
+        });
+        if (helper.toLowerCase() === 'eq') {
+          condVal = String(args[0] ?? '') === String(args[1] ?? '');
+        } else if (helper.toLowerCase() === 'ne' || helper.toLowerCase() === 'neq') {
+          condVal = String(args[0] ?? '') !== String(args[1] ?? '');
+        } else if (helper.toLowerCase() === 'not') {
+          // not takes a single arg (truthy value)
+          condVal = !Boolean(args[0]);
+        } else {
+          // Unknown helpers consider falsy
+          condVal = Boolean(cond);
+        }
+      } else {
+        // Simple variable reference
+        const parts = cond.split('.');
+        let v: any = ctx;
+        for (const p of parts) {
+          if (v && p in v) v = v[p]; else { v = undefined; break; }
+        }
+        // Fallback to ctx.data.* when necessary
+        if ((v === undefined || v === null) && ctx && (ctx as any).data) {
+          v = (ctx as any).data;
+          for (const p of parts) {
+            if (v && p in v) v = v[p]; else { v = undefined; break; }
+          }
+        }
+        condVal = Boolean(v);
+      }
+      // For 'unless', we keep inner when condVal is falsy
+      return !condVal ? inner : '';
+    });
+  };
+
   // Handlebars-style equality check: {{#ifEquals data.field "value"}}...{{/ifEquals}}
   const evaluateHandlebarsIfEquals = (tpl: string, ctx: Record<string, any>) => {
     return tpl.replace(/{{#ifEquals\s+([\w.]+)\s+(?:'((?:[^']|\\')*)'|"((?:[^\"]|\\\")*)"|([^\s}]+))\s*}}([\s\S]*?){{\/ifEquals}}/g, (_, path, s1, s2, bare, inner) => {
@@ -386,7 +457,7 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
 
   // Basic Handlebars each: {{#each data.collection}}...{{/each}} or alias: {{#each data.collection as |item|}}...
   const expandHandlebarsEach = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{#each\s+data\.([\w]+)(?:\s+as\s+\|([\w]+)\|)?\s*}}([\s\S]*?){{\/each}}/g, (_, arrName, alias, inner) => {
+    return tpl.replace(/{{#each\s+(?:data\.)?([\w]+)(?:\s+as\s+\|([\w]+)\|)?\s*}}([\s\S]*?){{\/each}}/g, (_, arrName, alias, inner) => {
       const arr = ctx[arrName];
       if (!Array.isArray(arr)) return '';
       let out = '';
@@ -407,7 +478,15 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
           });
         });
         // Let other placeholders (data.*) be filled by replaceMustache later
-        rendered = replaceMustache(rendered, ctx);
+        // But evaluate inline handlebars if/equals/unless inside the loop using a combined context
+        const combinedCtx = { ...(ctx || {}), data: ctx.data ?? ctx, this: item } as Record<string, any>;
+        if (alias) combinedCtx[alias] = item;
+        // Replace any nested handlebars if/ifEquals/unless inside the loop
+        rendered = evaluateHandlebarsIfEquals(rendered, combinedCtx);
+        rendered = evaluateHandlebarsIfBlocks(rendered, combinedCtx);
+        rendered = evaluateHandlebarsUnless(rendered, combinedCtx);
+        // Finally process regular mustache placeholders referencing outer 'data' or other fields.
+        rendered = replaceMustache(rendered, combinedCtx);
         out += rendered;
       }
       return out;
@@ -445,12 +524,16 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
   };
 
   // Run in passes: support jinja-style, then handlebars, then mustache
+  // Normalize triple braces {{{var}}} to double-brace style to allow our replacement
+  html = html.replace(/{{{\s*([\w.]+)\s*}}}/g, '{{$1}}');
   html = evaluateIfBlocks(html, data);
   html = expandForLoops(html, data);
   // Evaluate equality checks first so nested {{#ifEquals}} inside {{#if}} are
   // resolved before the parent block is evaluated.
   html = evaluateHandlebarsIfEquals(html, data);
   html = evaluateHandlebarsIfBlocks(html, data);
+  // Handle 'unless' which may contain helper expressions like (eq ...)
+  html = evaluateHandlebarsUnless(html, data);
   html = expandHandlebarsEach(html, data);
   html = replaceMustache(html, data);
   html = html.replace(/\{%\s*endif\s*%\}/g, '').replace(/\{%\s*endfor\s*%\}/g, '');
@@ -463,6 +546,15 @@ export async function postProcessGeneratedHtml(html: string, data: Record<string
   Object.entries(badgePlaceholderMap).forEach(([token, dataUrl]) => {
     if (typeof dataUrl === 'string') html = html.replaceAll(token, dataUrl);
   });
+
+  // Final safety cleanup: strip any remaining Handlebars block tags that survived processing
+  // This prevents placeholders like {{#unless ...}} or {{/each}} from leaking to users.
+  html = html.replace(/{{#\s*[^}]+}}/g, '').replace(/{{\/\s*[^}]+}}/g, '');
+  // Also remove any empty mustache braces left behind
+  html = html.replace(/{{\s*}}/g, '');
+  // Remove any remaining {{...}} or {% ... %} leftover templating tokens to prevent display to users
+  html = html.replace(/{{\s*[^}]+}}/g, '');
+  html = html.replace(/\{%\s*[^%]+%\}/g, '');
 
   return html;
 }
