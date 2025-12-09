@@ -71,5 +71,8 @@ lambda/**/*.egg-info/
 __tests__/**/*.html
 __tests__/**/*.pdf
 
+# Coverage reports
+coverage/
+
 # Sentry Config File
 .env.sentry-build-plugin
