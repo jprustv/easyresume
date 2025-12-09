@@ -10,6 +10,7 @@ import ResumePreview from './components/ResumePreview';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { NotificationProvider, useNotification } from './contexts/NotificationContext';
 import downloadFromApi from './lib/download';
+import FeedbackModal from './components/FeedbackModal';
 
 const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
   const { t } = useLanguage();
@@ -24,6 +25,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
+  const [successUserId, setSuccessUserId] = useState<string | null>(null);
   const [isDownloadingFinal, setIsDownloadingFinal] = useState<boolean>(false);
   const [isFetchingPreview, setIsFetchingPreview] = useState<boolean>(false);
   
@@ -109,8 +111,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         }
       })();
 
-      setIsSuccess(true);
-      setSuccessResumeId(resumeId);
+  setIsSuccess(true);
+  setSuccessResumeId(resumeId);
+  setSuccessUserId(userId || null);
 
       // Scroll to the payment success section so it is visible after redirect
       setTimeout(() => {
@@ -137,6 +140,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   
     try {
       await downloadFromApi(`/api/download?resumeId=${successResumeId}`, 'Resume_Final.pdf');
+      // Show feedback modal after download finishes
+      setShowFeedbackModal(true);
     } catch (err: any) {
       console.error(err);
       if (err instanceof Error && 'status' in err && (err as any).status === 403) {
@@ -229,6 +234,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       setIsGenerating(false);
     }
   };
+
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -699,6 +706,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           </div>           </div>
         </div>
       )}
+
+  {/* Feedback Modal shown after final download */}
+  <FeedbackModal visible={showFeedbackModal} onClose={() => setShowFeedbackModal(false)} resumeId={successResumeId} userId={successUserId} />
 
       <style>{`
         .animate-fade-in {

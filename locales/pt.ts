@@ -61,6 +61,17 @@ export const pt = {
     previewNotAvailable: "Prévia não disponível",
     downloadingPdf: "Baixando...",
   },
+  feedback: {
+    title: 'Compartilhe seu feedback',
+  prompt: 'Como foi sua experiência usando o EasyResume? Avalie de 1 a 5 estrelas.',
+    commentLabel: 'Comentário (opcional)',
+    commentPlaceholder: 'Conte-nos o que você gostou ou o que pode ser melhorado...',
+    skip: 'Pular',
+    submit: 'Enviar avaliação',
+    saving: 'Salvando...',
+    thanks: 'Obrigado pelo seu feedback!',
+    thanksSub: 'Sua avaliação nos ajuda a melhorar o EasyResume.'
+  },
   footer: {
     rights: "EasyResume. Todos os direitos reservados.",
     needHelp: "Precisa de ajuda? Envie um e-mail para",
