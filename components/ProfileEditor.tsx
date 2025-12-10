@@ -138,6 +138,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
   const [generatingHeadline, setGeneratingHeadline] = useState(false);
   const [generatingAbout, setGeneratingAbout] = useState(false);
   const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
+  // AI wand usage tracking (in-memory per session/page load). This is intentionally
+  // not persisted, so refreshing the page resets the counter as desired.
+  const [aiWandUses, setAiWandUses] = useState(0);
+  const AI_WAND_LIMIT = 15;
+  const isAiWandBlocked = aiWandUses >= AI_WAND_LIMIT;
+  const blockedTooltip = `You reached the limit for AI suggestions.`;
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -245,8 +251,11 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
               <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
                 value={data.headline} onChange={(e) => handleChange('headline', e.target.value)} />
               <button
-                title="Generate Headline with AI"
+                title={isAiWandBlocked ? blockedTooltip : 'Generate Headline with AI'}
                 onClick={async () => {
+                  if (isAiWandBlocked) return;
+                  // Count usage even if the request fails — we only allow AI_WAND_LIMIT attempts per session.
+                  setAiWandUses((v) => v + 1);
                   try { setGeneratingHeadline(true);
                     const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data }) });
                     const json = await res.json();
@@ -254,7 +263,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   } catch (e) { console.error('AI headline error', e); }
                   finally { setGeneratingHeadline(false); }
                 }}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded ${generatingHeadline ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+                disabled={generatingHeadline || isAiWandBlocked}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingHeadline || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
                 <Wand size={14} />
                 <span className="text-sm">AI</span>
               </button>
@@ -267,8 +277,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
              <textarea rows={4} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
                value={data.about} onChange={(e) => handleChange('about', e.target.value)} />
              <button
-               title="Generate About with AI"
+               title={isAiWandBlocked ? blockedTooltip : 'Generate About with AI'}
                onClick={async () => {
+                 if (isAiWandBlocked) return;
+                 setAiWandUses((v) => v + 1);
                  try { setGeneratingAbout(true);
                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data }) });
                    const json = await res.json();
@@ -276,7 +288,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                  } catch (e) { console.error('AI about error', e); }
                  finally { setGeneratingAbout(false); }
                }}
-               className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${generatingAbout ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+               disabled={generatingAbout || isAiWandBlocked}
+               className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingAbout || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
                <Wand size={14} />
                <span className="text-sm">AI</span>
              </button>
@@ -301,8 +314,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
             <div className="relative">
               <textarea placeholder="Description" value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
               <button
-                title="Generate Experience Description with AI"
+                title={isAiWandBlocked ? blockedTooltip : 'Generate Experience Description with AI'}
                 onClick={async () => {
+                  if (isAiWandBlocked) return;
+                  setAiWandUses((v) => v + 1);
                   try {
                     setGeneratingExperience(idx);
                     const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx }) });
@@ -311,7 +326,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   } catch (e) { console.error('AI experience description error', e); }
                   finally { setGeneratingExperience(null); }
                 }}
-                className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${generatingExperience === idx ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-100'}`}>
+                disabled={generatingExperience === idx || isAiWandBlocked}
+                className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
                 <Wand size={14} />
                 <span className="text-sm">AI</span>
               </button>
