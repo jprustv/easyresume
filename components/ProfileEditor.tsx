@@ -9,7 +9,7 @@ interface ProfileEditorProps {
 }
 
 const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // We will have a per-cert file input; we'll use a dynamic handler rather than a global loading state
 
@@ -145,7 +145,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
   const [aiWandUses, setAiWandUses] = useState(0);
   const AI_WAND_LIMIT = 15;
   const isAiWandBlocked = aiWandUses >= AI_WAND_LIMIT;
-  const blockedTooltip = `You reached the limit for AI suggestions.`;
+  const blockedTooltip = t('profileEditor.blockedTooltip');
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -168,7 +168,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
 
   return (
     <div className="space-y-8">
-      <h2 className="text-xl font-bold text-gray-800 border-b pb-2">Edit Profile Details</h2>
+      <h2 className="text-xl font-bold text-gray-800 border-b pb-2">{t('profileEditor.title')}</h2>
       
       {/* Basic Info */}
       <div className="grid grid-cols-1 gap-6">
@@ -176,9 +176,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
         {/* Photo Upload Section */}
         <div className="flex items-center gap-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
            <div className="shrink-0">
-             {data.avatarUrl ? (
+               {data.avatarUrl ? (
                // eslint-disable-next-line @next/next/no-img-element
-               <img src={data.avatarUrl} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2 border-white shadow-sm" />
+               <img src={data.avatarUrl} alt={t('profileEditorAlt.profileImageAlt')} className="w-20 h-20 rounded-full object-cover border-2 border-white shadow-sm" />
              ) : (
                <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center text-gray-400">
                  <User size={32} />
@@ -186,14 +186,14 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
              )}
            </div>
            <div>
-             <label className="block text-sm font-medium text-gray-700 mb-1">Profile Photo</label>
+             <label className="block text-sm font-medium text-gray-700 mb-1">{t('profileEditor.profilePhoto')}</label>
              <button 
                onClick={() => fileInputRef.current?.click()}
                disabled={processingAvatar}
                className={`text-sm flex items-center gap-2 bg-white px-3 py-2 border rounded hover:bg-gray-50 text-gray-700 font-medium shadow-sm transition-colors ${processingAvatar ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}`}
              >
                <Upload size={14} />
-               <span>{processingAvatar ? 'Processing…' : 'Upload Photo'}</span>
+               <span>{processingAvatar ? t('profileEditor.processing') : t('profileEditor.uploadPhoto')}</span>
              </button>
              <input 
                ref={fileInputRef} 
@@ -202,58 +202,58 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                className="hidden" 
                onChange={handlePhotoUpload} 
              />
-             <p className="text-xs text-gray-500 mt-1">Recommended: Square JPG or PNG. Avatars are resized to 256x256 and stored as Data URLs.</p>
+             <p className="text-xs text-gray-500 mt-1">{t('profileEditor.recommendedAvatarText')}</p>
            </div>
         </div>
 
         <div>
-           <label className="block text-sm font-medium text-gray-700">Full Name</label>
+           <label className="block text-sm font-medium text-gray-700">{t('profileEditor.fullName')}</label>
            <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
              value={data.fullName} onChange={(e) => handleChange('fullName', e.target.value)} />
         </div>
 
           <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.email')}</label>
             <input type="email" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.email} onChange={(e) => handleChange('email', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Phone</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.phone')}</label>
             <input type="tel" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.phone} onChange={(e) => handleChange('phone', e.target.value)} />
           </div>
         </div>
         <div>
-           <label className="block text-sm font-medium text-gray-700">Location</label>
+           <label className="block text-sm font-medium text-gray-700">{t('profileEditor.location')}</label>
            <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
-             value={data.location} onChange={(e) => handleChange('location', e.target.value)} placeholder="City, Country" />
+             value={data.location} onChange={(e) => handleChange('location', e.target.value)} placeholder={t('profileEditor.locationPlaceholder')} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.linkedinUrl')}</label>
             <input type="url" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.linkedinUrl || ''} onChange={(e) => handleChange('linkedinUrl', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Portfolio URL</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.portfolioUrl')}</label>
             <input type="url" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.portfolioUrl || ''} onChange={(e) => handleChange('portfolioUrl', e.target.value)} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Current Role</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.currentRole')}</label>
             <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.role} onChange={(e) => handleChange('role', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Headline</label>
+            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.headline')}</label>
             <div className="flex items-center gap-2">
               <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
                 value={data.headline} onChange={(e) => handleChange('headline', e.target.value)} />
               <button
-                title={isAiWandBlocked ? blockedTooltip : 'Generate Headline with AI'}
+                title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateHeadlineTitle')}
                 onClick={async () => {
                   if (isAiWandBlocked) return;
                   // Count usage even if the request fails — we only allow AI_WAND_LIMIT attempts per session.
@@ -274,12 +274,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
           </div>
         </div>
         <div>
-           <label className="block text-sm font-medium text-gray-700">About Me</label>
+             <label className="block text-sm font-medium text-gray-700">{t('profileEditor.aboutMe')}</label>
            <div className="relative">
              <textarea rows={4} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
                value={data.about} onChange={(e) => handleChange('about', e.target.value)} />
              <button
-               title={isAiWandBlocked ? blockedTooltip : 'Generate About with AI'}
+               title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateAboutTitle')}
                onClick={async () => {
                  if (isAiWandBlocked) return;
                  setAiWandUses((v) => v + 1);
@@ -302,21 +302,21 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       {/* Experience */}
       <div className="space-y-4">
         <div className="flex justify-between items-center border-b pb-1">
-          <h3 className="text-lg font-semibold text-gray-700">Experience</h3>
-          <button onClick={addExperience} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.experience')}</h3>
+          <button onClick={addExperience} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
         {data.experience.map((exp, idx) => (
           <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm hover:shadow-md transition-shadow">
             <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
             <div className="grid grid-cols-2 gap-2 mb-2">
-              <input placeholder="Title" value={exp.title} onChange={(e) => handleExperienceChange(idx, 'title', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-              <input placeholder="Company" value={exp.company} onChange={(e) => handleExperienceChange(idx, 'company', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              <input placeholder={t('profileEditor.titlePlaceholder')} value={exp.title} onChange={(e) => handleExperienceChange(idx, 'title', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              <input placeholder={t('profileEditor.companyPlaceholder')} value={exp.company} onChange={(e) => handleExperienceChange(idx, 'company', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
             </div>
-            <input placeholder="Duration (e.g. 2020 - Present)" value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
+            <input placeholder={t('profileEditor.durationPlaceholder')} value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
             <div className="relative">
-              <textarea placeholder="Description" value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
+              <textarea placeholder={t('profileEditor.descriptionPlaceholder')} value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
               <button
-                title={isAiWandBlocked ? blockedTooltip : 'Generate Experience Description with AI'}
+                title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateExperienceTitle')}
                 onClick={async () => {
                   if (isAiWandBlocked) return;
                   setAiWandUses((v) => v + 1);
@@ -341,17 +341,17 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       {/* Education */}
       <div className="space-y-4">
         <div className="flex justify-between items-center border-b pb-1">
-          <h3 className="text-lg font-semibold text-gray-700">Education</h3>
-          <button onClick={addEducation} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.education')}</h3>
+          <button onClick={addEducation} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
         {data.education.map((edu, idx) => (
           <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm">
             <button onClick={() => removeEducation(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
             <div className="grid grid-cols-1 gap-2">
-              <input placeholder="School/University" value={edu.school} onChange={(e) => handleEducationChange(idx, 'school', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              <input placeholder={t('profileEditor.schoolPlaceholder')} value={edu.school} onChange={(e) => handleEducationChange(idx, 'school', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
               <div className="grid grid-cols-2 gap-2">
-                 <input placeholder="Degree" value={edu.degree} onChange={(e) => handleEducationChange(idx, 'degree', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-                 <input placeholder="Year" value={edu.year} onChange={(e) => handleEducationChange(idx, 'year', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                 <input placeholder={t('profileEditor.degreePlaceholder')} value={edu.degree} onChange={(e) => handleEducationChange(idx, 'degree', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                 <input placeholder={t('profileEditor.yearPlaceholder')} value={edu.year} onChange={(e) => handleEducationChange(idx, 'year', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
               </div>
             </div>
           </div>
@@ -361,8 +361,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       {/* Certifications */}
       <div className="space-y-4">
         <div className="flex justify-between items-center border-b pb-1">
-          <h3 className="text-lg font-semibold text-gray-700">Certifications</h3>
-          <button onClick={addCertification} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.certifications')}</h3>
+          <button onClick={addCertification} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
         {data.certifications.map((cert, idx) => (
           <div key={idx} className="p-4 pr-10 border rounded-lg bg-white relative shadow-sm">
@@ -370,9 +370,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
             <div className="flex flex-wrap items-start gap-4">
                {/* Badge Icon Display */}
                <div className="shrink-0">
-                  {cert.badgeUrl ? (
+                    {cert.badgeUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cert.badgeUrl} alt="Badge" className="w-12 h-12 object-contain border rounded p-1" />
+                    <img src={cert.badgeUrl} alt={t('profileEditorAlt.badgeImageAlt')} className="w-12 h-12 object-contain border rounded p-1" />
                   ) : (
                     <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center border border-dashed border-gray-300">
                       <Award size={20} className="text-gray-400" />
@@ -382,21 +382,21 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                
                <div className="flex-1 space-y-2 min-w-0">
                   <div className="flex gap-2">
-                    <input placeholder="Certification Name" value={cert.name} onChange={(e) => handleCertificationChange(idx, 'name', e.target.value)} className="flex-1 min-w-0 border p-2 rounded focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder={t('profileEditor.certificationNamePlaceholder')} value={cert.name} onChange={(e) => handleCertificationChange(idx, 'name', e.target.value)} className="flex-1 min-w-0 border p-2 rounded focus:ring-1 focus:ring-linkedin outline-none" />
                     <div>
                         <label
                           htmlFor={`badge-upload-${idx}`}
                           className={`bg-slate-100 border text-slate-700 px-3 py-2 rounded hover:bg-slate-200 transition-colors flex items-center gap-1 text-sm whitespace-nowrap cursor-pointer ${processingBadgeIndex === idx ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}`}
                         >
                           <Upload size={14} />
-                          <span className="hidden sm:inline">{processingBadgeIndex === idx ? 'Processing…' : 'Upload'}</span>
+                          <span className="hidden sm:inline">{processingBadgeIndex === idx ? t('profileEditor.processing') : t('profileEditor.upload')}</span>
                         </label>
                       <input id={`badge-upload-${idx}`} type="file" accept="image/*" className="hidden" onChange={(e) => handleBadgeFileUpload(idx, e.target.files?.[0])} disabled={processingBadgeIndex === idx} />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <input placeholder="Issuer (e.g. AWS, Google)" value={cert.issuer} onChange={(e) => handleCertificationChange(idx, 'issuer', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-                    <input placeholder="Year" value={cert.year} onChange={(e) => handleCertificationChange(idx, 'year', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder={t('profileEditor.issuerPlaceholder')} value={cert.issuer} onChange={(e) => handleCertificationChange(idx, 'issuer', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                    <input placeholder={t('profileEditor.yearPlaceholder')} value={cert.year} onChange={(e) => handleCertificationChange(idx, 'year', e.target.value)} className="min-w-0 border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
                   </div>
                   {/* Upload badge (Optional): replaces the old Badge URL input */}
                   {/* Show filename or a small preview is already covered by the badge image above */}
@@ -405,15 +405,15 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
           </div>
         ))}
         {data.certifications.length === 0 && (
-          <p className="text-sm text-gray-500 italic">No certifications added.</p>
+          <p className="text-sm text-gray-500 italic">{t('profileEditor.noCertsAdded')}</p>
         )}
       </div>
 
       {/* Skills */}
       <div>
         <div className="flex justify-between items-center mb-2 border-b pb-1">
-          <h3 className="text-lg font-semibold text-gray-700">Skills</h3>
-          <button onClick={() => addItem('skills')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.skills')}</h3>
+          <button onClick={() => addItem('skills')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
         <div className="flex flex-wrap gap-2">
           {data.skills.map((skill, idx) => (
@@ -432,8 +432,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       {/* Languages */}
       <div>
         <div className="flex justify-between items-center mb-2 border-b pb-1">
-          <h3 className="text-lg font-semibold text-gray-700">Languages</h3>
-          <button onClick={() => addItem('languages')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> Add</button>
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.languages')}</h3>
+          <button onClick={() => addItem('languages')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
         <div className="flex flex-wrap gap-2">
           {data.languages.map((lang, idx) => (
