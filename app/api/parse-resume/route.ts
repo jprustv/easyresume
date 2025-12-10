@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { GoogleGenAI, Type } from '@google/genai';
+import { retryGeminiCall } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
       filePart: { inlineData: { data: string; mimeType: string } };
     };
 
-    const response = await ai.models.generateContent({
+    const response = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
       contents: [
         { text: prompt },
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
           },
         },
       },
-    });
+    }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
     const parsedData = JSON.parse(response.text || '{}') as ProfileData;
 

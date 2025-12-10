@@ -1,4 +1,4 @@
-import { generateResumeHtml } from '../../services/geminiService';
+import { generateResumeHtml, retryGeminiCall } from '../../services/geminiService';
 import { GoogleGenAI } from '@google/genai';
 import { ProfileData } from '../../types';
 import fs from 'fs';
@@ -122,7 +122,7 @@ Please perform the validation using the rules above and return ONLY the JSON.
 
   async function callAndParseAudit(systemPrompt: string, promptText: string, attempts = 2, perCallTimeoutMs = 120000) {
       const makeCall = async () => {
-        const call = ai.models.generateContent({ model: aiModel!, contents: promptText, config: { systemInstruction: systemPrompt, temperature: 0.0 } });
+        const call = retryGeminiCall(() => ai.models.generateContent({ model: aiModel!, contents: promptText, config: { systemInstruction: systemPrompt, temperature: 0.0 } }), { model: aiModel!, context: { prompt: promptText ? String(promptText).slice(0, 2000) : undefined } });
         const timer = new Promise((_, reject) => setTimeout(() => reject(new Error('ai_call_timeout')), perCallTimeoutMs));
         return await Promise.race([call, timer]);
       };

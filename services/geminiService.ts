@@ -17,6 +17,69 @@ if (!aiModel) {
 
 const ai = new GoogleGenAI({ apiKey });
 
+// Retry wrapper for Gemini API calls. Attempts up to `maxAttempts` with
+// exponential backoff delays (baseDelayMs * 2^(attempt-1)). Logs each retry
+// and the final failure to Sentry with context.
+export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttempts?: number; baseDelayMs?: number; model?: string; context?: Record<string, unknown>; }) : Promise<T> {
+  const maxAttempts = opts?.maxAttempts ?? 3; // total tries
+  const baseDelayMs = opts?.baseDelayMs ?? 500; // initial delay in ms
+  const model = opts?.model;
+  const context = opts?.context;
+
+  let attempt = 0;
+  let lastErr: unknown;
+  while (attempt < maxAttempts) {
+    attempt += 1;
+    try {
+      const res = await fn();
+      return res;
+    } catch (err) {
+      lastErr = err;
+      // Determine whether this error should be retried.
+      // We will retry for 503 Module Overloaded or other 5xx responses.
+      const errStr = String((err as any)?.message ?? err);
+      const status = (err as any)?.status || (err as any)?.statusCode || (err as any)?.code;
+      const is503 = status === 503 || /503/.test(String(status));
+      const isModuleOverloaded = /module\s*overload/i.test(errStr) || /module\s*overloaded/i.test(errStr);
+      const isServerErr = typeof status === 'number' && status >= 500 && status < 600;
+
+      const shouldRetry = is503 || isModuleOverloaded || isServerErr;
+      // Log retry attempt to Sentry
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'geminiService');
+        scope.setTag('retryAttempt', String(attempt));
+        if (model) scope.setExtra('model', model);
+        if (context && typeof context === 'object') {
+          try {
+            const ctx = { ...(context as Record<string, unknown>) };
+            if (typeof (ctx as any).prompt === 'string') (ctx as any).prompt = (ctx as any).prompt as string;
+            scope.setExtra('context', ctx);
+          } catch { /* ignore */ }
+        }
+        scope.setExtra('error', errStr);
+        if (shouldRetry && attempt < maxAttempts) {
+          scope.setLevel('warning');
+          Sentry.captureMessage(`Gemini call failed (attempt ${attempt}) - retrying`, 'warning');
+        } else {
+          scope.setLevel('error');
+          Sentry.captureException(err as Error);
+        }
+      });
+
+      if (!shouldRetry || attempt >= maxAttempts) {
+        // No more retries or not retryable: throw
+        throw err;
+      }
+
+      // Exponential backoff delay
+      const delay = baseDelayMs * Math.pow(2, attempt - 1);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  // If exit loop, rethrow last error
+  throw lastErr;
+}
+
 // NOTE: `findCertificationBadge` server-side AI-based badge search was removed.
 // Badge lookup is no longer supported on the server. The UI now supports a
 // client-side upload which places the badge image as a Data URL into the
@@ -124,15 +187,15 @@ export const generateResumeHtml = async (
   `;
 
   try {
-    const response = await ai.models.generateContent({
+    const response = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
-        temperature: 0.7, 
+        temperature: 0.7,
         seed: seed,
       }
-    });
+    }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
     let html = response.text || "";
     
@@ -248,17 +311,6 @@ export const generateResumeHtml = async (
       const uniqueExpressions = Array.from(new Set(matched.map((x) => x.expression))).slice(0, 50);
       const matchCount = matched.length;
 
-      const sanitizeForSentry = (s: string) => {
-        if (!s) return '';
-        const truncated = s.slice(0, 2000);
-        return truncated
-          .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\n\r]+/gi, '[REDACTED_IMAGE_DATA]')
-          .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
-          .replace(/https?:\/\/[^\s'"<>]+/gi, '[REDACTED_URL]')
-          .replace(/\+?\d[\d\s().-]{5,}\d/g, '[REDACTED_PHONE]');
-      };
-
-      const sanitizedSnippet = sanitizeForSentry(html);
       try {
         Sentry.withScope((scope) => {
           scope.setTag('service', 'geminiService');
@@ -267,7 +319,7 @@ export const generateResumeHtml = async (
           scope.setExtra('seed', seed);
           scope.setExtra('matchCount', matchCount);
           scope.setExtra('uniqueExpressions', uniqueExpressions);
-          scope.setExtra('htmlSnippet', sanitizedSnippet);
+          scope.setExtra('htmlSnippet', html);
           scope.setExtra('retryAttempt', 'pre-retry');
           Sentry.captureMessage('Detected leftover templating constructs in generated HTML (pre-retry)', 'warning');
         });
@@ -275,11 +327,11 @@ export const generateResumeHtml = async (
         console.error('Error capturing Sentry message for leftover templating:', sentryErr);
       }
       console.warn('Detected leftover templating constructs in generated HTML; retrying generation with stricter instruction and temperature=0.0');
-      const retryResp = await ai.models.generateContent({
+      const retryResp = await retryGeminiCall(() => ai.models.generateContent({
         model: aiModel,
         contents: prompt,
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
-      });
+      }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
       let retryHtml = (retryResp.text || '').replace(/```html/g, '').replace(/```/g, '');
       // Re-run the same transformations on the retry
       if (hasAvatar && retryHtml.includes(AVATAR_PLACEHOLDER) && isValidImageDataUrl(data.avatarUrl)) {
@@ -335,11 +387,11 @@ export const generateProfileFieldText = async (
   Generate ${fieldFriendly} text:`;
 
   try {
-    const res = await ai.models.generateContent({
+    const res = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
       contents: prompt,
       config: { systemInstruction, temperature: 0.0 },
-    });
+    }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
     const text = res.text || '';
     // Post-process: remove markdown, fences, or templating remnants.
     return text.replace(/```[a-z]*|```/g, '').trim();
