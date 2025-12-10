@@ -305,7 +305,7 @@ export const generateResumeHtml = async (
 export const generateProfileFieldText = async (
   data: ProfileData,
   field: string,
-  options?: { experienceIndex?: number }
+  options?: { experienceIndex?: number; userLanguage?: 'en' | 'pt' }
 ): Promise<string> => {
   if (!data) throw new Error('Missing profile data');
   const apiKey = process.env.GEMINI_API_KEY;
@@ -313,10 +313,21 @@ export const generateProfileFieldText = async (
   const ai = new GoogleGenAI({ apiKey });
 
   const fieldFriendly = field.replace(/([A-Z])/g, ' $1').trim();
-  const systemInstruction = `You are an expert resume editor. Given a candidate's JSON data, produce a concise and professional text snippet suitable for the requested field (${fieldFriendly}). Use the candidate details to be as specific as possible. Return only the generated text without any markup or JSON.`;
+    const userLanguage = options?.userLanguage;
+    const systemInstruction = `You are an expert resume editor. Given a candidate's JSON data, produce a concise and professional text snippet suitable for the requested field (${fieldFriendly}). Use the candidate details to be as specific as possible. Return only the generated text without any markup or JSON.
+  
+    LANGUAGE HANDLING:
+    - When deciding which language to use for the generated text, primarily rely on the language apparent in the candidate's provided data. If the profile's text does not clearly indicate a language, prefer the user's preferred language (context provided). Treat user preferred language as a preference only — do NOT force it if the profile data indicates another language.
+  `;
   // Build a concise prompt with relevant fields first; include a per-experience fragment if requested
   const experienceFragment = options?.experienceIndex != null ? `Experience: ${JSON.stringify(data.experience[options.experienceIndex])}` : '';
-  const prompt = `Candidate JSON:\n${JSON.stringify(data, null, 2)}\n\n${experienceFragment}\nGenerate ${fieldFriendly} text:`;
+    const languageFragment = userLanguage ? `UserPreferredLanguage: ${userLanguage}` : '';
+    const prompt = `Candidate JSON:
+  ${JSON.stringify(data, null, 2)}
+
+  ${languageFragment}
+  ${experienceFragment}
+  Generate ${fieldFriendly} text:`;
 
   try {
     const res = await ai.models.generateContent({

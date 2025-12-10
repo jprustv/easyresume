@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useLanguage } from '../contexts/LanguageContext';
 import { ProfileData, Experience, Education, Certification } from '../types';
 import { Trash2, Plus, Upload, User, Award, Wand } from 'lucide-react';
 
@@ -8,6 +9,7 @@ interface ProfileEditorProps {
 }
 
 const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
+  const { language } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // We will have a per-cert file input; we'll use a dynamic handler rather than a global loading state
 
@@ -257,7 +259,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   // Count usage even if the request fails — we only allow AI_WAND_LIMIT attempts per session.
                   setAiWandUses((v) => v + 1);
                   try { setGeneratingHeadline(true);
-                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data }) });
+                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data, language: language }) });
                     const json = await res.json();
                     if (json?.text) handleChange('headline', json.text.trim());
                   } catch (e) { console.error('AI headline error', e); }
@@ -282,7 +284,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                  if (isAiWandBlocked) return;
                  setAiWandUses((v) => v + 1);
                  try { setGeneratingAbout(true);
-                   const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data }) });
+                   const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data, language: language }) });
                    const json = await res.json();
                    if (json?.text) handleChange('about', json.text.trim());
                  } catch (e) { console.error('AI about error', e); }
@@ -320,7 +322,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   setAiWandUses((v) => v + 1);
                   try {
                     setGeneratingExperience(idx);
-                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx }) });
+                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx, language: language }) });
                     const json = await res.json();
                     if (json?.text) handleExperienceChange(idx, 'description', json.text.trim());
                   } catch (e) { console.error('AI experience description error', e); }
