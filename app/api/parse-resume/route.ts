@@ -4,9 +4,14 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { ProfileData } from '../../../types';
 
 const apiKey = process.env.GEMINI_API_KEY;
+const aiModel = process.env.GEMINI_MODEL;
 
 if (!apiKey) {
   throw new Error('GEMINI_API_KEY is not set in environment variables');
+}
+
+if (!aiModel) {
+  throw new Error('GEMINI_MODEL is not set in environment variables');
 }
 
 const ai = new GoogleGenAI({ apiKey });
@@ -19,7 +24,7 @@ export async function POST(req: NextRequest) {
     };
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: aiModel,
       contents: [
         { text: prompt },
         filePart,

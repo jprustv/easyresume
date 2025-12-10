@@ -3,11 +3,16 @@ import * as Sentry from '@sentry/nextjs';
 import { ProfileData, Certification } from "../types";
 
 const apiKey = process.env.GEMINI_API_KEY;
+const aiModel = process.env.GEMINI_MODEL;
 
 if (!apiKey) {
   Sentry.captureException(new Error("GEMINI_API_KEY is not set in environment variables"));
   void Sentry.flush(2000);
   throw new Error("GEMINI_API_KEY is not set in environment variables");
+}
+
+if (!aiModel) {
+  throw new Error('GEMINI_MODEL is not set in environment variables');
 }
 
 const ai = new GoogleGenAI({ apiKey });
@@ -120,7 +125,7 @@ export const generateResumeHtml = async (
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: aiModel,
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -258,7 +263,7 @@ export const generateResumeHtml = async (
         Sentry.withScope((scope) => {
           scope.setTag('service', 'geminiService');
           scope.setTag('event', 'leftover_templating');
-          scope.setExtra('model', 'gemini-2.5-flash');
+          scope.setExtra('model', aiModel);
           scope.setExtra('seed', seed);
           scope.setExtra('matchCount', matchCount);
           scope.setExtra('uniqueExpressions', uniqueExpressions);
@@ -271,7 +276,7 @@ export const generateResumeHtml = async (
       }
       console.warn('Detected leftover templating constructs in generated HTML; retrying generation with stricter instruction and temperature=0.0');
       const retryResp = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: aiModel,
         contents: prompt,
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
       });
@@ -331,7 +336,7 @@ export const generateProfileFieldText = async (
 
   try {
     const res = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: aiModel,
       contents: prompt,
       config: { systemInstruction, temperature: 0.0 },
     });
@@ -345,6 +350,14 @@ export const generateProfileFieldText = async (
 };
 
 export async function postProcessGeneratedHtml(html: string, data: Record<string, any>, badgePlaceholderMap: Record<string, string>, avatarPlaceholder: string) {
+  // I'm trying to eliminate templating issues by directing the model to
+  // resolve them during html generation.
+  // I also suspect this post processing is causing some issues with 
+  // nested replacements, so for now I'm simply `returning` here so it
+  // becomes a no-op.
+  // We'll see how it goes without the post processing step and then we
+  // can revisit if necessary.
+  return html;
   // Utilities from earlier
   const replaceMustache = (tpl: string, ctx: Record<string, any>) => {
     return tpl.replace(/{{\s*([\w.]+)\s*}}/g, (_, path) => {

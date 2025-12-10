@@ -10,12 +10,18 @@ describe('generateResumeHtml (end-to-end with real AI)', () => {
   it('generates a resume and an AI auditor validates it', async () => {
     // This test runs slow (calls external AI + PDF service). Increase the timeout to 3 minutes.
     jest.setTimeout(360_000);
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'test-token-for-ci') {
       throw new Error(
         'GEMINI_API_KEY is not set (or is the test token). To run E2E tests, set the GEMINI_API_KEY environment variable to a valid Gemini API key.\n' +
         "Options:\n  1) Set an environment variable (PowerShell): $env:GEMINI_API_KEY='<your-key>' && npm run test:e2e\n  2) Create a '.env.test' file in the project root with GEMINI_API_KEY=<your-key> and run npm run test:e2e\n"
       );
+    }
+
+    const aiModel = process.env.GEMINI_MODEL;
+    if (!aiModel) {
+      throw new Error('GEMINI_MODEL is not set in environment variables');
     }
 
   // Use realistic small SVG images encoded as base64 data URLs so both HTML and PDF render them reliably.
@@ -116,7 +122,7 @@ Please perform the validation using the rules above and return ONLY the JSON.
 
   async function callAndParseAudit(systemPrompt: string, promptText: string, attempts = 2, perCallTimeoutMs = 120000) {
       const makeCall = async () => {
-        const call = ai.models.generateContent({ model: 'gemini-2.5-flash', contents: promptText, config: { systemInstruction: systemPrompt, temperature: 0.0 } });
+        const call = ai.models.generateContent({ model: aiModel!, contents: promptText, config: { systemInstruction: systemPrompt, temperature: 0.0 } });
         const timer = new Promise((_, reject) => setTimeout(() => reject(new Error('ai_call_timeout')), perCallTimeoutMs));
         return await Promise.race([call, timer]);
       };
