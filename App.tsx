@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from 'react';
+import * as Sentry from '@sentry/nextjs';
 import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximize2, CheckCircle, MessageSquare, Download, Loader2 } from 'lucide-react';
 import { parseResume } from './services/resumeService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
@@ -121,20 +122,35 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       })();
 
   setIsSuccess(true);
-  // Track conversion on the server-side (call our internal API which will call the Google Ads pixel).
+  // Track conversion using the client-side gtag snippet. Keep `send_to` as a placeholder that
+  // can be populated by environment variables `NEXT_PUBLIC_GOOGLE_ADS_ID` and
+  // `NEXT_PUBLIC_GOOGLE_ADS_LABEL` in production. This avoids server-side pixel usage.
   (async () => {
     try {
       const storedGclid = typeof window !== 'undefined' ? localStorage.getItem('gclid') : null;
       // Determine conversion value and currency based on selected language
       const conversionValue = language === 'pt' ? 24.99 : 4.99;
       const conversionCurrency = language === 'pt' ? 'BRL' : 'USD';
-      await fetch('/api/track-google-ad-conversion', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value: conversionValue, currency: conversionCurrency, gclid: params.get('gclid') || storedGclid || null, resumeId, userId }),
-      });
+      const convId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || process.env.GOOGLE_ADS_CONVERSION_ID || '';
+      const convLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL || 'CONVERSION_LABEL_PLACEHOLDER';
+      const sendTo = convId ? `${convId}/${convLabel}` : `AW-${convLabel}`;
+
+      if (typeof window !== 'undefined' && (window as any).gtag) {
+        (window as any).gtag('event', 'conversion', {
+          send_to: sendTo,
+          value: conversionValue,
+          currency: conversionCurrency,
+        });
+      } else {
+        console.warn('gtag not available to send client-side conversion');
+        try {
+          Sentry.captureMessage('gtag not available for conversion event', 'warning');
+        } catch (err) {
+          // ignore sentry failures on client
+        }
+      }
     } catch (err) {
-      console.warn('Failed to send server-side Google Ads conversion', err);
+      console.warn('Failed to send client-side Google Ads conversion', err);
     }
   })();
   setSuccessResumeId(resumeId);

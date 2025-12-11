@@ -1,0 +1,3 @@
+// This file is left intentionally to document the previous server-side conversion handler.
+// The app now uses a client-side gtag('event', 'conversion') call on the frontend and does
+// not perform server-side Google Ads conversions. Keep this file only for historical reference.
