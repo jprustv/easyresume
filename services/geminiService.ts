@@ -31,6 +31,7 @@ export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttem
   while (attempt < maxAttempts) {
     attempt += 1;
     try {
+      console.log("Retrying  Gemini call, attempt:", attempt);
       const res = await fn();
       return res;
     } catch (err) {
@@ -44,6 +45,9 @@ export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttem
       const isServerErr = typeof status === 'number' && status >= 500 && status < 600;
 
       const shouldRetry = is503 || isModuleOverloaded || isServerErr;
+
+      console.log('Error during Gemini call. Should retry?', shouldRetry, 'Attempt:', attempt, 'Error:', errStr);
+      
       // Log retry attempt to Sentry
       Sentry.withScope((scope) => {
         scope.setTag('service', 'geminiService');
