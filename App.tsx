@@ -13,7 +13,7 @@ import downloadFromApi from './lib/download';
 import FeedbackModal from './components/FeedbackModal';
 
 const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [profileData, setProfileData] = useState<ProfileData>(INITIAL_PROFILE_DATA);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -75,8 +75,17 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     return () => clearInterval(interval);
   }, [isGenerating, loadingMessages.length]);
 
+  // Capture gclid on page load so we can use it for server-side conversion attribution
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const gclid = params.get('gclid');
+    try {
+      if (gclid && typeof window !== 'undefined') {
+        localStorage.setItem('gclid', gclid);
+      }
+    } catch (e) {
+      // ignore localStorage errors
+    }
     const paymentSuccess = params.get('payment_success');
     const userId = params.get('userId');
     const resumeId = params.get('resumeId');
@@ -112,6 +121,22 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       })();
 
   setIsSuccess(true);
+  // Track conversion on the server-side (call our internal API which will call the Google Ads pixel).
+  (async () => {
+    try {
+      const storedGclid = typeof window !== 'undefined' ? localStorage.getItem('gclid') : null;
+      // Determine conversion value and currency based on selected language
+      const conversionValue = language === 'pt' ? 24.99 : 4.99;
+      const conversionCurrency = language === 'pt' ? 'BRL' : 'USD';
+      await fetch('/api/track-google-ad-conversion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: conversionValue, currency: conversionCurrency, gclid: params.get('gclid') || storedGclid || null, resumeId, userId }),
+      });
+    } catch (err) {
+      console.warn('Failed to send server-side Google Ads conversion', err);
+    }
+  })();
   setSuccessResumeId(resumeId);
   setSuccessUserId(userId || null);
 
