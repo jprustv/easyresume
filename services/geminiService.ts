@@ -147,6 +147,9 @@ export const generateResumeHtml = async (
      as they do not render reliably in headless PDF rendering. 
      Prefer to use font-awesome icons than not using icons at all.
     7. NEVER let template constructs like {{...}} or {% ... %} or {{{...}}} or {{#unless appear in the final output.
+     7.1 The only exceptions are:
+      - ${AVATAR_PLACEHOLDER} for avatar image src attribute, because this is going to be replaced by a post-processing function.
+      - ${BADGE_PLACEHOLDER_PREFIX}<index>]] for certification badge image src attributes, because these are going to be replaced by a post-processing function.
     8. NEVER let raw data URLs appear in the output HTML. Ex: data:image/webp;base64,UklGRhIYAABXRUJQVlA4... 
      8.1. Data URLs are only allowed if they are in a <img> tag's src attribute.
 
@@ -158,6 +161,9 @@ export const generateResumeHtml = async (
     Also, make sure to:
     1. Never let an img tag without a valid src appear in the output. 
      If no avatar or badge is provided, do NOT render an img tag for it.
+    2. NOT use mustache or jinja or any template tokens, with the exception of avatar and badge placeholders and only if they are exactly like stated in CRITICAL RULE 7.1.
+    3. If an AVATAR URL is provided, you MUST add the avatar in the resume using the provided placeholder.
+    4. If BADGE URLs are provided, you MUST add them in the resume using the provided placeholders.
   `;
 
   const prompt = `
@@ -197,14 +203,29 @@ export const generateResumeHtml = async (
       }
     }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
+    console.log("Gemini response received for resume generation:");
+    console.log(response.text);
+
+    if (response.text.indexOf("{{") > -1) {
+      console.log("Generated HTML contains mustache templating remnants.");
+    }
+
     let html = response.text || "";
     
   // Clean up markdown
     html = html.replace(/```html/g, '').replace(/```/g, '');
     
+    if (html.indexOf("{{") > -1) {
+      console.log("Generated HTML contains mustache templating remnants after cleanup.");
+    }
+
     // Inject avatar (validated) - ensure we only replace the placeholder
     if (hasAvatar && html.includes(AVATAR_PLACEHOLDER) && isValidImageDataUrl(data.avatarUrl)) {
       html = html.replaceAll(AVATAR_PLACEHOLDER, data.avatarUrl as string);
+    }
+
+    if (html.indexOf("{{") > -1) { 
+      console.log("Generated HTML contains mustache templating remnants after avatar injection.");
     }
 
     // Inject all badge placeholders server-side by replacing the tokens
@@ -220,6 +241,10 @@ export const generateResumeHtml = async (
       // Replace all occurrences of the token with the original data URL.
       html = html.replaceAll(token, dataUrl);
     });
+
+    if (html.indexOf("{{") > -1) {
+      console.log("Generated HTML contains mustache templating remnants after badge injection.");
+    }
 
   // Post-process templating constructs that some models may emit.
     // 1) Expand simple Jinja-style for loops {% for item in data.collection %}...{% endfor %}
@@ -297,12 +322,15 @@ export const generateResumeHtml = async (
     // Apply expansion and replacements. We run in rounds to ensure nested constructs are handled.
     html = await postProcessGeneratedHtml(html, data as unknown as Record<string, any>, badgePlaceholderMap, AVATAR_PLACEHOLDER);
 
+    if (html.indexOf("{{") > -1) {
+      console.log("Generated HTML contains mustache templating remnants after post-processing.");
+    }
+
   // If templating seems to persist after our best efforts, retry once with a stricter
-    // system instruction (lower randomness) to produce static content.
-    if (/(\{\{\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+)/i.test(html)) {
-      // Collect some contextual information for debugging and log to Sentry (pre-retry)
-      const jinjaRegex = /\{\%\s*(if|for)\s+([\w.]+)\s*\%}/ig;
-      const mustacheRegex = /\{\{\s*([\w.]+)\s*\}\}/ig;
+  // system instruction (lower randomness) to produce static content.
+  if (/([\{]{2}\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+|\{\{|\}\})/i.test(html)) {
+    const jinjaRegex = /\{\%\s*(if|for)\s+([\w.]+)\s*\%\}/ig;
+    const mustacheRegex = /\{\{\s*([\w.]+)\s*\}\}/ig;
       const matched: { type: string; expression: string }[] = [];
       let m: RegExpExecArray | null;
       while ((m = jinjaRegex.exec(html)) !== null) matched.push({ type: m[1], expression: m[2] });
@@ -332,6 +360,10 @@ export const generateResumeHtml = async (
         contents: prompt,
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
       }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
+
+      console.log("Retry Gemini response received for resume generation:");
+      console.log(retryResp.text);
+
       let retryHtml = (retryResp.text || '').replace(/```html/g, '').replace(/```/g, '');
       // Re-run the same transformations on the retry
       if (hasAvatar && retryHtml.includes(AVATAR_PLACEHOLDER) && isValidImageDataUrl(data.avatarUrl)) {
