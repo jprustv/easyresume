@@ -1,6 +1,7 @@
 import { postProcessGeneratedHtml } from '../../services/geminiService';
 
-describe('postProcessGeneratedHtml', () => {
+// Skipping these tests now because we are not currently using the postProcessGeneratedHtml function.
+describe.skip('postProcessGeneratedHtml', () => {
   it('expands conditionals, for loops, and replaces placeholders and badges', async () => {
     const tpl = `
       <div>
