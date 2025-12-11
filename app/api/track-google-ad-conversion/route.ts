@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 
 // Server-side endpoint to trigger Google Ads conversion via image GET endpoint.
 // IMPORTANT: This uses server-side pixel endpoint for Google Ads conversions.
@@ -7,8 +8,9 @@ import { NextResponse } from 'next/server';
 // - GOOGLE_ADS_CONVERSION_LABEL (e.g., 'label_here')
 
 export async function POST(req: Request) {
+  let body: any = null;
   try {
-    const body = await req.json();
+    body = await req.json();
     const value = body?.value ?? null;
     const currency = body?.currency ?? 'BRL';
     const conversionId = process.env.GOOGLE_ADS_CONVERSION_ID || process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
@@ -16,6 +18,21 @@ export async function POST(req: Request) {
     const gclid = body?.gclid ?? null;
 
     if (!conversionId || !conversionLabel) {
+      // Log a warning to Sentry so we can triage missing conversion configuration in production.
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'track-google-ad-conversion');
+          scope.setLevel('warning');
+          scope.setExtra('conversionId', conversionId ?? null);
+          scope.setExtra('conversionLabel', conversionLabel ?? null);
+          scope.setExtra('currency', currency);
+          scope.setExtra('value', value ?? null);
+          Sentry.captureMessage('Google Ads conversion id/label not configured - conversion skipped', 'warning');
+        });
+      } catch (sentryErr) {
+        // ignore sentry failures - we still want to return success to not break the user flow
+        console.error('Sentry log failed', sentryErr);
+      }
       // Return success but do not attempt a conversion if config missing.
       return NextResponse.json({ ok: false, message: 'Google Ads conversion id/label not configured' }, { status: 200 });
     }
@@ -29,11 +46,46 @@ export async function POST(req: Request) {
     if (gclid) url.searchParams.set('gclid', String(gclid));
 
     // Fire and forget - we don't care about the response body, but we await to ensure the call is attempted.
-    await fetch(url.toString(), { method: 'GET' });
+    const resp = await fetch(url.toString(), { method: 'GET' });
+    if (!resp.ok) {
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'track-google-ad-conversion');
+          scope.setLevel('warning');
+          scope.setExtra('conversionUrl', url.toString());
+          scope.setExtra('conversionId', conversionId);
+          scope.setExtra('conversionLabel', conversionLabel);
+          scope.setExtra('httpStatus', resp.status);
+          Sentry.captureMessage('Google Ads conversion pixel returned non-OK', 'warning');
+        });
+      } catch (sentryErr) {
+        console.error('Sentry logging failed', sentryErr);
+      }
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('track-google-ad-conversion error', err);
+    try {
+      const sanitizedBody = {
+        value: body?.value ?? null,
+        currency: body?.currency ?? null,
+        // do not log gclid, userId or resumeId directly in Sentry - redact them
+        gclid: body?.gclid ? 'REDACTED' : null,
+        resumeId: body?.resumeId ? 'REDACTED' : null,
+        userId: body?.userId ? 'REDACTED' : null,
+      };
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'track-google-ad-conversion');
+        scope.setExtra('reqBody', sanitizedBody);
+        scope.setExtra('conversionId', process.env.GOOGLE_ADS_CONVERSION_ID ?? process.env.NEXT_PUBLIC_GOOGLE_ADS_ID);
+        scope.setExtra('conversionLabel', process.env.GOOGLE_ADS_CONVERSION_LABEL ?? 'CONVERSION_LABEL_PLACEHOLDER');
+        scope.setLevel('error');
+        Sentry.captureException(err as Error);
+      });
+    } catch (sentryErr) {
+      console.error('Sentry logging failed:', sentryErr);
+    }
     return NextResponse.json({ ok: false, message: 'server error' }, { status: 500 });
   }
 }
