@@ -136,11 +136,20 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       const sendTo = convId ? `${convId}/${convLabel}` : `AW-${convLabel}`;
 
       if (typeof window !== 'undefined' && (window as any).gtag) {
+        const transactionId = resumeId || storedGclid || undefined;
         (window as any).gtag('event', 'conversion', {
           send_to: sendTo,
           value: conversionValue,
           currency: conversionCurrency,
+          transaction_id: transactionId,
         });
+        if (!transactionId) {
+          try {
+            Sentry.captureMessage('Conversion fired without transaction_id (resumeId)', 'warning');
+          } catch (err) {
+            // ignore
+          }
+        }
       } else {
         console.warn('gtag not available to send client-side conversion');
         try {
