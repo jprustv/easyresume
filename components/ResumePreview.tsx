@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import analytics from '../lib/analytics';
 import { Loader2, Lock } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -143,6 +144,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
     setIsDownloading(true);
 
     try {
+      analytics.trackEvent('checkout_started', { userId, language });
       // A. Generate Clean PDF (No Watermark)
       // Ensure watermark is hidden
       const watermarkEl = printRef.current.querySelector('#watermark-layer');
@@ -172,6 +174,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
  
       const resumeId = uploadJson.resumeId as string | undefined;
       if (!resumeId) throw new Error("Missing resumeId from upload response");
+      analytics.trackEvent('resume_uploaded', { resumeId, htmlUploaded: uploadJson.htmlUploaded || false });
 
       // C. Initiate Stripe Checkout
       // Save HTML content to recover state after redirect
@@ -185,12 +188,15 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
 
       const { url } = await checkoutRes.json();
       if (url) {
+        analytics.trackEvent('stripe_checkout_redirect', { resumeId });
         window.location.href = url;
       } else {
+        analytics.trackEvent('checkout_failed', { resumeId, reason: 'no_url_returned' });
         throw new Error("Could not create checkout session");
       }
 
     } catch (e) {
+      analytics.trackEvent('checkout_failed', { userId, error: (e as Error)?.message || 'unknown' });
       console.error(e);
       alert("Checkout failed. Please try again.");
     } finally {

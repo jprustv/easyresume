@@ -166,6 +166,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
     }
   };
 
+  // Analytics
+  // Import lazily (avoid SSR import) — we will import inline where needed
+
   return (
     <div className="space-y-8">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-2">{t('profileEditor.title')}</h2>
@@ -258,10 +261,22 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   if (isAiWandBlocked) return;
                   // Count usage even if the request fails — we only allow AI_WAND_LIMIT attempts per session.
                   setAiWandUses((v) => v + 1);
+                  try {
+                    const analytics = await import('../lib/analytics');
+                    analytics.default.trackEvent('ai_generate_field_start', { field: 'headline' });
+                  } catch (err) {
+                    // ignore
+                  }
                   try { setGeneratingHeadline(true);
                     const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data, language: language }) });
                     const json = await res.json();
                     if (json?.text) handleChange('headline', json.text.trim());
+                    try {
+                      const analytics = await import('../lib/analytics');
+                      analytics.default.trackEvent('ai_generate_field_complete', { field: 'headline', success: true, length: json?.text?.length || 0 });
+                    } catch (err) {
+                      // ignore
+                    }
                   } catch (e) { console.error('AI headline error', e); }
                   finally { setGeneratingHeadline(false); }
                 }}
@@ -287,6 +302,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data, language: language }) });
                    const json = await res.json();
                    if (json?.text) handleChange('about', json.text.trim());
+                  try {
+                    const analytics = await import('../lib/analytics');
+                    analytics.default.trackEvent('ai_generate_field_complete', { field: 'about', success: true, length: json?.text?.length || 0 });
+                  } catch (err) {}
                  } catch (e) { console.error('AI about error', e); }
                  finally { setGeneratingAbout(false); }
                }}
@@ -321,10 +340,18 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
                   if (isAiWandBlocked) return;
                   setAiWandUses((v) => v + 1);
                   try {
+                    const analytics = await import('../lib/analytics');
+                    analytics.default.trackEvent('ai_generate_field_start', { field: 'experience_description', index: idx });
+                  } catch (err) {}
+                  try {
                     setGeneratingExperience(idx);
                     const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx, language: language }) });
                     const json = await res.json();
                     if (json?.text) handleExperienceChange(idx, 'description', json.text.trim());
+                    try {
+                      const analytics2 = await import('../lib/analytics');
+                      analytics2.default.trackEvent('ai_generate_field_complete', { field: 'experience_description', index: idx, success: true, length: json?.text?.length || 0 });
+                    } catch (err) {}
                   } catch (e) { console.error('AI experience description error', e); }
                   finally { setGeneratingExperience(null); }
                 }}

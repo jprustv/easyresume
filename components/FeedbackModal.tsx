@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Star } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -19,6 +19,16 @@ export default function FeedbackModal({ visible, onClose, resumeId, userId }: Fe
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
+  useEffect(() => {
+    if (visible) {
+      try {
+        import('../lib/analytics').then((mod) => mod.default.trackEvent('review_modal_open', { resumeId }));
+      } catch (e) {
+        // ignore
+      }
+    }
+  }, [visible, resumeId]);
+
   if (!visible) return null;
 
   const submit = async () => {
@@ -33,6 +43,10 @@ export default function FeedbackModal({ visible, onClose, resumeId, userId }: Fe
       });
       if (resp.ok) {
         setDone(true);
+        try {
+          const analytics = await import('../lib/analytics');
+          analytics.default.trackEvent('review_submitted', { resumeId, rating, comment_length: comment?.length || 0 });
+        } catch (e) {}
         setTimeout(() => {
           onClose();
         }, 1200);

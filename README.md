@@ -233,6 +233,47 @@ If this succeeds locally, your Vercel build should also succeed, assuming env va
 
 Use this as a reference when changing behavior or wiring new features.
 
+## Analytics Events (Google Tag Manager / Google Analytics)
+
+This project uses a small centralized helper at `lib/analytics.ts` to fire client-side events via `gtag` or `window.dataLayer.push()` as a graceful fallback. When adding new tracking, call `analytics.trackEvent(eventName, params)` or `analytics.trackConversion(payload)` from client-side code.
+
+Here is a reference list of the events we currently track, along with their locations and suggested metadata. Use consistent naming and avoid sending any PII.
+
+| Event name | Description | Where to call | Params (examples) |
+|---|---|---|---|
+| `site_visit` | Site entry / page view | `App.tsx` (on mount) | `{ path }` |
+| `start_new_profile` | When the user resets/starts over | `App.tsx` (handleStartOver) | `{}` |
+| `resume_uploaded` | When a user uploads a resume (parsing or server upload) | `App.tsx` (`processFile`) or `ResumePreview.tsx` after server upload | `{ fileName, fileSize, fieldsParsed }` or `{ resumeId, htmlUploaded }` |
+| `resume_upload_failed` | Upload / parse failure | `App.tsx` (processFile catch) | `{ fileName, error }` |
+| `generate_resume_start` / `generate_resume_complete` | AI resume generation start/completion | `App.tsx` (handleGenerate) | `{ language, htmlLength }` |
+| `refine_resume_start` / `refine_resume_complete` | Refinement start/completion | `App.tsx` (handleRefine) | `{ language, htmlLength }` |
+| `open_preview` | When preview modal is opened | `App.tsx` (setShowPreviewModal) | `{ language }` |
+| `download_final_started` / `download_final_completed` | Final PDF download actions | `App.tsx` (handleDownloadFinal) | `{ resumeId }` |
+| `checkout_started` | When the user initiates the paid checkout flow | `components/ResumePreview.tsx` (handleCheckout) | `{ userId, language }` |
+| `resume_uploaded` `->` `server` | When upload to server finishes before checkout | `components/ResumePreview.tsx` (after upload) | `{ resumeId, htmlUploaded }` |
+| `stripe_checkout_redirect` | Redirect to Stripe checkout session | `components/ResumePreview.tsx` (after session created) | `{ resumeId }` |
+| `checkout_failed` | Checkout related failure | `components/ResumePreview.tsx` (catch) | `{ resumeId, error }` |
+| `ai_generate_field_start` / `ai_generate_field_complete` | When user clicks AI wand on fields (headline/about/experience) | `components/ProfileEditor.tsx` | `{ field, success, length, index? }` |
+| `review_modal_open` / `review_submitted` | Feedback modal open and submit | `components/FeedbackModal.tsx` | `{ resumeId, rating, comment_length }` |
+| `conversion` (Google Ads) | Google Ads conversion tracking (value, transaction id) | `App.tsx` (on `?payment_success=true`) | `{ send_to, value, currency, transaction_id }` |
+
+Recommendations
+- Use the `lib/analytics.ts` helper so all events funnel through a single place (it handles gtag/dataLayer fallback). This keeps instrumentation consistent and easy to update.
+- Avoid PII: do not send names or emails in analytics payloads.
+- Use IDs (like `resumeId`, `userId`, `sessionId`) if needed, but ensure your analytics policy and data retention settings are in line with privacy requirements.
+
+GA4 Tips
+- If using GA4, some event names could be aligned to their recommended names (e.g., `begin_checkout`, `purchase`) to get richer built-in reporting. You can map custom events to both GA4 and GA Ads via `gtag('event', name, ...)`.
+- For purchase-like events, include `value`, `currency`, and optionally `items` array with non-PII item ids.
+
+Testing & Validation
+- In dev: gtag might not be loaded, so the helper falls back to `dataLayer` & console debug logs in non-production.
+- You can spy on `window.dataLayer.push` or temporarily set `dataLayer.push = (x) => console.log('dataLayer.push', x);` to see outgoing events in the dev console.
+- In production (Vercel), verify the Google Tag Manager scripts are loaded via the `app/layout.tsx` snippet and check events in the GA DebugView or Network inspector.
+
+If you'd like, we can add a `CONTRIBUTING.md` snippet describing naming conventions and event examples for contributors.
+
+
 ## 6. Testing
 
 Unit and integration tests are provided using Jest + ts-jest.

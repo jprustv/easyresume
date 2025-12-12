@@ -11,6 +11,7 @@ import ResumePreview from './components/ResumePreview';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { NotificationProvider, useNotification } from './contexts/NotificationContext';
 import downloadFromApi from './lib/download';
+import analytics from './lib/analytics';
 import FeedbackModal from './components/FeedbackModal';
 
 const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage }) => {
@@ -135,14 +136,14 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       const convLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL || 'CONVERSION_LABEL_PLACEHOLDER';
       const sendTo = convId ? `${convId}/${convLabel}` : `AW-${convLabel}`;
 
-      if (typeof window !== 'undefined' && (window as any).gtag) {
-        const transactionId = resumeId || storedGclid || undefined;
-        (window as any).gtag('event', 'conversion', {
-          send_to: sendTo,
-          value: conversionValue,
-          currency: conversionCurrency,
-          transaction_id: transactionId,
-        });
+      // Send conversion event via our analytics helper for consistency
+      const transactionId = resumeId || storedGclid || undefined;
+      analytics.trackConversion({
+        send_to: sendTo,
+        value: conversionValue,
+        currency: conversionCurrency,
+        transaction_id: transactionId,
+      });
         if (!transactionId) {
           try {
             Sentry.captureMessage('Conversion fired without transaction_id (resumeId)', 'warning');
@@ -150,14 +151,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
             // ignore
           }
         }
-      } else {
-        console.warn('gtag not available to send client-side conversion');
-        try {
-          Sentry.captureMessage('gtag not available for conversion event', 'warning');
-        } catch (err) {
-          // ignore sentry failures on client
-        }
-      }
+      // Fallback / debug behavior handled by analytics helper; no further action needed
     } catch (err) {
       console.warn('Failed to send client-side Google Ads conversion', err);
     }
@@ -180,7 +174,16 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     setHasData(false);
     localStorage.removeItem('resumegen_html');
     localStorage.removeItem('resumegen_uid');
+    analytics.trackEvent('start_new_profile');
   };
+  React.useEffect(() => {
+    // Track site visit once on first load
+    try {
+      analytics.trackEvent('site_visit', { path: typeof window !== 'undefined' ? window.location.pathname : '/' });
+    } catch (err) {
+      // ignore
+    }
+  }, []);
 
   const { showError } = useNotification();
 
@@ -189,9 +192,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     setIsDownloadingFinal(true);
   
     try {
+      analytics.trackEvent('download_final_started', { resumeId: successResumeId });
       await downloadFromApi(`/api/download?resumeId=${successResumeId}`, 'Resume_Final.pdf');
       // Show feedback modal after download finishes
       setShowFeedbackModal(true);
+      analytics.trackEvent('download_final_completed', { resumeId: successResumeId });
     } catch (err: any) {
       console.error(err);
       if (err instanceof Error && 'status' in err && (err as any).status === 403) {
@@ -224,10 +229,12 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       const data = await parseResume(file);
       setProfileData(data);
       setHasData(true);
+      analytics.trackEvent('resume_uploaded', { fileName: file.name, fileSize: file.size, fieldsParsed: Object.keys(data || {}).length });
     } catch (err: any) {
       console.error(err);
       setParseError(err.message || "Failed to parse resume.");
       setHasData(true); 
+      analytics.trackEvent('resume_upload_failed', { error: err?.message || 'unknown', fileName: file.name });
     } finally {
       setIsParsing(false);
     }
@@ -235,6 +242,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
 
   const handleGenerate = async () => {
     setIsGenerating(true);
+    analytics.trackEvent('generate_resume_start', { language });
     try {
       const response = await fetch('/api/generate-resume', {
         method: 'POST',
@@ -250,6 +258,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       setGeneratedHtml(html);
       setRefinementPrompt(''); 
       setShowPreviewModal(true);
+      analytics.trackEvent('open_preview', { language });
+      analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
     } catch (err) {
       alert("Failed to generate resume. Please try again.");
     } finally {
@@ -260,6 +270,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const handleRefine = async () => {
     if (!refinementPrompt.trim()) return;
     setIsGenerating(true);
+    analytics.trackEvent('refine_resume_start', { language });
     try {
       const response = await fetch('/api/generate-resume', {
         method: 'POST',
@@ -274,10 +285,12 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       const { html } = await response.json();
       setGeneratedHtml(html);
       setRefinementPrompt('');
+        analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
       // Keep modal open
       if (isMobile) {
         setActiveMobileTab('preview');
       }
+      analytics.trackEvent('open_preview', { language });
     } catch (err) {
       alert("Failed to refine resume.");
     } finally {
