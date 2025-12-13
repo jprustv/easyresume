@@ -330,42 +330,64 @@ export const generateResumeHtml = async (
       console.log("Generated HTML contains mustache templating remnants after post-processing.");
     }
 
-  // If templating seems to persist after our best efforts, retry once with a stricter
-  // system instruction (lower randomness) to produce static content.
+  // If templating seems to persist after our best efforts, retry several times with a stricter
+  // system instruction (lower randomness) to produce static content. We will retry up to
+  // `maxRetryAttempts` times, and if templating still remains, we return an error instead
+  // of the broken template so the client can show a friendly message and ask the user to retry.
   if (/([\{]{2}\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+|\{\{|\}\})/i.test(html)) {
+    const maxRetryAttempts = 3;
     const jinjaRegex = /\{\%\s*(if|for)\s+([\w.]+)\s*\%\}/ig;
     const mustacheRegex = /\{\{\s*([\w.]+)\s*\}\}/ig;
-      const matched: { type: string; expression: string }[] = [];
-      let m: RegExpExecArray | null;
-      while ((m = jinjaRegex.exec(html)) !== null) matched.push({ type: m[1], expression: m[2] });
-      while ((m = mustacheRegex.exec(html)) !== null) matched.push({ type: 'mustache', expression: m[1] });
+    const matched: { type: string; expression: string }[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = jinjaRegex.exec(html)) !== null) matched.push({ type: m[1], expression: m[2] });
+    while ((m = mustacheRegex.exec(html)) !== null) matched.push({ type: 'mustache', expression: m[1] });
 
-      const uniqueExpressions = Array.from(new Set(matched.map((x) => x.expression))).slice(0, 50);
-      const matchCount = matched.length;
+    const uniqueExpressions = Array.from(new Set(matched.map((x) => x.expression))).slice(0, 50);
+    const matchCount = matched.length;
 
+    try {
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'geminiService');
+        scope.setTag('event', 'leftover_templating');
+        scope.setExtra('model', aiModel);
+        scope.setExtra('seed', seed);
+        scope.setExtra('matchCount', matchCount);
+        scope.setExtra('uniqueExpressions', uniqueExpressions);
+        scope.setExtra('htmlSnippet', html);
+        scope.setExtra('retryAttempt', 'pre-retry');
+        Sentry.captureMessage('Detected leftover templating constructs in generated HTML (pre-retry)', 'warning');
+      });
+    } catch (sentryErr) {
+      console.error('Error capturing Sentry message for leftover templating:', sentryErr);
+    }
+
+    console.warn('Detected leftover templating constructs in generated HTML; attempting up to', maxRetryAttempts, 'stricter generation attempts with temperature=0.0');
+
+    let retrySuccess = false;
+    let lastRetryHtml = html;
+    for (let attempt = 1; attempt <= maxRetryAttempts; attempt += 1) {
       try {
         Sentry.withScope((scope) => {
           scope.setTag('service', 'geminiService');
-          scope.setTag('event', 'leftover_templating');
+          scope.setTag('event', 'leftover_templating_retry');
           scope.setExtra('model', aiModel);
           scope.setExtra('seed', seed);
-          scope.setExtra('matchCount', matchCount);
-          scope.setExtra('uniqueExpressions', uniqueExpressions);
-          scope.setExtra('htmlSnippet', html);
-          scope.setExtra('retryAttempt', 'pre-retry');
-          Sentry.captureMessage('Detected leftover templating constructs in generated HTML (pre-retry)', 'warning');
+          scope.setExtra('retryAttempt', String(attempt));
+          Sentry.captureMessage(`Retry attempt ${attempt} for leftover templating`, 'warning');
         });
       } catch (sentryErr) {
-        console.error('Error capturing Sentry message for leftover templating:', sentryErr);
+        // ignore
       }
-      console.warn('Detected leftover templating constructs in generated HTML; retrying generation with stricter instruction and temperature=0.0');
+
+      console.warn(`Retry attempt ${attempt} - regenerating resume HTML with stricter instructions (temperature=0.0)`);
       const retryResp = await retryGeminiCall(() => ai.models.generateContent({
         model: aiModel,
         contents: prompt,
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
       }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
-      console.log("Retry Gemini response received for resume generation:");
+      console.log(`Retry ${attempt} Gemini response received for resume generation:`);
       console.log(retryResp.text);
 
       let retryHtml = (retryResp.text || '').replace(/```html/g, '').replace(/```/g, '');
@@ -379,8 +401,37 @@ export const generateResumeHtml = async (
       retryHtml = evaluateIfBlocks(retryHtml, data as unknown as Record<string, any>);
       retryHtml = expandForLoops(retryHtml, data as unknown as Record<string, any>);
       retryHtml = replaceMustache(retryHtml, data as unknown as Record<string, any>);
-      html = retryHtml;
+      retryHtml = await postProcessGeneratedHtml(retryHtml, data as unknown as Record<string, any>, badgePlaceholderMap, AVATAR_PLACEHOLDER);
+
+      lastRetryHtml = retryHtml;
+      // Check if templating tokens remain
+      if (!/([\{]{2}\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+|\{\{|\}\})/i.test(retryHtml)) {
+        console.log(`Retry ${attempt} produced templating-free HTML`);
+        html = retryHtml;
+        retrySuccess = true;
+        break;
+      }
+      console.warn(`Retry ${attempt} still contains templating constructs; ${attempt < maxRetryAttempts ? 'will retry' : 'no more retries left'}`);
     }
+
+    if (!retrySuccess) {
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'geminiService');
+          scope.setTag('event', 'leftover_templating_all_retries_failed');
+          scope.setExtra('model', aiModel);
+          scope.setExtra('seed', seed);
+          scope.setExtra('retryAttempt', String(maxRetryAttempts));
+          scope.setExtra('lastHtmlSnippet', lastRetryHtml.slice(0, 2000));
+          Sentry.captureMessage('Detected leftover templating constructs after all retries', 'error');
+        });
+      } catch (sentryErr) {
+        console.error('Error capturing Sentry message for leftover templating final failure:', sentryErr);
+      }
+      // Throw an error so that the user sees a friendly message.
+      throw new Error('Resume generation failed: generated content contains templating artifacts after multiple retries. Please try again.');
+    }
+  }
     return html;
   } catch (error) {
     console.error("Resume Generation Error:", error);
