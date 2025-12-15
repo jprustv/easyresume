@@ -21,6 +21,17 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
 
 
   const handleChange = (field: keyof ProfileData, value: any) => {
+    // Avoid noisy no-op updates: if the new value is deeply equal-ish to the
+    // current value for this field, don't call `onChange`. This reduces
+    // needless re-renders and helps prevent potential re-entry loops.
+    try {
+      const prevField = (data as any)[field];
+      const prevStr = JSON.stringify(prevField === undefined ? null : prevField);
+      const nextStr = JSON.stringify(value === undefined ? null : value);
+      if (prevStr === nextStr) return;
+    } catch (e) {
+      // ignore serialization errors and fall through to update
+    }
     onChange({ ...data, [field]: value });
   };
 

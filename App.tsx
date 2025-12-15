@@ -647,7 +647,25 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
             <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border overflow-hidden">
               <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
                 {/* ReadinessMeter moved to a single persistent bottom bar across all viewports */}
-                <ProfileEditor data={profileData} onChange={(d) => { setProfileData(d); }} initialStep={initialEditorStep ?? null} onInitialStepConsumed={() => setInitialEditorStep(null)} />
+                <ProfileEditor
+                  data={profileData}
+                  onChange={(d) => {
+                    // Avoid no-op updates that only change object identity which
+                    // can trigger nested update loops when children re-sync props
+                    // back to the parent. Use a content equality guard here.
+                    try {
+                      const prevStr = JSON.stringify(profileData || {});
+                      const nextStr = JSON.stringify(d || {});
+                      if (prevStr === nextStr) return;
+                    } catch (e) {
+                      // If serialization fails for some reason, fall back to
+                      // setting state normally (safer than swallowing real updates).
+                    }
+                    setProfileData(d);
+                  }}
+                  initialStep={initialEditorStep ?? null}
+                  onInitialStepConsumed={() => setInitialEditorStep(null)}
+                />
               </div>
               <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-sm text-gray-500 text-center sm:text-left">
@@ -739,7 +757,10 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                          <div className="relative">
                            <textarea 
                               value={refinementPrompt}
-                              onChange={(e) => setRefinementPrompt(e.target.value)}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                setRefinementPrompt((prev) => (prev === v ? prev : v));
+                              }}
                               placeholder={t('preview.placeholder')}
                               className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none"
                               onKeyDown={(e) => {
@@ -812,8 +833,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                        <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">{t('preview.refinementPrompt')}</label>
                        <div className="relative">
                          <textarea 
-                            value={refinementPrompt}
-                            onChange={(e) => setRefinementPrompt(e.target.value)}
+                           value={refinementPrompt}
+                           onChange={(e) => {
+                            const v = e.target.value;
+                            setRefinementPrompt((prev) => (prev === v ? prev : v));
+                           }}
                             placeholder={t('preview.placeholderDesktop')}
                             className="w-full border-gray-300 rounded-xl p-4 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none transition-all"
                             onKeyDown={(e) => {
