@@ -83,6 +83,35 @@ export const en = {
   }
   ,
   profileEditor: {
+    roleModal: {
+      title: "What's your target job?",
+      placeholder: "e.g., Senior Java Developer",
+      submit: "Continue",
+      required: "Please enter a target job title to continue."
+    },
+    revamp: {
+      stepper: ["Basics","Experience","Education","Skills","AI Personality"],
+      dumpBanner: "Don't worry about grammar — just list facts, numbers, and tools. Our AI will craft the final narrative.",
+      why: {
+        basics: "Tell us who you are and the job you're targeting. The AI uses this to tailor tone and priorities.",
+        experience: "List your duties loosely. The AI will transform them into achievement-oriented bullet points.",
+        education: "Share degrees or certifications — they help the AI highlight qualifications.",
+        skills: "Add skills the AI should prioritize for ATS and role fit.",
+        personality: "Choose the tone and personality for your resume (e.g., concise, friendly, technical)."
+      },
+        skillsWarning: "Without skills, the AI might miss keywords important for applicant tracking systems (ATS).",
+        targetJobTitleLabel: "Target Job Title",
+      experienceBulletsPlaceholder: "Add a short fact or result",
+      noSuggestions: "No suggestions found for this title. Try rephrasing the role or use 'Help me describe this role'.",
+      helpMeButton: "Help me describe this role",
+      skillsSuggestedTitle: "Suggested skills for",
+      readiness: {
+        empty: "The AI doesn't know enough about you yet.",
+        basic: "The AI knows who you are, but needs more history.",
+        full: "Ready! The AI has enough data to generate a top‑tier resume."
+      },
+      generateCTA: "Generate My Resume with AI"
+    },
     title: "Edit Profile Details",
     profilePhoto: "Profile Photo",
     uploadPhoto: "Upload Photo",
@@ -98,7 +127,7 @@ export const en = {
     headline: "Headline",
     generateHeadlineTitle: "Generate Headline with AI",
     generateAboutTitle: "Generate About with AI",
-    aboutMe: "About Me",
+    aboutMe: "Facts about me",
     experience: "Experience",
     add: "Add",
     titlePlaceholder: "Title",

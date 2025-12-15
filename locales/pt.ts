@@ -83,6 +83,35 @@ export const pt = {
   }
   ,
   profileEditor: {
+    roleModal: {
+      title: "Qual é a sua vaga alvo?",
+      placeholder: "ex: Desenvolvedor Java Sênior",
+      submit: "Continuar",
+      required: "Por favor, informe o título da vaga alvo para continuar."
+    },
+    revamp: {
+      stepper: ["Básico","Experiência","Educação","Habilidades","Personalidade da IA"],
+      dumpBanner: "Não se preocupe com gramática — apenas liste fatos, números e ferramentas. Nossa IA criará a narrativa final.",
+      why: {
+        basics: "Diga quem você é e qual vaga você busca. A IA usa isso para adaptar o tom e as prioridades.",
+        experience: "Liste suas tarefas de forma solta. A IA irá transformá-las em pontos de destaque baseados em resultados.",
+        education: "Compartilhe diplomas ou certificações — ajudam a IA a destacar qualificações.",
+        skills: "Adicione habilidades que a IA deve priorizar para passar em sistemas ATS e o perfil da vaga.",
+        personality: "Escolha o tom e a personalidade do seu currículo (ex: conciso, amigável, técnico).",
+      },
+      skillsWarning: "Sem habilidades, a IA pode não capturar palavras-chave importantes para sistemas ATS.",
+      targetJobTitleLabel: "Cargo alvo",
+      experienceBulletsPlaceholder: "Adicione um fato curto ou resultado",
+      noSuggestions: "Nenhuma sugestão encontrada para este cargo. Tente reformular o cargo ou use 'Me ajude a descrever este cargo'.",
+      helpMeButton: "Me ajude a descrever este cargo",
+      skillsSuggestedTitle: "Habilidades sugeridas para",
+      readiness: {
+        empty: "A IA ainda não sabe o suficiente sobre você.",
+        basic: "A IA sabe quem você é, mas precisa de mais histórico.",
+        full: "Pronto! A IA tem dados suficientes para gerar um currículo de alto nível."
+      },
+      generateCTA: "Gerar meu currículo com IA"
+    },
     title: "Editar Detalhes do Perfil",
     profilePhoto: "Foto do Perfil",
     uploadPhoto: "Enviar Foto",
@@ -98,7 +127,7 @@ export const pt = {
     headline: "Resumo",
     generateHeadlineTitle: "Gerar Headline com IA",
     generateAboutTitle: "Gerar Sobre com IA",
-    aboutMe: "Sobre Mim",
+    aboutMe: "Fatos sobre mim",
     experience: "Experiência",
     add: "Adicionar",
     titlePlaceholder: "Título",

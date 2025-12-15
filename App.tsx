@@ -6,6 +6,8 @@ import { FileText, Send, Sparkles, AlertCircle, UploadCloud, FileType, X, Maximi
 import { parseResume } from './services/resumeService';
 import { ProfileData, INITIAL_PROFILE_DATA } from './types';
 import ProfileEditor from './components/ProfileEditor';
+import RoleModal from './components/profile-editor/RoleModal';
+import ReadinessMeter from './components/profile-editor/ReadinessMeter';
 import ResumePreview from './components/ResumePreview';
 
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
@@ -24,6 +26,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [hasData, setHasData] = useState<boolean>(false);
+  const [showRoleModal, setShowRoleModal] = useState<boolean>(false);
+  const [initialEditorStep, setInitialEditorStep] = useState<number | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
@@ -176,6 +180,56 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     localStorage.removeItem('resumegen_uid');
     analytics.trackEvent('start_new_profile');
   };
+
+  // Load drafts from localStorage on mount
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem('profile_draft');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed) setProfileData((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch (err) {
+      // ignore
+    }
+  }, []);
+
+  // Auto-save drafts (debounced)
+  React.useEffect(() => {
+    const id = setTimeout(() => {
+      try { localStorage.setItem('profile_draft', JSON.stringify(profileData)); } catch (e) {}
+    }, 500);
+    return () => clearTimeout(id);
+  }, [profileData]);
+
+  const computeProfileStrength = (p: ProfileData) => {
+    let score = 0;
+    // Target job title is important
+    if (p.targetJobTitle && p.targetJobTitle.trim()) score += 20;
+    // skills weight up to 20
+    const skillsScore = Math.min(1, (p.skills?.length || 0) / 5) * 20;
+    score += skillsScore;
+    // experience bullets weight up to 30
+    const totalBullets = (p.experience || []).reduce((acc, e) => acc + (e.bullets ? e.bullets.length : (e.description ? 1 : 0)), 0);
+    const expScore = Math.min(1, totalBullets / 6) * 30;
+    score += expScore;
+    // about/facts bullets weight up to 10
+    const aboutBulletsCount = (p.aboutBullets || []).length || (p.about ? 1 : 0);
+    const aboutScore = Math.min(1, aboutBulletsCount / 2) * 10;
+    score += aboutScore;
+    // Avatar, languages, certifications, education contribute small boosts
+    if (p.avatarUrl && p.avatarUrl.length > 0) score += 5;
+    const languagesScore = Math.min(1, (p.languages?.length || 0) / 2) * 5;
+    score += languagesScore;
+    const certScore = Math.min(1, (p.certifications?.length || 0)) * 5;
+    score += certScore;
+    const eduScore = (p.education && p.education.length > 0) ? 5 : 0;
+    score += eduScore;
+    // ensure total is bounded
+    return Math.round(Math.max(0, Math.min(100, score)));
+  };
+
+  const profileStrength = computeProfileStrength(profileData);
   React.useEffect(() => {
     // Track site visit once on first load
     try {
@@ -432,6 +486,19 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       </div>
 
   <main id="resume-builder" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Floating readiness meter so it stays visible while scrolling */}
+        {hasData && !isSuccess && (
+          <>
+            {/* Persistent bottom readiness bar visible across all viewport sizes */}
+            <div className="fixed inset-x-0 bottom-0 z-50">
+              <div className="max-w-7xl mx-auto px-4">
+                <div className="bg-white p-3 rounded-t-lg border-t shadow-lg">
+                  <ReadinessMeter score={profileStrength} />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
         
         {/* Success View */}
         {isSuccess ? (
@@ -541,7 +608,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setHasData(true);
+                          setShowRoleModal(true);
                         }}
                         className="px-8 py-3 rounded-full font-medium border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors shadow-sm text-lg"
                       >
@@ -576,7 +643,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           <div className="max-w-5xl mx-auto">
             <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border overflow-hidden">
               <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
-                <ProfileEditor data={profileData} onChange={setProfileData} />
+                {/* ReadinessMeter moved to a single persistent bottom bar across all viewports */}
+                <ProfileEditor data={profileData} onChange={(d) => { setProfileData(d); }} initialStep={initialEditorStep ?? null} onInitialStepConsumed={() => setInitialEditorStep(null)} />
               </div>
               <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-sm text-gray-500 text-center sm:text-left">
@@ -584,11 +652,12 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 </p>
                 <button 
                   onClick={handleGenerate}
-                  disabled={isGenerating}
-                  className="w-full sm:w-auto bg-slate-900 text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-slate-800 shadow-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+                  disabled={isGenerating || profileStrength < 70}
+                  className={`w-full sm:w-auto ${profileStrength >= 70 ? 'bg-primary text-white hover:bg-primary-dark shadow-lg motion-safe:animate-pulse' : 'bg-gray-200 text-gray-500'} px-6 py-3 rounded-lg font-bold text-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait`}
                 >
-                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {generatedHtml ? t('editor.regenerateResume') : t('editor.generateResume')}</>}
+                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {t('profileEditor.revamp.generateCTA')}</>}
                 </button>
+                {profileStrength < 70 && <p className="text-xs text-gray-500">{t('profileEditor.revamp.readiness.basic')}</p>}
               </div>
             </div>
           </div>
@@ -769,6 +838,14 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           </div>           </div>
         </div>
       )}
+
+      {/* Role Modal for 'Start from scratch' */}
+      <RoleModal open={showRoleModal} onClose={() => setShowRoleModal(false)} onSubmit={(title) => {
+        setProfileData((p) => ({ ...p, targetJobTitle: title, role: p.role || title }));
+        setHasData(true);
+        // Jump to Basics (step 0) when user submits target job (press Enter should act like Next)
+        setInitialEditorStep(0);
+      }} />
 
   {/* Feedback Modal shown after final download */}
   <FeedbackModal visible={showFeedbackModal} onClose={() => setShowFeedbackModal(false)} resumeId={successResumeId} userId={successUserId} />

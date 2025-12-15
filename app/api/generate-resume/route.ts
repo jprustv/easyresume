@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateResumeHtml } from '../../../services/geminiService';
+import { generateResumeHtml, generateProfileFieldText } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
 import * as Sentry from "@sentry/nextjs";
 
@@ -15,7 +15,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Full name is required in profile data' }, { status: 400 });
     }
 
-    const html = await generateResumeHtml(data, userInstructions, seed ?? 42);
+    // If headline is not provided (we no longer ask for it in the editor), generate one
+    let finalData: any = { ...data };
+    try {
+      const hasHeadline = (data as any).headline && String((data as any).headline).trim().length > 0;
+      if (!hasHeadline) {
+        const hl = await generateProfileFieldText(data, 'headline', { experienceIndex: undefined, userLanguage: undefined });
+        if (hl) finalData = { ...finalData, headline: String(hl).trim() };
+      }
+    } catch (e) {
+      // harmless if headline generation fails; resume generation will proceed without it
+      console.warn('Headline generation failed:', e);
+    }
+
+    const html = await generateResumeHtml(finalData as any, userInstructions, seed ?? 42);
 
     return NextResponse.json({ html });
   } catch (error) {

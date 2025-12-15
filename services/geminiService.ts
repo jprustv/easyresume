@@ -488,6 +488,75 @@ export const generateProfileFieldText = async (
   }
 };
 
+export const generateExperienceBullets = async (
+  data: ProfileData,
+  options?: { experienceIndex?: number; userLanguage?: 'en' | 'pt'; creative?: boolean }
+): Promise<string[]> => {
+  if (!data) throw new Error('Missing profile data');
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
+  const ai = new GoogleGenAI({ apiKey });
+
+  const ex = (options?.experienceIndex != null) ? data.experience[options.experienceIndex] : null;
+  const prompt = `Given the candidate JSON and a specific experience entry, produce a JSON array called bullets containing up to 6 concise achievement-oriented bullet points. Keep each bullet short and start with an action verb. Output must be valid JSON like: { "bullets": ["...","..."] }. Candidate JSON: ${JSON.stringify(data)} Experience: ${JSON.stringify(ex)} Creative: ${options?.creative ? 'yes' : 'no'}`;
+
+  try {
+    const res = await retryGeminiCall(() => ai.models.generateContent({ model: aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2 } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
+    const text = (res.text || '').trim();
+    // Log the raw model output to help debug cases where parsing yields no bullets
+    try {
+      console.log('generateExperienceBullets: raw model text (first 1000 chars):', text.slice(0, 1000));
+    } catch (e) { /* ignore logging failures */ }
+    // Try to parse as JSON. Models sometimes wrap JSON in code fences or add a
+    // language token (e.g., ```json). Be defensive: strip code fences and try to
+    // extract the first JSON object between braces.
+    try {
+      // Remove simple fence markers but keep the content
+      const withoutFences = text.replace(/```[a-zA-Z]*\n?/g, '').trim();
+      // Find the first JSON object by locating first '{' and last '}'
+      const firstBrace = withoutFences.indexOf('{');
+      const lastBrace = withoutFences.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        const jsonStr = withoutFences.slice(firstBrace, lastBrace + 1);
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && Array.isArray(parsed.bullets)) {
+            // Defensive: ensure bullets are sensible strings
+            const sanitized = parsed.bullets.map((b: any) => String(b).trim()).filter((s: string) => s && !/^```/.test(s) && !/^{|}$/.test(s));
+            return sanitized;
+          }
+        } catch (e) {
+          // fall through to other parsing strategies
+        }
+      }
+      // fallback to newline splitting (last resort)
+      const lines = text.split(/\r?\n/).map(s => s.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
+      if (lines.length > 0) return lines;
+      // If we got here, no usable bullets were parsed. Log and capture for observability.
+      console.warn('generateExperienceBullets: no bullets parsed from model output');
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'geminiService');
+          scope.setTag('event', 'no_bullets_parsed');
+          scope.setExtra('experienceIndex', options?.experienceIndex);
+          scope.setExtra('userLanguage', options?.userLanguage);
+          scope.setExtra('creative', !!options?.creative);
+          scope.setExtra('modelSnippet', String(text).slice(0, 2000));
+          Sentry.captureMessage('generateExperienceBullets: no bullets parsed from model output', 'warning');
+        });
+      } catch (e) {
+        console.error('Failed to capture Sentry message for no bullets parsed', e);
+      }
+    } catch (e) {
+      // Any exception here will be handled by outer catch
+    }
+    return [];
+  } catch (err) {
+    console.error('generateExperienceBullets error', err);
+    throw err;
+  }
+};
+
 export async function postProcessGeneratedHtml(html: string, data: Record<string, any>, badgePlaceholderMap: Record<string, string>, avatarPlaceholder: string) {
   // I'm trying to eliminate templating issues by directing the model to
   // resolve them during html generation.

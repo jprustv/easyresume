@@ -1,14 +1,20 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ProfileData, Experience, Education, Certification } from '../types';
-import { Trash2, Plus, Upload, User, Award, Wand } from 'lucide-react';
+import { Trash2, Plus, Upload, User, Award, Wand, Loader2 } from 'lucide-react';
+import BulletInput from './profile-editor/BulletInput';
+import Stepper from './profile-editor/Stepper';
+import { suggestSkillsForTitle, suggestExampleBulletsForTitle } from '../lib/roleSkillMap';
 
 interface ProfileEditorProps {
   data: ProfileData;
   onChange: (data: ProfileData) => void;
+  // Optional initial step to jump to when the editor mounts (e.g., after RoleModal submit)
+  initialStep?: number | null;
+  onInitialStepConsumed?: () => void;
 }
 
-const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
+const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialStep, onInitialStepConsumed }) => {
   const { language, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // We will have a per-cert file input; we'll use a dynamic handler rather than a global loading state
@@ -34,8 +40,32 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
     handleChange(field, newArray);
   };
 
+  // Helper to update example bullets cache and persist to localStorage
+  const setExampleCacheAndPersist = (updater: (prev: Record<string, string[] | null | undefined>) => Record<string, string[] | null | undefined>) => {
+    setExampleBulletsCache((prev) => {
+      const next = updater(prev);
+      try {
+        // Avoid no-op updates that only change object identity but not content.
+        // This prevents re-renders and potential effect re-entry loops when
+        // an updater produces a value identical to the existing cache.
+        const prevStr = JSON.stringify(prev || {});
+        const nextStr = JSON.stringify(next || {});
+        if (prevStr === nextStr) return prev;
+
+        // Do not persist in-progress markers (null) to avoid leaving a stale loading
+        // state in localStorage that would cause an endless spinner on next load.
+        const persistable: Record<string, string[]> = {};
+        Object.entries(next).forEach(([k, v]) => {
+          if (v && Array.isArray(v)) persistable[k] = v;
+        });
+        localStorage.setItem('exampleBulletsCache', JSON.stringify(persistable));
+      } catch (e) {}
+      return next;
+    });
+  };
+
   // --- Experience Helpers ---
-  const handleExperienceChange = (index: number, field: keyof Experience, value: string) => {
+  const handleExperienceChange = (index: number, field: keyof Experience, value: any) => {
     const newExp = [...data.experience];
     newExp[index] = { ...newExp[index], [field]: value };
     handleChange('experience', newExp);
@@ -137,15 +167,101 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
 
   // --- Photo Upload ---
   const [processingAvatar, setProcessingAvatar] = useState(false);
-  const [generatingHeadline, setGeneratingHeadline] = useState(false);
-  const [generatingAbout, setGeneratingAbout] = useState(false);
   const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
+  const [exampleBulletsCache, setExampleBulletsCache] = useState<Record<string, string[] | null | undefined>>({});
+
+  // If we don't have curated example bullets for the target title, fetch AI-generated
+  // example bullets once and cache them per-title to avoid repeated network calls.
+  useEffect(() => {
+    const title = (data.targetJobTitle || data.role || '').trim();
+    if (!title) return;
+    const titleKey = title.toLowerCase();
+    // If we already have curated bullets locally, skip AI fallback
+    if (suggestExampleBulletsForTitle(title).length > 0) return;
+    // If we've already fetched (including empty result), skip
+    if (exampleBulletsCache[titleKey] !== undefined) return;
+
+    // Debounce to avoid firing for every keystroke; only fetch after user pauses typing
+    let cancelled = false;
+    let controller: AbortController | null = null;
+    const delayMs = 600;
+    const timer = setTimeout(() => {
+      (async () => {
+        try {
+          // Mark as loading (null indicates in-progress)
+          setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: null }));
+          import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_start', { title: titleKey })).catch(() => {});
+          controller = new AbortController();
+          const mod = await import('../lib/exampleBulletsClient');
+          // Resolve function whether the module exports it as a named export or a default
+          // (some bundlers or test environments may wrap ESM imports differently).
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+          const fetchExampleBulletsClient = (mod as any).fetchExampleBulletsClient || (typeof (mod as any).default === 'function' ? (mod as any).default : (mod as any).default?.fetchExampleBulletsClient);
+          // Log import result and type to surface issues where default vs named export may differ
+          // eslint-disable-next-line no-console
+          console.log('Fetching AI-generated example bullets for title:', title, 'imported fetch type:', typeof fetchExampleBulletsClient);
+          if (typeof fetchExampleBulletsClient !== 'function') {
+            // eslint-disable-next-line no-console
+            console.error('fetchExampleBulletsClient import did not provide a function. Module shape may be unexpected.', mod);
+            throw new Error('fetchExampleBulletsClient not available');
+          }
+          const bullets = await fetchExampleBulletsClient(data, language, undefined, controller.signal);
+          // eslint-disable-next-line no-console
+          console.log('fetchExampleBulletsClient returned bullets count:', (bullets || []).length);
+          if (cancelled) return;
+          setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
+        } catch (err) {
+          // Log caught error so it's visible in browser console when import or the call fails
+          // eslint-disable-next-line no-console
+          console.error('Error during fetch of example bullets:', err);
+          if (!cancelled) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: [] }));
+        }
+      })();
+    }, delayMs);
+    return () => { cancelled = true; clearTimeout(timer); if (controller) controller.abort(); };
+  // Note: we intentionally exclude `exampleBulletsCache` from this effect's
+  // dependency list. Updating the cache (e.g., to mark loading=null) should
+  // not trigger the effect to re-run and immediately abort an in-progress
+  // controller. We only want to re-run when the title/role or language change.
+  }, [data.targetJobTitle, data.role, language]);
+
+  // On mount, hydrate cache from localStorage if present
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('exampleBulletsCache');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          // Ensure we don't hydrate any null entries (they indicate in-progress markers)
+          const sanitized: Record<string, string[] | null | undefined> = {};
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (Array.isArray(v)) sanitized[k] = v;
+          });
+          setExampleBulletsCache(sanitized);
+        }
+      }
+    } catch (e) {}
+  }, []);
   // AI wand usage tracking (in-memory per session/page load). This is intentionally
   // not persisted, so refreshing the page resets the counter as desired.
   const [aiWandUses, setAiWandUses] = useState(0);
   const AI_WAND_LIMIT = 15;
   const isAiWandBlocked = aiWandUses >= AI_WAND_LIMIT;
   const blockedTooltip = t('profileEditor.blockedTooltip');
+  const steps = (t('profileEditor.revamp.stepper') as unknown) as string[];
+  const [activeStep, setActiveStep] = useState(0);
+  // If parent requested an initial step, consume it once and notify parent
+  useEffect(() => {
+    if (initialStep !== undefined && initialStep !== null) {
+      setActiveStep(initialStep);
+      if (onInitialStepConsumed) onInitialStepConsumed();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialStep]);
+  const handleSetActiveStep = (i: number) => {
+    setActiveStep(i);
+    (async () => { try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('profile_editor.step_changed', { step: i, name: steps?.[i] || '' }); } catch (e) {} })();
+  };
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -172,9 +288,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
   return (
     <div className="space-y-8">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-2">{t('profileEditor.title')}</h2>
+      {/* Target job is asked at kickoff and intentionally not shown here to avoid repetition */}
       
       {/* Basic Info */}
-      <div className="grid grid-cols-1 gap-6">
+      <div className={`${activeStep !== 0 ? 'hidden' : ''} grid grid-cols-1 gap-6`}>
+        {/* Why microcopy for Basics */}
+        <p className="text-sm text-gray-500">{t('profileEditor.revamp.why.basics')}</p>
         
         {/* Photo Upload Section */}
         <div className="flex items-center gap-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
@@ -250,81 +369,42 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
             <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
               value={data.role} onChange={(e) => handleChange('role', e.target.value)} />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">{t('profileEditor.headline')}</label>
-            <div className="flex items-center gap-2">
-              <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
-                value={data.headline} onChange={(e) => handleChange('headline', e.target.value)} />
-              <button
-                title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateHeadlineTitle')}
-                onClick={async () => {
-                  if (isAiWandBlocked) return;
-                  // Count usage even if the request fails — we only allow AI_WAND_LIMIT attempts per session.
-                  setAiWandUses((v) => v + 1);
-                  try {
-                    const analytics = await import('../lib/analytics');
-                    analytics.default.trackEvent('ai_generate_field_start', { field: 'headline' });
-                  } catch (err) {
-                    // ignore
-                  }
-                  try { setGeneratingHeadline(true);
-                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'headline', profile: data, language: language }) });
-                    const json = await res.json();
-                    if (json?.text) handleChange('headline', json.text.trim());
-                    try {
-                      const analytics = await import('../lib/analytics');
-                      analytics.default.trackEvent('ai_generate_field_complete', { field: 'headline', success: true, length: json?.text?.length || 0 });
-                    } catch (err) {
-                      // ignore
-                    }
-                  } catch (e) { console.error('AI headline error', e); }
-                  finally { setGeneratingHeadline(false); }
-                }}
-                disabled={generatingHeadline || isAiWandBlocked}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingHeadline || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-                <Wand size={14} />
-                <span className="text-sm">AI</span>
-              </button>
-            </div>
-          </div>
+          {/* Headline is generated by the AI during resume generation; users do not edit it directly. */}
         </div>
         <div>
              <label className="block text-sm font-medium text-gray-700">{t('profileEditor.aboutMe')}</label>
-           <div className="relative">
-             <textarea rows={4} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
-               value={data.about} onChange={(e) => handleChange('about', e.target.value)} />
-             <button
-               title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateAboutTitle')}
-               onClick={async () => {
-                 if (isAiWandBlocked) return;
-                 setAiWandUses((v) => v + 1);
-                 try { setGeneratingAbout(true);
-                   const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'about', profile: data, language: language }) });
-                   const json = await res.json();
-                   if (json?.text) handleChange('about', json.text.trim());
-                  try {
-                    const analytics = await import('../lib/analytics');
-                    analytics.default.trackEvent('ai_generate_field_complete', { field: 'about', success: true, length: json?.text?.length || 0 });
-                  } catch (err) {}
-                 } catch (e) { console.error('AI about error', e); }
-                 finally { setGeneratingAbout(false); }
+          <div className="relative">
+             {/* Dump banner */}
+             <div className="mb-2 text-sm text-gray-600 italic">{t('profileEditor.revamp.dumpBanner')}</div>
+             <BulletInput
+               value={data.aboutBullets && data.aboutBullets.length > 0 ? data.aboutBullets : (data.about ? data.about.split(/\n+/).map(s => s.trim()).filter(Boolean) : [])}
+               onChange={(items) => {
+                 // Keep explicit list of facts only. Do NOT write back into `about` as a joined string
+                 // because that can cause single-string fallbacks to appear as one merged bullet.
+                 handleChange('aboutBullets', items);
                }}
-               disabled={generatingAbout || isAiWandBlocked}
-               className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingAbout || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-               <Wand size={14} />
-               <span className="text-sm">AI</span>
-             </button>
+               placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
+             />
+             {/* The Facts about me section intentionally does not include the AI wand —
+                 users should enter their own factual bullets; the AI cannot invent facts. */}
            </div>
         </div>
       </div>
 
       {/* Experience */}
-      <div className="space-y-4">
+      <div className={`${activeStep !== 1 ? 'hidden' : ''} space-y-4`}>
+        {/* Why microcopy + dump banner for Experience */}
+        <p className="text-sm text-gray-500">{t('profileEditor.revamp.why.experience')}</p>
+        <div className="text-sm text-gray-600 italic mb-1">{t('profileEditor.revamp.dumpBanner')}</div>
         <div className="flex justify-between items-center border-b pb-1">
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.experience')}</h3>
           <button onClick={addExperience} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
-        {data.experience.map((exp, idx) => (
+        {data.experience.map((exp, idx) => {
+          const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+          const cacheVal = titleKey ? exampleBulletsCache[titleKey] : undefined;
+          const cached = (titleKey && Array.isArray(exampleBulletsCache[titleKey])) ? (exampleBulletsCache[titleKey] as string[]) : undefined;
+          return (
           <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm hover:shadow-md transition-shadow">
             <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
             <div className="grid grid-cols-2 gap-2 mb-2">
@@ -333,40 +413,118 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
             </div>
             <input placeholder={t('profileEditor.durationPlaceholder')} value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
             <div className="relative">
-              <textarea placeholder={t('profileEditor.descriptionPlaceholder')} value={exp.description} onChange={(e) => handleExperienceChange(idx, 'description', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" rows={2} />
-              <button
-                title={isAiWandBlocked ? blockedTooltip : t('profileEditor.generateExperienceTitle')}
-                onClick={async () => {
-                  if (isAiWandBlocked) return;
-                  setAiWandUses((v) => v + 1);
-                  try {
-                    const analytics = await import('../lib/analytics');
-                    analytics.default.trackEvent('ai_generate_field_start', { field: 'experience_description', index: idx });
-                  } catch (err) {}
-                  try {
-                    setGeneratingExperience(idx);
-                    const res = await fetch('/api/generate-field', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field: 'experience_description', profile: data, experienceIndex: idx, language: language }) });
-                    const json = await res.json();
-                    if (json?.text) handleExperienceChange(idx, 'description', json.text.trim());
+              {/* Show a small loading state when AI suggestions for the title are fetching */}
+              {(() => {
+                // Use `titleKey`, `cacheVal`, and `cached` computed in the map scope above
+                if (titleKey && cacheVal === null) {
+                  return (
+                    <div className="mb-3">
+                      <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                        <Loader2 className="animate-spin" />
+                        <span>Loading suggestions…</span>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-200 rounded w-3/4 animate-pulse" />
+                        <div className="h-3 bg-gray-200 rounded w-2/3 animate-pulse" />
+                        <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse" />
+                      </div>
+                      {/* If suggestions fail, we don't show a retry button to avoid a confusing loop. */}
+                    </div>
+                  );
+                }
+                if (cached && cached.length === 0) {
+                  return (
+                    <div className="text-sm text-gray-500 italic mb-2">{t('profileEditor.revamp.noSuggestions')}</div>
+                  );
+                }
+                return (
+                  <BulletInput
+                    value={exp.bullets || (exp.description ? [exp.description] : [])}
+                    onChange={(items) => {
+                      // Store bullets explicitly. Avoid synchronously joining into description to
+                      // prevent edge cases where a joined description could be treated as a single
+                      // bullet (causing appended bullets). We only set description elsewhere when
+                      // needed for backward compatibility.
+                      handleExperienceChange(idx, 'bullets', items);
+                    }}
+                    placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
+                    examples={(cached && cached.length > 0) ? cached : suggestExampleBulletsForTitle(data.targetJobTitle || data.role)}
+                  />
+                );
+              })()}
+              <div className="mt-2 flex gap-2">
+                <button
+                  title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
+                  onClick={async () => {
+                    if (isAiWandBlocked) return;
+                    // Clear any persisted empty cache for this title so a fresh creative
+                    // generation is not short-circuited by a previous empty result.
+                    const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+                    if (titleKey) setExampleCacheAndPersist(prev => {
+                      const next = { ...prev } as Record<string, string[] | null | undefined>;
+                      delete next[titleKey];
+                      return next;
+                    });
+                    setAiWandUses((v) => v + 1);
                     try {
-                      const analytics2 = await import('../lib/analytics');
-                      analytics2.default.trackEvent('ai_generate_field_complete', { field: 'experience_description', index: idx, success: true, length: json?.text?.length || 0 });
+                      const analytics = await import('../lib/analytics');
+                      analytics.default.trackEvent('help_me_describe_role_start', { index: idx });
                     } catch (err) {}
-                  } catch (e) { console.error('AI experience description error', e); }
-                  finally { setGeneratingExperience(null); }
-                }}
-                disabled={generatingExperience === idx || isAiWandBlocked}
-                className={`absolute right-2 bottom-2 inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-                <Wand size={14} />
-                <span className="text-sm">AI</span>
-              </button>
+                    try {
+                      setGeneratingExperience(idx);
+                      console.log('Generating experience bullets via AI for index', idx);
+                      const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                      const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                      if (bullets && bullets.length > 0) {
+                        handleExperienceChange(idx, 'bullets', bullets);
+                        handleExperienceChange(idx, 'description', bullets.join(' '));
+                        if (titleKey) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
+                        try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, bullets: bullets.length }); } catch (err) {}
+                      } else {
+                        try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false, bullets: 0 }); } catch (err) {}
+                      }
+                    } catch (e) { console.error('AI experience bullets error', e); }
+                    finally { setGeneratingExperience(null); }
+                  }}
+                  disabled={generatingExperience === idx || isAiWandBlocked}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
+                  <Wand size={14} />
+                  <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
+                </button>
+                { /* If cached empty, offer a visible 'Try again' quick action */ }
+                {cached && cached.length === 0 && (
+                  <button
+                    onClick={async () => {
+                      if (isAiWandBlocked) return;
+                      setAiWandUses((v) => v + 1);
+                      try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_try_again', { index: idx }); } catch (e) {}
+                      try {
+                        setGeneratingExperience(idx);
+                        const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                        const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                        const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+                        if (bullets && bullets.length > 0) {
+                          handleExperienceChange(idx, 'bullets', bullets);
+                          handleExperienceChange(idx, 'description', bullets.join(' '));
+                          if (titleKey) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
+                        }
+                      } catch (e) { console.error('Try again (Help me) error', e); }
+                      finally { setGeneratingExperience(null); }
+                    }}
+                    disabled={generatingExperience === idx || isAiWandBlocked}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded text-sm border ${ (generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-50' }`}>
+                      {t('profileEditor.revamp.tryAgain')}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        ))}
+        );
+      })}
       </div>
 
       {/* Education */}
-      <div className="space-y-4">
+      <div className={`${activeStep !== 2 ? 'hidden' : ''} space-y-4`}>
         <div className="flex justify-between items-center border-b pb-1">
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.education')}</h3>
           <button onClick={addEducation} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
@@ -386,7 +544,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       </div>
 
       {/* Certifications */}
-      <div className="space-y-4">
+      <div className={`${activeStep !== 2 ? 'hidden' : ''} space-y-4`}>
         <div className="flex justify-between items-center border-b pb-1">
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.certifications')}</h3>
           <button onClick={addCertification} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
@@ -437,11 +595,32 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       </div>
 
       {/* Skills */}
-      <div>
+      <div className={`${activeStep !== 3 ? 'hidden' : ''}`}>
+        {/* Why microcopy for Skills */}
+        <p className="text-sm text-gray-500">{t('profileEditor.revamp.why.skills')}</p>
         <div className="flex justify-between items-center mb-2 border-b pb-1">
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.skills')}</h3>
           <button onClick={() => addItem('skills')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
+        {/* Suggested skills based on target job title */}
+        {data.targetJobTitle && (
+          <div className="mb-3">
+            <p className="text-sm text-gray-600 mb-2">{t('profileEditor.revamp.skillsSuggestedTitle')} <strong>{data.targetJobTitle}</strong></p>
+            <div className="flex flex-wrap gap-2">
+              {suggestSkillsForTitle(data.targetJobTitle).map((s) => (
+                <button key={s} onClick={async () => {
+                  if (!data.skills.includes(s)) handleChange('skills', [...data.skills, s]);
+                  try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('skill_suggestion_click', { skill: s }); } catch (e) {}
+                }} className="px-3 py-1 bg-gray-100 rounded-md text-sm hover:bg-gray-200">{s}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {data.skills.length === 0 && (
+          <div className="mt-2 p-3 bg-yellow-50 border border-yellow-100 rounded text-sm text-yellow-800">
+            {t('profileEditor.revamp.skillsWarning')}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {data.skills.map((skill, idx) => (
             <div key={idx} className="flex items-center bg-gray-50 rounded-md px-3 py-1 border shadow-sm group">
@@ -457,7 +636,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
       </div>
 
       {/* Languages */}
-      <div>
+      <div className={`${activeStep !== 4 ? 'hidden' : ''}`}>
         <div className="flex justify-between items-center mb-2 border-b pb-1">
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.languages')}</h3>
           <button onClick={() => addItem('languages')} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
@@ -476,7 +655,20 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange }) => {
         </div>
       </div>
       
-    </div>
+      {/* Stepper (mobile-first) */}
+      <div className="my-4">
+        <Stepper steps={steps} active={activeStep} onChange={handleSetActiveStep} />
+      </div>
+
+      {/* Stepper footer controls */}
+      <div className="flex items-center justify-between mt-4">
+        <button onClick={() => setActiveStep(Math.max(0, activeStep - 1))} className="px-3 py-2 rounded border text-sm">Back</button>
+        <div className="flex gap-2 items-center">
+          <span className="text-sm text-gray-500">Step {activeStep+1} of {steps.length}</span>
+          <button onClick={() => setActiveStep(Math.min(steps.length - 1, activeStep + 1))} className="px-3 py-2 rounded bg-primary text-white">Next</button>
+        </div>
+      </div>
+      </div>
   );
 };
 
