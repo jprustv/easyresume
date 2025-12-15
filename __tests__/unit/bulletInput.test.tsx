@@ -33,6 +33,24 @@ describe('BulletInput', () => {
     expect(onChange).toHaveBeenCalledWith(['new item', 'existing']);
   });
 
+  test('pasting multiple lines splits into separate bullets by default', () => {
+    const onChange = jest.fn();
+    render(<BulletInput value={[]} onChange={onChange} examples={[]} placeholder="Add something" />);
+    const input = screen.getByPlaceholderText('Add something') as HTMLInputElement;
+    // Simulate paste event with multiple lines
+    fireEvent.paste(input, { clipboardData: { getData: () => 'line1\nline2' } as any });
+    // Should add both lines as separate bullets (in order)
+    expect(onChange).toHaveBeenCalledWith(['line1', 'line2']);
+  });
+
+  test('pasting multiple lines with pasteAsSingle adds a single bullet', () => {
+    const onChange = jest.fn();
+    render(<BulletInput value={[]} onChange={onChange} examples={[]} placeholder="Add something" pasteAsSingle={true} />);
+    const input = screen.getByPlaceholderText('Add something') as HTMLInputElement;
+    fireEvent.paste(input, { clipboardData: { getData: () => 'first line\nsecond line' } as any });
+    expect(onChange).toHaveBeenCalledWith(['first line\nsecond line']);
+  });
+
   test('suggestion is not shown when a matching bullet already exists', () => {
     const onChange = jest.fn();
     render(<BulletInput value={['one']} onChange={onChange} examples={['one', 'two']} />);

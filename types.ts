@@ -47,6 +47,8 @@ export interface ProfileData {
   languages: string[];
   // Detected language of the resume (ISO 2-letter code, e.g., 'en', 'pt')
   detectedLanguage?: string;
+  // Age in years if available (integer)
+  age?: number;
   // Client-computed readiness score (0..100)
   profileStrength?: number;
 }

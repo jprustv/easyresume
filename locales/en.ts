@@ -104,6 +104,7 @@ export const en = {
       experienceBulletsPlaceholder: "Add a short fact or result",
       noSuggestions: "No suggestions found for this title. Try rephrasing the role or use 'Help me describe this role'.",
       helpMeButton: "Help me describe this role",
+      tryAgain: "Try again",
       skillsSuggestedTitle: "Suggested skills for",
       readiness: {
         empty: "The AI doesn't know enough about you yet.",
@@ -120,6 +121,7 @@ export const en = {
     email: "Email",
     phone: "Phone",
     location: "Location",
+    age: "Age",
     linkedinUrl: "LinkedIn URL",
     portfolioUrl: "Portfolio URL",
     currentRole: "Current Role",

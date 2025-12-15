@@ -365,6 +365,27 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
            <input type="text" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin" 
              value={data.location} onChange={(e) => handleChange('location', e.target.value)} placeholder={t('profileEditor.locationPlaceholder')} />
         </div>
+          <div>
+            <label htmlFor="profile-age" className="block text-sm font-medium text-gray-700">{t('profileEditor.age')}</label>
+            <input
+            id="profile-age"
+             type="number"
+             min={0}
+             max={120}
+             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-linkedin focus:border-linkedin"
+             value={data.age !== undefined && data.age !== null ? String(data.age) : ''}
+             onChange={(e) => {
+               const v = String(e.target.value || '').trim();
+               if (v === '') return handleChange('age', undefined);
+               const n = Number(v);
+               if (Number.isNaN(n)) return handleChange('age', undefined);
+               // Normalize to integer and clamp to sensible bounds
+               const ageInt = Math.max(0, Math.min(120, Math.floor(n)));
+               handleChange('age', ageInt);
+             }}
+             placeholder={t('profileEditor.age')}
+           />
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700">{t('profileEditor.linkedinUrl')}</label>
@@ -398,6 +419,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                  handleChange('aboutBullets', items);
                }}
                placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
+               pasteAsSingle={true}
              />
              {/* The Facts about me section intentionally does not include the AI wand —
                  users should enter their own factual bullets; the AI cannot invent facts. */}

@@ -103,7 +103,8 @@ export const pt = {
       targetJobTitleLabel: "Cargo alvo",
       experienceBulletsPlaceholder: "Adicione um fato curto ou resultado",
       noSuggestions: "Nenhuma sugestão encontrada para este cargo. Tente reformular o cargo ou use 'Me ajude a descrever este cargo'.",
-      helpMeButton: "Me ajude a descrever este cargo",
+        helpMeButton: "Me ajude a descrever este cargo",
+        tryAgain: "Tentar novamente",
       skillsSuggestedTitle: "Habilidades sugeridas para",
       readiness: {
         empty: "A IA ainda não sabe o suficiente sobre você.",
@@ -120,6 +121,7 @@ export const pt = {
     email: "Email",
     phone: "Telefone",
     location: "Localização",
+    age: "Idade",
     linkedinUrl: "URL do LinkedIn",
     portfolioUrl: "URL do Portfólio",
     locationPlaceholder: "Cidade, País",

@@ -5,6 +5,8 @@ interface BulletInputProps {
   onChange: (items: string[]) => void;
   placeholder?: string;
   examples?: string[];
+  // When true, pasted text will be inserted as a single bullet (no splitting by lines)
+  pasteAsSingle?: boolean;
 }
 
 type Item = { id: string; text: string };
@@ -26,7 +28,7 @@ const SortableItem: React.FC<{ index: number; item: Item; onDelete: () => void; 
   );
 };
 
-const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeholder, examples = [] }) => {
+const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeholder, examples = [], pasteAsSingle = false }) => {
   const [items, setItems] = useState<Item[]>(() => value.map((v, i) => ({ id: `${Date.now()}-${i}`, text: v })));
   // Local visible suggestions so we can remove a suggestion once the user
   // clicks it without mutating the `examples` prop provided by the parent.
@@ -117,13 +119,26 @@ const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeho
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
     if (!text) return;
+    e.preventDefault();
+    if (pasteAsSingle) {
+      const trimmed = String(text || '').trim();
+      if (!trimmed) return;
+      // Add the entire pasted text as a single bullet if it doesn't already exist
+      if (items.some(it => it.text === trimmed)) return;
+      const toAdd = [{ id: `${Date.now()}-paste-single`, text: trimmed }];
+      const next = [...toAdd, ...items];
+      commitChange(next);
+      (async () => { try { const analytics = await import('../../lib/analytics'); analytics.default.trackEvent('profile_editor.bullets_pasted', { count: 1, mode: 'single' }); } catch (e) {} })();
+      return;
+    }
+
     const parts = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (parts.length === 0) return;
-    e.preventDefault();
     // Prepend pasted lines in order (first line becomes first item)
     const toAdd = parts.filter(p => !items.some(it => it.text === p)).map((p, i) => ({ id: `${Date.now()}-paste-${i}`, text: p }));
     if (toAdd.length === 0) return;
-    const next = [...toAdd.reverse(), ...items];
+    // Preserve the order of pasted lines: first pasted line becomes the first bullet
+    const next = [...toAdd, ...items];
     commitChange(next);
     (async () => { try { const analytics = await import('../../lib/analytics'); analytics.default.trackEvent('profile_editor.bullets_pasted', { count: toAdd.length }); } catch (e) {} })();
   };
