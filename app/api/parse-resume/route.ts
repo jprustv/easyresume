@@ -24,9 +24,12 @@ export async function POST(req: NextRequest) {
       filePart: { inlineData: { data: string; mimeType: string } };
     };
 
+    const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. Include a top-level field named \"detectedLanguage\" containing the 2-letter ISO language code (for example: 'en' or 'pt'). Return only valid JSON matching the response schema and do not add extra commentary.`;
+
     const response = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
       contents: [
+        { text: systemInstruction },
         { text: prompt },
         filePart,
       ],
@@ -35,6 +38,8 @@ export async function POST(req: NextRequest) {
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            // New: indicate language the model detected / used for output
+            detectedLanguage: { type: Type.STRING, description: "ISO 2-letter language code detected from the resume (e.g., 'en', 'pt')" },
             avatarUrl: { type: Type.STRING, description: 'Leave empty string' },
             fullName: { type: Type.STRING, description: 'First and Last Name' },
             email: { type: Type.STRING, description: 'Email address' },
