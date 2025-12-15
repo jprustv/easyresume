@@ -139,7 +139,8 @@ export const generateResumeHtml = async (
     You are a world-class typographic designer specializing in digital resumes.
     
     CRITICAL OUTPUT RULES:
-    1. POPULATE DATA: Use the provided JSON data exactly. NO placeholders.
+    1. POPULATE DATA: Use the provided JSON data to populate the resume. NO placeholders.
+      1.1. Use a low level of creativity to improve the text slightly for better readability and professionalism, but DO NOT invent any facts or details not present in the data.
     2. RAW HTML: Return ONLY valid HTML code inside a main container <div>. NO markdown, NO <html>/<body> tags.
     3. SINGLE PAGE: Design as a continuous vertical scroll. NO page breaks.
     4. STYLE: Use Tailwind CSS. 
