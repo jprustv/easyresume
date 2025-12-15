@@ -39,6 +39,7 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
       - Experience: Extract all professional experience (Title, Company, Duration, Description).
       - Education: Extract education details.
       - Certifications: Extract name, issuer (organization), and year.
+      - Courses: Extract name, institution, and year.
       - Languages: List languages.
       - Avatar: Leave empty. The user will upload their photo manually.
     `;

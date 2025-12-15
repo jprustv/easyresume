@@ -63,6 +63,17 @@ export async function POST(req: NextRequest) {
                 },
               },
             },
+            courses: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: { type: Type.STRING },
+                  institution: { type: Type.STRING },
+                  year: { type: Type.STRING },
+                },
+              },
+            },
             languages: { type: Type.ARRAY, items: { type: Type.STRING } },
             experience: {
               type: Type.ARRAY,

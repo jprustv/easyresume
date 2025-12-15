@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { ProfileData, Experience, Education, Certification } from '../types';
+import { ProfileData, Experience, Education, Certification, Course } from '../types';
 import { Trash2, Plus, Upload, User, Award, Wand, Loader2 } from 'lucide-react';
 import BulletInput from './profile-editor/BulletInput';
 import Stepper from './profile-editor/Stepper';
@@ -107,6 +107,20 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     const newCerts = [...data.certifications];
     newCerts.splice(index, 1);
     handleChange('certifications', newCerts);
+  };
+  // --- Courses Helpers ---
+  const handleCourseChange = (index: number, field: keyof Course, value: string) => {
+    const newCourses = [...data.courses];
+    newCourses[index] = { ...newCourses[index], [field]: value };
+    handleChange('courses', newCourses);
+  };
+  const addCourse = () => {
+    handleChange('courses', [...data.courses, { name: '', institution: '', year: '' }]);
+  };
+  const removeCourse = (index: number) => {
+    const newCourses = [...data.courses];
+    newCourses.splice(index, 1);
+    handleChange('courses', newCourses);
   };
   // Read the uploaded file client-side and set `badgeUrl` to a Data URL. This
   // mirrors how avatar uploads work and avoids server-side storage for badges.
@@ -591,6 +605,29 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
         ))}
         {data.certifications.length === 0 && (
           <p className="text-sm text-gray-500 italic">{t('profileEditor.noCertsAdded')}</p>
+        )}
+      </div>
+
+      {/* Courses */}
+      <div className={`${activeStep !== 2 ? 'hidden' : ''} space-y-4`}>
+        <div className="flex justify-between items-center border-b pb-1">
+          <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.courses')}</h3>
+          <button onClick={addCourse} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
+        </div>
+        {data.courses.map((course, idx) => (
+          <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm">
+            <button onClick={() => removeCourse(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+            <div className="grid grid-cols-1 gap-2">
+              <input placeholder={t('profileEditor.courseNamePlaceholder')} value={course.name} onChange={(e) => handleCourseChange(idx, 'name', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              <div className="grid grid-cols-2 gap-2">
+                 <input placeholder={t('profileEditor.institutionPlaceholder')} value={course.institution} onChange={(e) => handleCourseChange(idx, 'institution', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                 <input placeholder={t('profileEditor.yearPlaceholder')} value={course.year} onChange={(e) => handleCourseChange(idx, 'year', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              </div>
+            </div>
+          </div>
+        ))}
+        {data.courses.length === 0 && (
+          <p className="text-sm text-gray-500 italic">{t('profileEditor.noCoursesAdded')}</p>
         )}
       </div>
 

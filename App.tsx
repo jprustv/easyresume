@@ -225,6 +225,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     score += certScore;
     const eduScore = (p.education && p.education.length > 0) ? 5 : 0;
     score += eduScore;
+    // Courses provide a small additional boost to readiness
+    const courseScore = Math.min(1, (p.courses?.length || 0) / 2) * 3;
+    score += courseScore;
     // ensure total is bounded
     return Math.round(Math.max(0, Math.min(100, score)));
   };

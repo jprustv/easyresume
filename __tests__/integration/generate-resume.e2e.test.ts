@@ -48,6 +48,9 @@ describe('generateResumeHtml (end-to-end with real AI)', () => {
       education: [
         { degree: 'BSc', institution: 'University', from: '2015', to: '2019' }
       ],
+      courses: [
+        { name: 'Advanced Machine Learning', institution: 'Coursera', year: '2023' }
+      ],
       linkedin: '', // intentionally empty to assert validator checks absence
     } as unknown as ProfileData;
 

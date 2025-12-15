@@ -20,6 +20,12 @@ export interface Certification {
   badgeUrl?: string;
 }
 
+export interface Course {
+  name: string;
+  institution: string;
+  year: string;
+}
+
 export interface ProfileData {
   avatarUrl: string;
   fullName: string;
@@ -37,6 +43,7 @@ export interface ProfileData {
   experience: Experience[];
   education: Education[];
   certifications: Certification[];
+  courses: Course[];
   languages: string[];
   // Detected language of the resume (ISO 2-letter code, e.g., 'en', 'pt')
   detectedLanguage?: string;
@@ -61,6 +68,7 @@ export const INITIAL_PROFILE_DATA: ProfileData = {
   experience: [],
   education: [],
   certifications: [],
+  courses: [],
   languages: []
 };
 

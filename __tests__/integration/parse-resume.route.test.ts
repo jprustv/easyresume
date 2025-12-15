@@ -1,5 +1,5 @@
 jest.mock('../../services/geminiService', () => ({
-  retryGeminiCall: jest.fn(async (fn) => ({ text: JSON.stringify({ fullName: 'João Silva', detectedLanguage: 'pt', role: 'Esteticista', about: 'Profissional dedicado', skills: ['Estética', 'Atendimento'], experience: [], education: [], certifications: [], languages: ['Português'] }) }))
+  retryGeminiCall: jest.fn(async (fn) => ({ text: JSON.stringify({ fullName: 'João Silva', detectedLanguage: 'pt', role: 'Esteticista', about: 'Profissional dedicado', skills: ['Estética', 'Atendimento'], experience: [], education: [], certifications: [], courses: [], languages: ['Português'] }) }))
 }));
 
 jest.mock('next/server', () => ({
@@ -23,5 +23,6 @@ describe('parse-resume API route', () => {
     expect(res.body.fullName).toBe('João Silva');
     expect(res.body.detectedLanguage).toBe('pt');
     expect(res.body.role).toBe('Esteticista');
+    expect(Array.isArray(res.body.courses)).toBe(true);
   });
 });
