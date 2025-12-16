@@ -24,7 +24,23 @@ export async function POST(req: NextRequest) {
       filePart: { inlineData: { data: string; mimeType: string } };
     };
 
-      const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. If the resume contains a clear age or a date of birth, extract the age in years as an integer. If there is no explicit age or date of birth, return null for the age field. Parse the resume content accurately and return the requested fields in a JSON object as per the specified schema. Ensure the output is valid JSON.`;
+      const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language.
+
+STRICT AGE RULES (READ CAREFULLY):
+- Never guess or infer a candidate's age from indirect signals (employment dates, graduation years, years of experience, or other contextual hints).
+- Set the top-level numeric field "age" ONLY WHEN there is an explicit age string or an exact date of birth present verbatim in the resume text. Explicit examples that allow setting age:
+  - "Age: 32"
+  - "32 years old"
+  - "Born: 1993-05-01" (ISO date)
+- If a date-of-birth is present, compute the candidate's age in years using the DOB and today's date, and set "age" to that integer.
+- When you set "age", you MUST also include the exact verbatim text excerpt from the resume that justifies this value in a field named "ageEvidence" (do NOT paraphrase or invent text). Example: "ageEvidence": "Age: 32".
+- If there is NO exact age string or exact DOB in the resume text, you MUST set "age": null and "ageEvidence": "" (empty string). Do NOT invent or hallucinate an age or an evidence snippet under any circumstances.
+
+EXTRA GUIDANCE:
+- Do not invent names, numbers, or quotes that do not appear in the resume.
+- If you are unsure, default to null/empty as specified above.
+
+Return only valid JSON matching the response schema and do not add extra commentary.`;
 
     const response = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
@@ -148,6 +164,15 @@ export async function POST(req: NextRequest) {
 
       // Remove legacy `about` property if present
       if (typeof (parsedData as any).about !== 'undefined') delete (parsedData as any).about;
+
+      // Ensure `targetJobTitle` is filled from `role` when missing
+      try {
+        if (typeof (parsedData as any).role === 'string' && !(typeof (parsedData as any).targetJobTitle === 'string' && (parsedData as any).targetJobTitle.trim())) {
+          (parsedData as any).targetJobTitle = (parsedData as any).role;
+        }
+      } catch (ee) {
+        // ignore
+      }
     } catch (e) {
       // be defensive: if anything goes wrong, fall back to the raw parsedData
     }

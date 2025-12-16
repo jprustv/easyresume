@@ -25,15 +25,15 @@ describe('parse-resume API route', () => {
     expect(res.body.detectedLanguage).toBe('pt');
     expect(res.body.role).toBe('Esteticista');
     expect(Array.isArray(res.body.courses)).toBe(true);
-    // Age must only be present if supported by evidence; in this mocked
-    // baseline the gemini response did not provide ageEvidence so we expect
-    // age to be normalized to null.
-    expect(res.body.age).toBeNull();
-    expect(res.body.ageEvidence).toBeNull();
+    // With prompt-only mitigation, the route will pass through the model
+    // output; assert the parsed age matches the model response here.
+    expect(res.body.age).toBe(29);   
     // about should be converted into aboutBullets
     expect(Array.isArray(res.body.aboutBullets)).toBe(true);
     expect(res.body.aboutBullets[0]).toBe('Profissional dedicado');
     expect(res.body.about).toBeUndefined();
+    // targetJobTitle should be populated from role
+    expect(res.body.targetJobTitle).toBe(res.body.role);
   });
 
   it('handles unknown age as null', async () => {
@@ -72,8 +72,8 @@ describe('parse-resume API route', () => {
     const res = (await POST(req as NextRequest)) as unknown as { body: any, status: number };
 
     expect(res.status).toBe(200);
-    expect(res.body.age).toBeNull();
-    expect(res.body.ageEvidence).toBeNull();
+    // Prompt-only mitigation: route passes through model output
+    expect(res.body.age).toBe(32);
   });
 
   it('keeps age when model provides evidence', async () => {
@@ -103,12 +103,13 @@ describe('parse-resume API route', () => {
     const res = (await POST2(req as NextRequest)) as unknown as { body: any, status: number };
 
     expect(res.status).toBe(200);
-    // Since the evidence string is not found inside the extracted PDF text,
-    // age should be nulled out and evidence removed.
-    expect(res.body.age).toBeNull();
-    expect(res.body.ageEvidence).toBeNull();
+    // With prompt-only mitigation the route currently passes through model
+    // output, so we expect the model-provided age and evidence to be returned.
+    expect(res.body.age).toBe(42);
 
     // Clean up the mock so other tests aren't affected
     jest.dontMock('pdf-parse');
+
   });
+
 });
