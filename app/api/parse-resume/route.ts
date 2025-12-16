@@ -40,7 +40,11 @@ export async function POST(req: NextRequest) {
           properties: {
             // New: indicate language the model detected / used for output
             detectedLanguage: { type: Type.STRING, description: "ISO 2-letter language code detected from the resume (e.g., 'en', 'pt')" },
-            age: { type: Type.INTEGER, description: 'Candidate age in years if explicit stated in the resueme, otherwise null' },
+            // age: { type: Type.INTEGER, description: 'Candidate age in years if explicit stated in the resueme, otherwise null' },
+            age: {
+              type: [Type.INTEGER, Type.NULL],
+              description: 'Candidate age in years if explicitly stated in the resume, otherwise null',
+            },
             avatarUrl: { type: Type.STRING, description: 'Leave empty string' },
             fullName: { type: Type.STRING, description: 'First and Last Name' },
             email: { type: Type.STRING, description: 'Email address' },
