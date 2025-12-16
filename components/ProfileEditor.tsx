@@ -31,6 +31,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   // undefined means not requested/none.
   const [suggestionsByIndex, setSuggestionsByIndex] = useState<Record<number, string[] | null | undefined>>({});
   const suggestionControllersRef = React.useRef<Record<number, AbortController | null>>({});
+  // Track per-experience suggestion load errors so we can show a Try Again only
+  // when a previous attempt errored.
+  const [suggestionsErrorByIndex, setSuggestionsErrorByIndex] = useState<Record<number, boolean>>({});
   // Track skills suggestions that were dismissed/used so we don't show them
   // again in the suggestions list for the session.
   const [removedSkillSuggestions, setRemovedSkillSuggestions] = useState<string[]>([]);
@@ -231,14 +234,23 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
         }
 
         setSuggestionsByIndex(prev => ({ ...prev, ...allocations }));
+        // Clear any previous error flags for the indices we just populated
+        setSuggestionsErrorByIndex(prev => {
+          const next = { ...prev };
+          for (let i = 0; i < data.experience.length; i += 1) next[i] = false;
+          return next;
+        });
       } catch (err) {
         console.error('Error allocating suggestions:', err);
         // On error, set empty arrays to avoid showing loading indefinitely
-        setSuggestionsByIndex(prev => {
-          const next: typeof prev = { ...prev };
-          for (let i = 0; i < data.experience.length; i += 1) next[i] = [];
-          return next;
-        });
+        const nextEmpty: typeof suggestionsByIndex = {};
+        const errorFlags: Record<number, boolean> = {};
+        for (let i = 0; i < data.experience.length; i += 1) {
+          nextEmpty[i] = [];
+          errorFlags[i] = true;
+        }
+        setSuggestionsByIndex(prev => ({ ...prev, ...nextEmpty }));
+        setSuggestionsErrorByIndex(prev => ({ ...prev, ...errorFlags }));
       }
     };
 
@@ -536,46 +548,58 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                     />
 
                     <div className="mt-2 flex gap-2 items-center">
-                      <button
-                        title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
-                        onClick={async () => {
-                          if (isAiWandBlocked) return;
-                          setAiWandUses((v) => v + 1);
-                          try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_start', { index: idx }); } catch (err) {}
-                          try {
-                            setGeneratingExperience(idx);
-                            const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
-                            // Prefer curated suggestions from our local map
-                            const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role);
-                            if (Array.isArray(curated) && curated.length > 0) {
-                              setSuggestionsByIndex(prev => ({ ...prev, [idx]: curated.slice(0, 6) }));
-                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'curated', bullets: curated.length }); } catch (err) {}
-                            } else {
-                              const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
-                              const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
-                              if (bullets && bullets.length > 0) {
-                                setSuggestionsByIndex(prev => ({ ...prev, [idx]: bullets.slice(0, 6) }));
-                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'ai', bullets: bullets.length }); } catch (err) {}
+                      {/* Hide the Help me button when this experience already has at least one bullet */}
+                      {((exp.bullets || []).length === 0) && (
+                        <button
+                          title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
+                          onClick={async () => {
+                            if (isAiWandBlocked) return;
+                            setAiWandUses((v) => v + 1);
+                            try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_start', { index: idx }); } catch (err) {}
+                            try {
+                              // Clear any previous error flag for this index
+                              setSuggestionsErrorByIndex(prev => ({ ...prev, [idx]: false }));
+                              setGeneratingExperience(idx);
+                              const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+                              // Prefer curated suggestions from our local map
+                              const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role);
+                              if (Array.isArray(curated) && curated.length > 0) {
+                                setSuggestionsByIndex(prev => ({ ...prev, [idx]: curated.slice(0, 6) }));
+                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'curated', bullets: curated.length }); } catch (err) {}
                               } else {
-                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false }); } catch (err) {}
+                                const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                                const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                                if (bullets && bullets.length > 0) {
+                                  setSuggestionsByIndex(prev => ({ ...prev, [idx]: bullets.slice(0, 6) }));
+                                  try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'ai', bullets: bullets.length }); } catch (err) {}
+                                } else {
+                                  try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false }); } catch (err) {}
+                                }
                               }
+                            } catch (e) {
+                              console.error('AI experience bullets error', e);
+                              // Mark the index as having experienced an error so Try Again appears
+                              setSuggestionsErrorByIndex(prev => ({ ...prev, [idx]: true }));
                             }
-                          } catch (e) { console.error('AI experience bullets error', e); }
-                          finally { setGeneratingExperience(null); }
-                        }}
-                        disabled={generatingExperience === idx || isAiWandBlocked}
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-                        <Wand size={14} />
-                        <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
-                      </button>
+                            finally { setGeneratingExperience(null); }
+                          }}
+                          disabled={generatingExperience === idx || isAiWandBlocked}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
+                          <Wand size={14} />
+                          <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
+                        </button>
+                      )}
 
-                      {isNoSuggestions && (
+                      {/* Only show Try Again when we previously encountered an error trying to load suggestions */}
+                      {(suggestionsErrorByIndex[idx]) && (
                         <button
                           onClick={async () => {
                             if (isAiWandBlocked) return;
                             setAiWandUses((v) => v + 1);
                             try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_try_again', { index: idx }); } catch (e) {}
                             try {
+                              // Clear previous error and try again
+                              setSuggestionsErrorByIndex(prev => ({ ...prev, [idx]: false }));
                               setGeneratingExperience(idx);
                               const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
                               const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
@@ -583,7 +607,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                                 setSuggestionsByIndex(prev => ({ ...prev, [idx]: bullets.slice(0, 6) }));
                                 try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'ai', bullets: bullets.length }); } catch (err) {}
                               }
-                            } catch (e) { console.error('Try again (Help me) error', e); }
+                            } catch (e) {
+                              console.error('Try again (Help me) error', e);
+                              setSuggestionsErrorByIndex(prev => ({ ...prev, [idx]: true }));
+                            }
                             finally { setGeneratingExperience(null); }
                           }}
                           disabled={generatingExperience === idx || isAiWandBlocked}

@@ -53,3 +53,48 @@ test('Help me button falls back to AI when no curated suggestions', async () => 
 
   (mod.fetchExampleBulletsClient as any).mockRestore?.();
 });
+
+test('Help me button hidden when experience already has bullets', async () => {
+  const nonEmptyExp = { title: '', company: '', duration: '', bullets: ['Did something'] };
+  const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ nonEmptyExp ] };
+
+  render(
+    <LanguageProvider initialLanguage="en">
+      <ProfileEditor data={data} onChange={() => {}} initialStep={1} />
+    </LanguageProvider>
+  );
+
+  const titleInputs = screen.getAllByPlaceholderText('Title');
+  const card = titleInputs[0].closest('.p-4');
+  if (!card) throw new Error('card not found');
+
+  const helpButton = within(card as HTMLElement).queryByRole('button', { name: /help me describe this role/i });
+  expect(helpButton).toBeNull();
+});
+
+test('Try Again appears only when there was an error loading suggestions', async () => {
+  const mod = require('../../lib/exampleBulletsClient');
+  jest.spyOn(mod, 'fetchExampleBulletsClient').mockImplementation(async () => { throw new Error('boom'); });
+
+  const emptyExp = { title: '', company: '', duration: '', bullets: [] };
+  const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Unknown Role Y', experience: [ emptyExp ] };
+
+  render(
+    <LanguageProvider initialLanguage="en">
+      <ProfileEditor data={data} onChange={() => {}} initialStep={1} />
+    </LanguageProvider>
+  );
+
+  const titleInputs = screen.getAllByPlaceholderText('Title');
+  const card = titleInputs[0].closest('.p-4');
+  if (!card) throw new Error('card not found');
+
+  const helpButton = within(card as HTMLElement).getByRole('button', { name: /help me describe this role/i });
+  fireEvent.click(helpButton);
+
+  // Since the fetch threw, Try Again should appear
+  const tryAgain = await within(card as HTMLElement).findByText(/Try again/i);
+  expect(tryAgain).toBeTruthy();
+
+  (mod.fetchExampleBulletsClient as any).mockRestore?.();
+});
