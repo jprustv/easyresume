@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       filePart: { inlineData: { data: string; mimeType: string } };
     };
 
-      const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. If the resume contains a clear age or a date of birth, compute the candidate's approximate age in years and return it as an integer in the top-level field named "age"; if not present or not determinable, return null for "age". Include a top-level field named "detectedLanguage" containing the 2-letter ISO language code (for example: 'en' or 'pt'). Return only valid JSON matching the response schema and do not add extra commentary.`;
+      const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. If the resume contains a clear age or a date of birth, extract the age in years as an integer. If there is no explicit age or date of birth, return null for the age field. Parse the resume content accurately and return the requested fields in a JSON object as per the specified schema. Ensure the output is valid JSON.`;
 
     const response = await retryGeminiCall(() => ai.models.generateContent({
       model: aiModel,
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
           properties: {
             // New: indicate language the model detected / used for output
             detectedLanguage: { type: Type.STRING, description: "ISO 2-letter language code detected from the resume (e.g., 'en', 'pt')" },
-                        age: { type: Type.INTEGER, description: 'Candidate age in years if determinable, otherwise null' },
+            age: { type: Type.INTEGER, description: 'Candidate age in years if explicit stated in the resueme, otherwise null' },
             avatarUrl: { type: Type.STRING, description: 'Leave empty string' },
             fullName: { type: Type.STRING, description: 'First and Last Name' },
             email: { type: Type.STRING, description: 'Email address' },

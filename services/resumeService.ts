@@ -42,6 +42,16 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
       - Courses: Extract name, institution, and year.
       - Languages: List languages.
       - Avatar: Leave empty. The user will upload their photo manually.
+      - Age: Extract candidate age in years if explicitly stated in the resume. Do NOT guess or infer age. If age is not explicitly stated, set to null.
+      
+      Important:
+      - For Age extraction, only set the "age" field if there is an explicit mention of age or date-of-birth in the resume text. DO NOT GUESS. DO NOT INFER. DO NOT CALCULATE. ONLY EXTRACT IF EXPLICITLY PRESENT. Possible formats you can find in the resume include:
+        - "Age: 32"
+        - "32 years old"
+        - "Born: 1993-05-01" (ISO date)
+        - "32 anos"
+        - "Idade: 32"
+        (Where 32 obviously is just an example. The number can vary.)
     `;
 
     // Delegate the actual Gemini call to a server-side API route
