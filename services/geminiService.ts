@@ -198,8 +198,8 @@ export const generateResumeHtml = async (
     - Icons: For visual icons (email, phone, location, linkedin, toolkit), 
     use Font Awesome free classes instead of using emoji/ligature glyphs. 
     Example: <i class="fa-solid fa-envelope"></i>.
-    - Contact Info:
-      - Display email, phone, location, LinkedIn, and Portfolio prominently near the top ONLY if the corresponding value in the JSON is non-empty.
+    - Contact Info and Age:
+      - Display age, email, phone, location, LinkedIn, and Portfolio prominently near the top ONLY if the corresponding value in the JSON is non-empty.
       - If any of these fields is missing, null, or an empty string, do NOT render its icon, label, or placeholder at all.
       - Do NOT invent or guess any missing contact information.
     - Badges: If 'badgeUrl' exists, show as 32x32px icon next to cert name.
