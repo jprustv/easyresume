@@ -775,7 +775,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
         <button onClick={() => setActiveStep(Math.max(0, activeStep - 1))} className="px-3 py-2 rounded border text-sm">Back</button>
         <div className="flex gap-2 items-center">
           <span className="text-sm text-gray-500">Step {activeStep+1} of {steps.length}</span>
-          <button onClick={() => setActiveStep(Math.min(steps.length - 1, activeStep + 1))} className="px-3 py-2 rounded bg-primary text-white">Next</button>
+          <button
+            onClick={() => setActiveStep(Math.min(steps.length - 1, activeStep + 1))}
+            disabled={activeStep === steps.length - 1}
+            className={`px-3 py-2 rounded bg-primary text-white ${(activeStep === steps.length - 1) ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}`}>
+            Next
+          </button>
         </div>
       </div>
       </div>
