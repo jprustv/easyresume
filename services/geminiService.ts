@@ -513,11 +513,34 @@ export const generateExperienceBullets = async (
   if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
   const ai = new GoogleGenAI({ apiKey });
 
+  const systemInstruction = `
+  LANGUAGE HANDLING:
+    - When deciding which language to use for the generated text, primarily rely on the language apparent in the candidate's provided data. If the profile's text does not clearly indicate a language, prefer the user's preferred language (context provided). Treat user preferred language as a preference only — do NOT force it if the profile data indicates another language.
+    - Sometimes you might not have enough text to determine the language with confidence and you might confuse similar languages like Spanish and Portuguese. In such cases, prefer the user's preferred language if provided.
+    `;
+
   const ex = (options?.experienceIndex != null) ? data.experience[options.experienceIndex] : null;
-  const prompt = `Given the candidate JSON and a specific experience entry, produce a JSON array called bullets containing up to 6 concise achievement-oriented bullet points. Keep each bullet short and start with an action verb. Output must be valid JSON like: { "bullets": ["...","..."] }. Candidate JSON: ${JSON.stringify(data)} Experience: ${JSON.stringify(ex)} Creative: ${options?.creative ? 'yes' : 'no'}`;
+  const prompt = `
+  Given the candidate JSON and optionally a specific experience entry, 
+  produce a JSON array called bullets containing either 4 or 6 concise 
+  achievement-oriented bullet points. 
+  Consider the candidate's target job as your primary context.
+  Keep each bullet short and start with an action verb. 
+  Output must be valid JSON like: { "bullets": ["...","..."] }. 
+  Candidate JSON: ${JSON.stringify(data)} Experience: ${JSON.stringify(ex)} Creative: ${options?.creative ? 'yes' : 'no'}
+
+  IMPORTANT:
+  - If the candidate's data is empty or lacks relevant information, try to generate generic but plausible bullets based on the candidate's job title or role. If not even these are provided, then return an empty array.
+  - If you are unable to generate any bullets based on the provided data, return an empty array. NEVER WRITE SOME KIND OF ERROR INSIDE THE BULLETS ARRAY!
+  `;
+
+  console.log('Sending request to Gemini Model with following properties:');
+  console.log('prompt', prompt)
+  console.log('temperature', options?.creative ? 0.7 : 0.2)
+  console.log('systemInstruction', systemInstruction)
 
   try {
-    const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2 } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
+    const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2, systemInstruction } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
     const text = (res.text || '').trim();
     // Log the raw model output to help debug cases where parsing yields no bullets
     try {
@@ -527,6 +550,7 @@ export const generateExperienceBullets = async (
     // language token (e.g., ```json). Be defensive: strip code fences and try to
     // extract the first JSON object between braces.
     try {
+      console.log('text', text)
       // Remove simple fence markers but keep the content
       const withoutFences = text.replace(/```[a-zA-Z]*\n?/g, '').trim();
       // Find the first JSON object by locating first '{' and last '}'
@@ -536,9 +560,11 @@ export const generateExperienceBullets = async (
         const jsonStr = withoutFences.slice(firstBrace, lastBrace + 1);
         try {
           const parsed = JSON.parse(jsonStr);
+          console.log('generateExperienceBullets: parsed JSON object', parsed);
           if (parsed && Array.isArray(parsed.bullets)) {
             // Defensive: ensure bullets are sensible strings
             const sanitized = parsed.bullets.map((b: any) => String(b).trim()).filter((s: string) => s && !/^```/.test(s) && !/^{|}$/.test(s));
+            console.log(sanitized);
             return sanitized;
           }
         } catch (e) {
@@ -547,6 +573,7 @@ export const generateExperienceBullets = async (
       }
       // fallback to newline splitting (last resort)
       const lines = text.split(/\r?\n/).map(s => s.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
+      console.log('lines', lines);
       if (lines.length > 0) return lines;
       // If we got here, no usable bullets were parsed. Log and capture for observability.
       console.warn('generateExperienceBullets: no bullets parsed from model output');

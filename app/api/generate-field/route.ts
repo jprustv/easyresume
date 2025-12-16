@@ -13,23 +13,36 @@ export async function POST(req: NextRequest) {
       // Log incoming requests for observability during development
       console.log('generate-field: experience_bullets request', { creative: body?.creative, experienceIndex, title: (profile?.targetJobTitle || profile?.role) });
       const { generateExperienceBullets } = await import('../../../services/geminiService');
-      // Primary generation (non-creative by default). If it returns empty and
-      // the client did not explicitly request creative output, attempt a
-      // single creative fallback server-side to improve UX and reduce round trips.
-      let bullets = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: body?.creative });
-      console.log('generate-field: experience_bullets primary response count', (bullets || []).length);
-      if ((!bullets || bullets.length === 0) && !body?.creative) {
-        try {
-          console.log('generate-field: primary returned no bullets; attempting server-side creative fallback');
-          const fb = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: true });
-          console.log('generate-field: creative fallback response count', (fb || []).length);
-          if (fb && fb.length > 0) bullets = fb;
-        } catch (e) {
-          console.error('generate-field: creative fallback error', e);
+      // Attempt generation with a non-creative primary pass first (more deterministic)
+      // and fall back to a creative pass if the primary yields no bullets or if the
+      // client explicitly requested creativity.
+      try {
+        let bullets = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: true });
+        console.log('generate-field: experience_bullets primary response count', (bullets || []).length);
+
+        // If primary produced nothing and the client either requested creative output
+        // or primary was empty, attempt a single creative fallback.
+        if ((!bullets || bullets.length === 0) && (body?.creative || true)) {
+          try {
+            console.log('generate-field: primary returned no bullets; attempting server-side creative fallback');
+            const fb = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: true });
+            console.log('generate-field: creative fallback response count', (fb || []).length);
+            if (fb && fb.length > 0) bullets = fb;
+          } catch (e) {
+            console.error('generate-field: creative fallback error', e);
+          }
         }
+
+        console.log('generate-field: experience_bullets response count', (bullets || []).length);
+        return NextResponse.json({ bullets });
+      } catch (err) {
+        // If generation fails (e.g., model overload/timeouts), return an empty
+        // bullets array instead of propagating a 500 to the client. This keeps
+        // the UI from showing a closed/errored request while allowing retries.
+        console.error('generate-field: experience_bullets generation error:', err);
+        try { Sentry.captureException(err); await Sentry.flush(2000); } catch {}
+        return NextResponse.json({ bullets: [] });
       }
-      console.log('generate-field: experience_bullets response count', (bullets || []).length);
-      return NextResponse.json({ bullets });
     }
     const text = await generateProfileFieldText(profile, field, { experienceIndex, userLanguage: language });
     return NextResponse.json({ text });

@@ -6,9 +6,12 @@ export async function fetchExampleBulletsClient(
   opts?: { creative?: boolean; timeoutMs?: number },
   outerSignal?: AbortSignal
 ): Promise<string[]> {
-  const timeoutMs = opts?.timeoutMs ?? 8000;
+  // Increase default timeout to accommodate model retries and transient 503s.
+  // A single Gemini retry + model response can exceed 8s during load spikes, so
+  // use 20s to keep the client connection alive for the full retry window.
+  const timeoutMs = opts?.timeoutMs ?? 20000;
 
-  console.log('fetchExampleBulletsClient called', { title: profile.targetJobTitle || profile.role || profile.fullName || 'anon', creative: opts?.creative });
+  console.log('fetchExampleBulletsClient called', { title: profile.targetJobTitle || profile.role || profile.fullName || 'anon', creative: opts?.creative, timeoutMs });
   console.log('outerSignal aborted:', outerSignal?.aborted);
   // If the caller already aborted, bail quietly
   if (outerSignal && outerSignal.aborted) return [];

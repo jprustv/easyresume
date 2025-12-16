@@ -90,7 +90,9 @@ export const pt = {
       required: "Por favor, informe o título da vaga alvo para continuar."
     },
     revamp: {
-      stepper: ["Básico","Experiência","Educação","Habilidades","Personalidade da IA"],
+      stepper: ["Básico","Experiência","Educação","Habilidades","Última etapa"],
+      extraInformationLabel: "Informações adicionais",
+      extraInformationPlaceholder: "Algo mais que você acha relevante para o currículo?",
       dumpBanner: "Não se preocupe com gramática — apenas liste fatos, números e ferramentas. Nossa IA criará a narrativa final.",
       why: {
         basics: "Diga quem você é e qual vaga você busca. A IA usa isso para adaptar o tom e as prioridades.",
@@ -103,14 +105,14 @@ export const pt = {
       targetJobTitleLabel: "Cargo alvo",
       experienceBulletsPlaceholder: "Adicione um fato curto ou resultado",
       noSuggestions: "Nenhuma sugestão encontrada para este cargo. Tente reformular o cargo ou use 'Me ajude a descrever este cargo'.",
-        helpMeButton: "Me ajude a descrever este cargo",
-        tryAgain: "Tentar novamente",
       skillsSuggestedTitle: "Habilidades sugeridas para",
       readiness: {
         empty: "A IA ainda não sabe o suficiente sobre você.",
         basic: "A IA sabe quem você é, mas precisa de mais histórico.",
         full: "Pronto! A IA tem dados suficientes para gerar um currículo de alto nível."
       },
+      helpMeButton: "Me ajude a descrever este cargo",
+      tryAgain: "Tentar novamente",
       generateCTA: "Gerar meu currículo com IA"
     },
     title: "Editar Detalhes do Perfil",

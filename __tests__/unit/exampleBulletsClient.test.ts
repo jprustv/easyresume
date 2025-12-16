@@ -44,4 +44,13 @@ describe('fetchExampleBulletsClient', () => {
     expect(res).toEqual(['creative']);
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
+
+  it('default timeout is increased to avoid premature client aborts', async () => {
+    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ json: async () => ({ bullets: ['x'] }) });
+    const res = await fetchExampleBulletsClient({ fullName: 'X' }, 'en');
+    expect(res).toEqual(['x']);
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('fetchExampleBulletsClient called'), expect.objectContaining({ timeoutMs: 20000 }));
+    logSpy.mockRestore();
+  });
 });

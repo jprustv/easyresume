@@ -9,7 +9,8 @@ import { INITIAL_PROFILE_DATA } from '../../types';
 describe('ProfileEditor suggestions allocation', () => {
   test('allocates up to 2 curated suggestions per experience sequentially', async () => {
     // Use curated suggestions for 'Software Engineer' (comes from ROLE_EXAMPLE_BULLETS)
-    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ {}, {}, {}, {} ] };
+    const emptyExp = { title: '', company: '', duration: '', bullets: [] };
+    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ emptyExp, emptyExp, emptyExp, emptyExp ] };
 
     render(
       <LanguageProvider initialLanguage="en">
@@ -43,9 +44,10 @@ describe('ProfileEditor suggestions allocation', () => {
     expect(within(card3 as HTMLElement).queryByText(E1)).toBeNull();
   });
 
-  test('allocates curated role-based suggestions across experiences when no cache', () => {
+  test('allocates curated role-based suggestions across experiences when no cache', async () => {
     // ROLE_EXAMPLE_BULLETS for 'software engineer' has 3 items
-    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ {}, {}, {}, {} ] };
+    const emptyExp = { title: '', company: '', duration: '', bullets: [] };
+    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ emptyExp, emptyExp, emptyExp, emptyExp ] };
 
     render(
       <LanguageProvider initialLanguage="en">
@@ -61,30 +63,27 @@ describe('ProfileEditor suggestions allocation', () => {
     const E2 = 'Reduced latency by 30% through query optimization';
     const E3 = 'Led migration to microservices on AWS';
 
-    const expected = [ [E1, E2], [E3], [], [] ];
+    // Wait for suggestions to appear in the expected cards
+    const card0 = titleInputs[0].closest('.p-4');
+    const card1 = titleInputs[1].closest('.p-4');
+    if (!card0 || !card1) throw new Error('Unable to locate experience card container');
 
-    titleInputs.forEach((input, idx) => {
-      const container = input.closest('div');
-      const card = container?.closest('.p-4');
-      if (!card) throw new Error('Unable to locate experience card container');
-      expected[idx].forEach((b) => {
-        const suggestion = within(card as HTMLElement).queryByText(b);
-        expect(suggestion).toBeTruthy();
-      });
-      // Ensure suggestions are not duplicated across cards
-      const allExamples = [E1, E2, E3];
-      if (expected[idx].length === 0) {
-        allExamples.forEach((b) => {
-          const q = within(card as HTMLElement).queryByText(b);
-          expect(q).toBeNull();
-        });
-      }
-    });
+    await within(card0 as HTMLElement).findByText(E1);
+    await within(card0 as HTMLElement).findByText(E2);
+    await within(card1 as HTMLElement).findByText(E3);
+
+    // Ensure the later cards don't show these suggestions
+    const card2 = titleInputs[2].closest('.p-4');
+    const card3 = titleInputs[3].closest('.p-4');
+    if (!card2 || !card3) throw new Error('Unable to locate experience card container');
+    expect(within(card2 as HTMLElement).queryByText(E1)).toBeNull();
+    expect(within(card3 as HTMLElement).queryByText(E1)).toBeNull();
   });
 
   test('detaches applied experience bullets from shared suggestions so future cache changes don\'t overwrite them', async () => {
     // Start with curated suggestions available
-    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ {}, {}, {}, {} ] };
+    const emptyExp = { title: '', company: '', duration: '', bullets: [] };
+    const data = { ...INITIAL_PROFILE_DATA, targetJobTitle: 'Software Engineer', experience: [ emptyExp, emptyExp, emptyExp, emptyExp ] };
 
     render(
       <LanguageProvider initialLanguage="en">
@@ -129,17 +128,19 @@ describe('ProfileEditor suggestions allocation', () => {
     if (!container0) throw new Error('Unable to locate experience card container');
 
     // The applied bullets should still be present in experience 0
-    expect(within(container0 as HTMLElement).queryByText(E1)).toBeTruthy();
-    expect(within(container0 as HTMLElement).queryByText(E2)).toBeTruthy();
+    await within(container0 as HTMLElement).findByText(E1);
+    await within(container0 as HTMLElement).findByText(E2);
 
     // Ensure the applied bullets are not duplicated elsewhere and that the
     // next experience does not include the already-applied bullets.
     const container1 = titleInputs2[1].closest('.p-4');
     if (!container1) throw new Error('Unable to locate experience card container');
+
+    // Wait for the curated suggestion in container1 that should still be present
+    await within(container1 as HTMLElement).findByText('Led migration to microservices on AWS');
+
     expect(within(container1 as HTMLElement).queryByText(E1)).toBeNull();
     expect(within(container1 as HTMLElement).queryByText(E2)).toBeNull();
-    // The next experience should still show other suggestions (e.g., curated E3)
-    expect(within(container1 as HTMLElement).queryByText('Led migration to microservices on AWS')).toBeTruthy();
   });
 
   test('clicking a suggestion marks it used and removes it from other experiences', async () => {

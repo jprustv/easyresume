@@ -13,9 +13,11 @@ interface ProfileEditorProps {
   // Optional initial step to jump to when the editor mounts (e.g., after RoleModal submit)
   initialStep?: number | null;
   onInitialStepConsumed?: () => void;
+  // Optional override to debounce duration (useful for tests)
+  suggestionDebounceMs?: number;
 }
 
-const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialStep, onInitialStepConsumed }) => {
+const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialStep, onInitialStepConsumed, suggestionDebounceMs }) => {
   const { language, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // We will have a per-cert file input; we'll use a dynamic handler rather than a global loading state
@@ -29,10 +31,17 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   // undefined means not requested/none.
   const [suggestionsByIndex, setSuggestionsByIndex] = useState<Record<number, string[] | null | undefined>>({});
   const suggestionControllersRef = React.useRef<Record<number, AbortController | null>>({});
-  const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
   // Track skills suggestions that were dismissed/used so we don't show them
   // again in the suggestions list for the session.
   const [removedSkillSuggestions, setRemovedSkillSuggestions] = useState<string[]>([]);
+
+  // AI wand usage tracking (in-memory per session/page load). This is intentionally
+  // not persisted, so refreshing the page resets the counter as desired.
+  const [aiWandUses, setAiWandUses] = useState(0);
+  const AI_WAND_LIMIT = 15;
+  const isAiWandBlocked = aiWandUses >= AI_WAND_LIMIT;
+  const blockedTooltip = t('profileEditor.blockedTooltip');
+  const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
 
 
   const handleChange = (field: keyof ProfileData, value: any) => {
@@ -165,11 +174,16 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   // individually. This avoids a shared global pool and ensures each experience
   // controls its own suggestions independently.
   useEffect(() => {
+    // Debounce generation so we don't call the generate-field API on every
+    // keystroke while the user is typing their target job title / role.
+    const SUGGESTION_DEBOUNCE_MS = suggestionDebounceMs ?? 500;
     const title = (data.targetJobTitle || data.role || '').toLowerCase().trim();
     if (!title) return;
 
     let controller: AbortController | null = null;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
     const allocate = async () => {
+      console.log('ProfileEditor: allocate invoked for title', title);
       // Mark all pending as loading to show spinners where applicable
       setSuggestionsByIndex(prev => {
         const next: typeof prev = {};
@@ -228,8 +242,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
       }
     };
 
-    allocate();
-    return () => { if (controller) controller.abort(); };
+    // Schedule allocate after debounce delay; clear previous timeout on re-run
+    console.log('ProfileEditor: scheduling allocate in', SUGGESTION_DEBOUNCE_MS, 'ms for title', title);
+    timeout = setTimeout(() => { console.log('ProfileEditor: debounce timeout fired for title', title); allocate(); }, SUGGESTION_DEBOUNCE_MS);
+    return () => { if (timeout) clearTimeout(timeout); if (controller) controller.abort(); };
   }, [data.experience, data.targetJobTitle, data.role, language]);
 
   // On mount, hydrate cache from localStorage if present
@@ -249,12 +265,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
       }
     } catch (e) {}
   }, []);
-  // AI wand usage tracking (in-memory per session/page load). This is intentionally
-  // not persisted, so refreshing the page resets the counter as desired.
-  const [aiWandUses, setAiWandUses] = useState(0);
-  const AI_WAND_LIMIT = 15;
-  const isAiWandBlocked = aiWandUses >= AI_WAND_LIMIT;
-  const blockedTooltip = t('profileEditor.blockedTooltip');
+
   const steps = (t('profileEditor.revamp.stepper') as unknown) as string[];
   const [activeStep, setActiveStep] = useState(0);
   // If parent requested an initial step, consume it once and notify parent
@@ -524,79 +535,63 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                       }}
                     />
 
-                    <button
-                      title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
-                      onClick={async () => {
-                        if (isAiWandBlocked) return;
-                        // Clear any persisted empty cache for this title so a fresh creative
-                        // generation is not short-circuited by a previous empty result.
-                        const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
-                        if (titleKey) setExampleCacheAndPersist(prev => {
-                          const next = { ...prev } as Record<string, string[] | null | undefined>;
-                          delete next[titleKey];
-                          return next;
-                        });
-                        setAiWandUses((v) => v + 1);
-                        try {
-                          const analytics = await import('../lib/analytics');
-                          analytics.default.trackEvent('help_me_describe_role_start', { index: idx });
-                        } catch (err) {}
-                        try {
-                          setGeneratingExperience(idx);
-                          console.log('Generating experience bullets via AI for index', idx);
-                          const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
-                          const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
-                          if (bullets && bullets.length > 0) {
-                              // Apply generated bullets only to this experience and do NOT
-                              // persist them into the shared example cache. Persisting
-                              // them would cause the shared allocations to shift and
-                              // could overwrite suggestions for other experiences.
-                              handleExperienceChange(idx, 'bullets', bullets);
-
-                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, bullets: bullets.length }); } catch (err) {}
+                    <div className="mt-2 flex gap-2 items-center">
+                      <button
+                        title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
+                        onClick={async () => {
+                          if (isAiWandBlocked) return;
+                          setAiWandUses((v) => v + 1);
+                          try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_start', { index: idx }); } catch (err) {}
+                          try {
+                            setGeneratingExperience(idx);
+                            const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+                            // Prefer curated suggestions from our local map
+                            const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role);
+                            if (Array.isArray(curated) && curated.length > 0) {
+                              setSuggestionsByIndex(prev => ({ ...prev, [idx]: curated.slice(0, 6) }));
+                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'curated', bullets: curated.length }); } catch (err) {}
                             } else {
-                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false, bullets: 0 }); } catch (err) {}
+                              const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                              const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                              if (bullets && bullets.length > 0) {
+                                setSuggestionsByIndex(prev => ({ ...prev, [idx]: bullets.slice(0, 6) }));
+                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'ai', bullets: bullets.length }); } catch (err) {}
+                              } else {
+                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false }); } catch (err) {}
+                              }
                             }
-                        } catch (e) { console.error('AI experience bullets error', e); }
-                        finally { setGeneratingExperience(null); }
-                      }}
-                      disabled={generatingExperience === idx || isAiWandBlocked}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-                      <Wand size={14} />
-                      <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
-                    </button>
+                          } catch (e) { console.error('AI experience bullets error', e); }
+                          finally { setGeneratingExperience(null); }
+                        }}
+                        disabled={generatingExperience === idx || isAiWandBlocked}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
+                        <Wand size={14} />
+                        <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
+                      </button>
 
-                    {isNoSuggestions && (
-                      <div className="mt-2">
-                        <div className="text-sm text-gray-500 italic mb-2">{t('profileEditor.revamp.noSuggestions')}</div>
+                      {isNoSuggestions && (
                         <button
                           onClick={async () => {
                             if (isAiWandBlocked) return;
                             setAiWandUses((v) => v + 1);
                             try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_try_again', { index: idx }); } catch (e) {}
                             try {
-                                setGeneratingExperience(idx);
-                                const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
-                                const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
-                                if (bullets && bullets.length > 0) {
-                                  // Apply generated bullets to this experience and
-                                  // remove them from other experiences' suggestions
-                                  handleExperienceChange(idx, 'bullets', bullets);
-                                  setSuggestionsByIndex(prev => {
-                                    const next = { ...prev };
-                                    Object.keys(next).forEach(k => { next[Number(k)] = (next[Number(k)] || []).filter(s => !bullets.includes(s)); });
-                                    return next;
-                                  });
-                                }
-                              } catch (e) { console.error('Try again (Help me) error', e); }
-                              finally { setGeneratingExperience(null); }
+                              setGeneratingExperience(idx);
+                              const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                              const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                              if (bullets && bullets.length > 0) {
+                                setSuggestionsByIndex(prev => ({ ...prev, [idx]: bullets.slice(0, 6) }));
+                                try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, source: 'ai', bullets: bullets.length }); } catch (err) {}
+                              }
+                            } catch (e) { console.error('Try again (Help me) error', e); }
+                            finally { setGeneratingExperience(null); }
                           }}
                           disabled={generatingExperience === idx || isAiWandBlocked}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded text-sm border ${ (generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-50' }`}>
                           {t('profileEditor.revamp.tryAgain')}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -765,6 +760,18 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
         </div>
       </div>
       
+      {/* Extra information - free text area on the final step */}
+      <div className={`${activeStep !== steps.length - 1 ? 'hidden' : ''} mt-4`}> 
+        <label htmlFor="revamp-extra-info" className="block text-sm font-medium text-gray-700 mb-1">{t('profileEditor.revamp.extraInformationLabel')}</label>
+        <textarea
+          id="revamp-extra-info"
+          value={data.extraInformation || ''}
+          onChange={(e) => handleChange('extraInformation', e.target.value)}
+          placeholder={t('profileEditor.revamp.extraInformationPlaceholder') as string}
+          className="w-full min-h-[120px] rounded-md border-gray-300 shadow-sm border p-3 focus:ring-linkedin focus:border-linkedin"
+        />
+      </div>
+
       {/* Stepper (mobile-first) */}
       <div className="my-4">
         <Stepper steps={steps} active={activeStep} onChange={handleSetActiveStep} />

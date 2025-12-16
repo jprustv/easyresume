@@ -90,7 +90,9 @@ export const en = {
       required: "Please enter a target job title to continue."
     },
     revamp: {
-      stepper: ["Basics","Experience","Education","Skills","AI Personality"],
+      stepper: ["Basics","Experience","Education","Skills","Last step"],
+      extraInformationLabel: "Extra information",
+      extraInformationPlaceholder: "Anything else you'd like us to know?" ,
       dumpBanner: "Don't worry about grammar — just list facts, numbers, and tools. Our AI will craft the final narrative.",
       why: {
         basics: "Tell us who you are and the job you're targeting. The AI uses this to tailor tone and priorities.",
@@ -103,14 +105,15 @@ export const en = {
         targetJobTitleLabel: "Target Job Title",
       experienceBulletsPlaceholder: "Add a short fact or result",
       noSuggestions: "No suggestions found for this title. Try rephrasing the role or use 'Help me describe this role'.",
-      helpMeButton: "Help me describe this role",
-      tryAgain: "Try again",
+
       skillsSuggestedTitle: "Suggested skills for",
       readiness: {
         empty: "The AI doesn't know enough about you yet.",
         basic: "The AI knows who you are, but needs more history.",
         full: "Ready! The AI has enough data to generate a top‑tier resume."
       },
+      helpMeButton: "Help me describe this role",
+      tryAgain: "Try again",
       generateCTA: "Generate My Resume with AI"
     },
     title: "Edit Profile Details",

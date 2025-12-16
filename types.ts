@@ -43,6 +43,8 @@ export interface ProfileData {
   certifications: Certification[];
   courses: Course[];
   languages: string[];
+  // Extra free-form information for the resume (user-provided)
+  extraInformation?: string;
   // Detected language of the resume (ISO 2-letter code, e.g., 'en', 'pt')
   detectedLanguage?: string;
   // Age in years if available (integer)
@@ -68,7 +70,8 @@ export const INITIAL_PROFILE_DATA: ProfileData = {
   education: [],
   certifications: [],
   courses: [],
-  languages: []
+  languages: [],
+  extraInformation: ''
 };
 
 export interface GenerationConfig {
