@@ -157,6 +157,16 @@ export const generateResumeHtml = async (
       - ${BADGE_PLACEHOLDER_PREFIX}<index>]] for certification badge image src attributes, because these are going to be replaced by a post-processing function.
     8. NEVER let raw data URLs appear in the output HTML. Ex: data:image/webp;base64,UklGRhIYAABXRUJQVlA4... 
      8.1. Data URLs are only allowed if they are in a <img> tag's src attribute.
+    
+    Field specifics:
+    - aboutBullets: 
+      - If present, use the bullets as short facts to generate a concise "About Me" section. 
+      - Don't simply copy the bullet points.
+    - experience[].bullets:
+      -  If present, use these as information to create the experience descriptions. 
+      - You can be creative with wording, but keep professional. 
+      - Don't simply copy the bullet points.
+      - You can use bullet points if you see it is appropriate for the layout, but prefer creating a consise paragraph description instead.
 
     Layout constraints:
     - Width: Fixed to roughly 210mm (using max-w-[210mm] or w-full).
