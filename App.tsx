@@ -201,11 +201,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     const skillsScore = Math.min(1, (p.skills?.length || 0) / 5) * 20;
     score += skillsScore;
     // experience bullets weight up to 30
-    const totalBullets = (p.experience || []).reduce((acc, e) => acc + (e.bullets ? e.bullets.length : (e.description ? 1 : 0)), 0);
+    const totalBullets = (p.experience || []).reduce((acc, e) => acc + (e.bullets ? e.bullets.length : 0), 0);
     const expScore = Math.min(1, totalBullets / 6) * 30;
     score += expScore;
     // about/facts bullets weight up to 10
-    const aboutBulletsCount = (p.aboutBullets || []).length || (p.about ? 1 : 0);
+    const aboutBulletsCount = (p.aboutBullets || []).length;
     const aboutScore = Math.min(1, aboutBulletsCount / 2) * 10;
     score += aboutScore;
     // Avatar, languages, certifications, education contribute small boosts

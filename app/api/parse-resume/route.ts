@@ -50,7 +50,11 @@ export async function POST(req: NextRequest) {
             portfolioUrl: { type: Type.STRING, description: 'Portfolio/Website URL' },
             role: { type: Type.STRING, description: 'Current Job Title' },
             headline: { type: Type.STRING, description: 'Professional Headline' },
-            about: { type: Type.STRING, description: 'About/Summary section text' },
+            // Prefer returning `aboutBullets` where the parsed About
+            // section becomes an array of short facts or sentences.
+            // We still accept `about` from the model and convert it below
+            // for backwards compatibility.
+            aboutBullets: { type: Type.ARRAY, items: { type: Type.STRING } } ,
             skills: { type: Type.ARRAY, items: { type: Type.STRING } },
             certifications: {
               type: Type.ARRAY,
@@ -84,7 +88,10 @@ export async function POST(req: NextRequest) {
                   title: { type: Type.STRING },
                   company: { type: Type.STRING },
                   duration: { type: Type.STRING },
-                  description: { type: Type.STRING, description: 'Short summary of responsibilities' },
+                  // Prefer returning `bullets` where the parsed description
+                  // becomes the first bullet. We still accept `description`
+                  // from the model and convert it below for backwards compat.
+                  bullets: { type: Type.ARRAY, items: { type: Type.STRING } },
                 },
               },
             },
@@ -105,6 +112,41 @@ export async function POST(req: NextRequest) {
     }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
     const parsedData = JSON.parse(response.text || '{}') as ProfileData;
+
+    // Migration: if the model returned an experience `description`, convert it
+    // into the canonical `bullets` array and remove `description` to avoid
+    // duplicate content in the client UI. Also convert a top-level `about`
+    // string into `aboutBullets` where applicable.
+    try {
+      if (Array.isArray((parsedData as any).experience)) {
+        (parsedData as any).experience = (parsedData as any).experience.map((exp: any) => {
+          const next: any = { ...exp };
+          if (Array.isArray(next.bullets)) {
+            // keep as-is
+          } else if (typeof next.description === 'string' && next.description.trim()) {
+            next.bullets = [ next.description.trim() ];
+          } else {
+            next.bullets = [];
+          }
+          delete next.description;
+          return next;
+        });
+      }
+
+      // Convert top-level `about` string into `aboutBullets` for the client
+      if (typeof (parsedData as any).about === 'string' && (parsedData as any).about.trim()) {
+        (parsedData as any).aboutBullets = [ (parsedData as any).about.trim() ];
+      }
+      // Ensure `aboutBullets` exists as an array
+      if (!Array.isArray((parsedData as any).aboutBullets)) {
+        (parsedData as any).aboutBullets = [];
+      }
+
+      // Remove legacy `about` property if present
+      if (typeof (parsedData as any).about !== 'undefined') delete (parsedData as any).about;
+    } catch (e) {
+      // be defensive: if anything goes wrong, fall back to the raw parsedData
+    }
 
     return NextResponse.json(parsedData);
   } catch (error) {

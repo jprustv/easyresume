@@ -17,7 +17,6 @@ describe('ProfileEditor change guard', () => {
     portfolioUrl: '',
     role: '',
     targetJobTitle: '',
-    about: '',
     aboutBullets: [],
     experience: [],
     education: [],

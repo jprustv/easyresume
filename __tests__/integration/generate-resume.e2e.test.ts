@@ -36,7 +36,7 @@ describe('generateResumeHtml (end-to-end with real AI)', () => {
       email: 'e2e@example.com',
       phone: '+1 555 555 5555',
       location: 'Remote',
-      about: 'Experienced engineer with Node.js & GenAI expertise. Test payload.',
+      aboutBullets: ['Experienced engineer with Node.js & GenAI expertise. Test payload.'],
   avatarUrl: avatarBase64,
       skills: ['Node.js', 'Typescript', 'GenAI'],
       certifications: [
@@ -92,7 +92,7 @@ ${html}
 
   // Basic local sanity checks (non-AI): ensure provided pieces are present
   expect(html).toContain(data.fullName);
-  expect(html).toContain(data.headline || data.about);
+  expect(html).toContain(data.headline || (data.aboutBullets && data.aboutBullets[0]));
   // Avatar and badge should be present as data:image URLs
   expect(html).toContain(data.avatarUrl);
   expect(html).toContain(data.certifications[0].badgeUrl as string);

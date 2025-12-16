@@ -94,7 +94,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     handleChange('experience', newExp);
   };
   const addExperience = () => {
-    handleChange('experience', [...data.experience, { title: '', company: '', duration: '', description: '' }]);
+    handleChange('experience', [...data.experience, { title: '', company: '', duration: '', bullets: [] }]);
   };
   const removeExperience = (index: number) => {
     const newExp = [...data.experience];
@@ -424,10 +424,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
              {/* Dump banner */}
              <div className="mb-2 text-sm text-gray-600 italic">{t('profileEditor.revamp.dumpBanner')}</div>
              <BulletInput
-               value={data.aboutBullets && data.aboutBullets.length > 0 ? data.aboutBullets : (data.about ? data.about.split(/\n+/).map(s => s.trim()).filter(Boolean) : [])}
+               value={data.aboutBullets || []}
                onChange={(items) => {
-                 // Keep explicit list of facts only. Do NOT write back into `about` as a joined string
-                 // because that can cause single-string fallbacks to appear as one merged bullet.
+                 // Keep explicit list of facts only.
                  handleChange('aboutBullets', items);
                }}
                placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
@@ -489,7 +488,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                 ) : (
                   <>
                     <BulletInput
-                      value={exp.bullets || (exp.description ? [exp.description] : [])}
+                      value={exp.bullets || []}
                       onChange={(items) => handleExperienceChange(idx, 'bullets', items)}
                       placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
                       examples={examplesForExp}
@@ -542,8 +541,6 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                               // them would cause the shared allocations to shift and
                               // could overwrite suggestions for other experiences.
                               handleExperienceChange(idx, 'bullets', bullets);
-                              handleExperienceChange(idx, 'description', bullets.join(' '));
-                              const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
 
                               try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, bullets: bullets.length }); } catch (err) {}
                             } else {
@@ -574,7 +571,6 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
                                   // Apply generated bullets to this experience and
                                   // remove them from other experiences' suggestions
                                   handleExperienceChange(idx, 'bullets', bullets);
-                                  handleExperienceChange(idx, 'description', bullets.join(' '));
                                   setSuggestionsByIndex(prev => {
                                     const next = { ...prev };
                                     Object.keys(next).forEach(k => { next[Number(k)] = (next[Number(k)] || []).filter(s => !bullets.includes(s)); });
