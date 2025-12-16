@@ -30,6 +30,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   const [suggestionsByIndex, setSuggestionsByIndex] = useState<Record<number, string[] | null | undefined>>({});
   const suggestionControllersRef = React.useRef<Record<number, AbortController | null>>({});
   const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
+  // Track skills suggestions that were dismissed/used so we don't show them
+  // again in the suggestions list for the session.
+  const [removedSkillSuggestions, setRemovedSkillSuggestions] = useState<string[]>([]);
 
 
   const handleChange = (field: keyof ProfileData, value: any) => {
@@ -307,6 +310,14 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
       return next;
     });
   }, [data.experience]);
+
+  // When the user's skills change (e.g., they manually add a skill), ensure
+  // any removedSkillSuggestions that match are cleaned up to avoid stale
+  // suggestion filtering.
+  useEffect(() => {
+    if (!removedSkillSuggestions || removedSkillSuggestions.length === 0) return;
+    setRemovedSkillSuggestions(prev => prev.filter(s => !data.skills.includes(s)));
+  }, [data.skills]);
 
   // Analytics
   // Import lazily (avoid SSR import) — we will import inline where needed
@@ -701,11 +712,16 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
           <div className="mb-3">
             <p className="text-sm text-gray-600 mb-2">{t('profileEditor.revamp.skillsSuggestedTitle')} <strong>{data.targetJobTitle}</strong></p>
             <div className="flex flex-wrap gap-2">
-              {suggestSkillsForTitle(data.targetJobTitle).map((s) => (
-                <button key={s} onClick={async () => {
-                  if (!data.skills.includes(s)) handleChange('skills', [...data.skills, s]);
-                  try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('skill_suggestion_click', { skill: s }); } catch (e) {}
-                }} className="px-3 py-1 bg-gray-100 rounded-md text-sm hover:bg-gray-200">{s}</button>
+              {suggestSkillsForTitle(data.targetJobTitle)
+                .filter(s => !data.skills.includes(s) && !removedSkillSuggestions.includes(s))
+                .map((s) => (
+                  <button key={s} onClick={async () => {
+                    if (!data.skills.includes(s)) handleChange('skills', [...data.skills, s]);
+                    // Mark this suggestion as removed for the session so it
+                    // doesn't appear again.
+                    setRemovedSkillSuggestions(prev => Array.from(new Set([...prev, s])));
+                    try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('skill_suggestion_click', { skill: s }); } catch (e) {}
+                  }} className="px-3 py-1 bg-gray-100 rounded-md text-sm hover:bg-gray-200">{s}</button>
               ))}
             </div>
           </div>
