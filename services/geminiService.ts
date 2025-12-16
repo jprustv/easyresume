@@ -532,6 +532,8 @@ export const generateExperienceBullets = async (
   IMPORTANT:
   - If the candidate's data is empty or lacks relevant information, try to generate generic but plausible bullets based on the candidate's job title or role. If not even these are provided, then return an empty array.
   - If you are unable to generate any bullets based on the provided data, return an empty array. NEVER WRITE SOME KIND OF ERROR INSIDE THE BULLETS ARRAY!
+  - When candidate's data have less than 20 words, be extra cautious about language choice and prefer the user's preferred language if provided.
+  - Since this app targets people from Brazil and English speaking countries, there is a higher chance of the user language being either 'pt' (Portuguese) or 'en' (English). This doesn't mean those are the only possible languages, but you should be cautious when deciding that a language is neither Portuguese nor English, especially if the user preferred language is one of those two.
   `;
 
   console.log('Sending request to Gemini Model with following properties:');
