@@ -3,6 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { ProfileData, Experience, Education, Certification, Course } from '../types';
 import { Trash2, Plus, Upload, User, Award, Wand, Loader2 } from 'lucide-react';
 import BulletInput from './profile-editor/BulletInput';
+import { resizeImageToDataUrl } from '../lib/image';
 import Stepper from './profile-editor/Stepper';
 import { suggestSkillsForTitle, suggestExampleBulletsForTitle } from '../lib/roleSkillMap';
 
@@ -18,6 +19,17 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   const { language, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // We will have a per-cert file input; we'll use a dynamic handler rather than a global loading state
+
+  // Local UI state
+  const [processingAvatar, setProcessingAvatar] = useState(false);
+  const [processingBadgeIndex, setProcessingBadgeIndex] = useState<number | null>(null);
+  const [exampleBulletsCache, setExampleBulletsCache] = useState<Record<string, string[] | null | undefined>>({});
+  // Per-experience suggestion lists. Each experience has its own list of
+  // suggestions (either curated or AI-provided). null indicates loading,
+  // undefined means not requested/none.
+  const [suggestionsByIndex, setSuggestionsByIndex] = useState<Record<number, string[] | null | undefined>>({});
+  const suggestionControllersRef = React.useRef<Record<number, AbortController | null>>({});
+  const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
 
 
   const handleChange = (field: keyof ProfileData, value: any) => {
@@ -100,155 +112,122 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     handleChange('education', [...data.education, { school: '', degree: '', year: '' }]);
   };
   const removeEducation = (index: number) => {
-    const newEdu = [...data.education];
-    newEdu.splice(index, 1);
-    handleChange('education', newEdu);
+    const next = [...data.education];
+    next.splice(index, 1);
+    handleChange('education', next);
   };
-
-  // --- Certification Helpers ---
+  // --- Certifications Helpers ---
   const handleCertificationChange = (index: number, field: keyof Certification, value: string) => {
-    const newCerts = [...data.certifications];
-    newCerts[index] = { ...newCerts[index], [field]: value };
-    handleChange('certifications', newCerts);
+    const next = [...data.certifications];
+    next[index] = { ...next[index], [field]: value };
+    handleChange('certifications', next);
   };
   const addCertification = () => {
-    handleChange('certifications', [...data.certifications, { name: '', issuer: '', year: '', badgeUrl: '' }]);
+    handleChange('certifications', [...data.certifications, { name: '', issuer: '', year: '' }]);
   };
   const removeCertification = (index: number) => {
-    const newCerts = [...data.certifications];
-    newCerts.splice(index, 1);
-    handleChange('certifications', newCerts);
+    const next = [...data.certifications];
+    next.splice(index, 1);
+    handleChange('certifications', next);
   };
   // --- Courses Helpers ---
   const handleCourseChange = (index: number, field: keyof Course, value: string) => {
-    const newCourses = [...data.courses];
-    newCourses[index] = { ...newCourses[index], [field]: value };
-    handleChange('courses', newCourses);
+    const next = [...data.courses];
+    next[index] = { ...next[index], [field]: value };
+    handleChange('courses', next);
   };
   const addCourse = () => {
     handleChange('courses', [...data.courses, { name: '', institution: '', year: '' }]);
   };
   const removeCourse = (index: number) => {
-    const newCourses = [...data.courses];
-    newCourses.splice(index, 1);
-    handleChange('courses', newCourses);
-  };
-  // Read the uploaded file client-side and set `badgeUrl` to a Data URL. This
-  // mirrors how avatar uploads work and avoids server-side storage for badges.
-  const [processingBadgeIndex, setProcessingBadgeIndex] = useState<number | null>(null);
-  const resizeImageToDataUrl = (file: File, maxDim = 32, mime: string = 'image/webp', quality = 0.8): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const reader = new FileReader();
-      reader.onload = () => {
-        img.onload = () => {
-          try {
-            // Calculate scaled dimensions while preserving aspect ratio
-            const ratio = Math.min(maxDim / img.width, maxDim / img.height, 1);
-            const width = Math.max(1, Math.round(img.width * ratio));
-            const height = Math.max(1, Math.round(img.height * ratio));
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Failed to get canvas context');
-            ctx.clearRect(0, 0, width, height);
-            ctx.drawImage(img, 0, 0, width, height);
-            // Attempt to use WebP for smaller sizes; fallback automatically if unsupported
-            const dataUrl = canvas.toDataURL(mime, quality);
-            resolve(dataUrl);
-          } catch (err) {
-            reject(err);
-          }
-        };
-        img.onerror = (e) => reject(new Error('Failed to load image for resizing'));
-        img.src = reader.result as string;
-      };
-      reader.onerror = (e) => reject(new Error('Failed to read file for resizing'));
-      reader.readAsDataURL(file);
-    });
+    const next = [...data.courses];
+    next.splice(index, 1);
+    handleChange('courses', next);
   };
 
   const handleBadgeFileUpload = async (index: number, file?: File) => {
     if (!file) return;
     try {
       setProcessingBadgeIndex(index);
-      // Resize/compress the image to a small Data URL (no server upload)
-      const dataUrl = await resizeImageToDataUrl(file, 256, 'image/webp', 0.8);
+      const dataUrl = await resizeImageToDataUrl(file, 128, 'image/png', 0.9);
       handleCertificationChange(index, 'badgeUrl', dataUrl);
     } catch (err) {
-      console.error('[ProfileEditor] handleBadgeFileUpload resize error:', err);
-      // fallback to raw data URL if resize fails
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUrl = reader.result as string;
-        handleCertificationChange(index, 'badgeUrl', dataUrl);
-      };
-      reader.readAsDataURL(file);
+      console.error('Badge upload error', err);
     } finally {
       setProcessingBadgeIndex(null);
     }
   };
-
-  // --- Photo Upload ---
-  const [processingAvatar, setProcessingAvatar] = useState(false);
-  const [generatingExperience, setGeneratingExperience] = useState<number | null>(null);
-  const [exampleBulletsCache, setExampleBulletsCache] = useState<Record<string, string[] | null | undefined>>({});
-
-  // If we don't have curated example bullets for the target title, fetch AI-generated
-  // example bullets once and cache them per-title to avoid repeated network calls.
+ 
+  // Per-experience suggestion loading: call generate-field for each experience
+  // individually. This avoids a shared global pool and ensures each experience
+  // controls its own suggestions independently.
   useEffect(() => {
-    const title = (data.targetJobTitle || data.role || '').trim();
+    const title = (data.targetJobTitle || data.role || '').toLowerCase().trim();
     if (!title) return;
-    const titleKey = title.toLowerCase();
-    // If we already have curated bullets locally, skip AI fallback
-    if (suggestExampleBulletsForTitle(title).length > 0) return;
-    // If we've already fetched (including empty result), skip
-    if (exampleBulletsCache[titleKey] !== undefined) return;
 
-    // Debounce to avoid firing for every keystroke; only fetch after user pauses typing
-    let cancelled = false;
     let controller: AbortController | null = null;
-    const delayMs = 600;
-    const timer = setTimeout(() => {
-      (async () => {
-        try {
-          // Mark as loading (null indicates in-progress)
-          setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: null }));
-          import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_start', { title: titleKey })).catch(() => {});
+    const allocate = async () => {
+      // Mark all pending as loading to show spinners where applicable
+      setSuggestionsByIndex(prev => {
+        const next: typeof prev = {};
+        for (let i = 0; i < data.experience.length; i += 1) next[i] = null;
+        return next;
+      });
+
+      try {
+        // Compute a single source of suggestions for the role: curated or AI
+        const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role);
+        let source: string[] | undefined;
+        if (Array.isArray(curated) && curated.length > 0) {
+          source = curated.slice();
+        } else {
           controller = new AbortController();
+          suggestionControllersRef.current['global'] = controller;
           const mod = await import('../lib/exampleBulletsClient');
-          // Resolve function whether the module exports it as a named export or a default
-          // (some bundlers or test environments may wrap ESM imports differently).
-          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
           const fetchExampleBulletsClient = (mod as any).fetchExampleBulletsClient || (typeof (mod as any).default === 'function' ? (mod as any).default : (mod as any).default?.fetchExampleBulletsClient);
-          // Log import result and type to surface issues where default vs named export may differ
-          // eslint-disable-next-line no-console
-          console.log('Fetching AI-generated example bullets for title:', title, 'imported fetch type:', typeof fetchExampleBulletsClient);
-          if (typeof fetchExampleBulletsClient !== 'function') {
-            // eslint-disable-next-line no-console
-            console.error('fetchExampleBulletsClient import did not provide a function. Module shape may be unexpected.', mod);
-            throw new Error('fetchExampleBulletsClient not available');
+          if (typeof fetchExampleBulletsClient === 'function') {
+            source = await fetchExampleBulletsClient(data, language, { creative: false }, controller.signal);
+          } else {
+            source = [];
           }
-          const bullets = await fetchExampleBulletsClient(data, language, undefined, controller.signal);
-          // eslint-disable-next-line no-console
-          console.log('fetchExampleBulletsClient returned bullets count:', (bullets || []).length);
-          if (cancelled) return;
-          setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
-        } catch (err) {
-          // Log caught error so it's visible in browser console when import or the call fails
-          // eslint-disable-next-line no-console
-          console.error('Error during fetch of example bullets:', err);
-          if (!cancelled) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: [] }));
         }
-      })();
-    }, delayMs);
-    return () => { cancelled = true; clearTimeout(timer); if (controller) controller.abort(); };
-  // Note: we intentionally exclude `exampleBulletsCache` from this effect's
-  // dependency list. Updating the cache (e.g., to mark loading=null) should
-  // not trigger the effect to re-run and immediately abort an in-progress
-  // controller. We only want to re-run when the title/role or language change.
-  }, [data.targetJobTitle, data.role, language]);
+
+        // Remove any items that already appear in experience bullets
+        const presentBullets = new Set<string>();
+        data.experience.forEach((e) => { (e.bullets || []).forEach(b => presentBullets.add(b)); });
+        const available = (source || []).filter(s => !presentBullets.has(s));
+
+        // Sequentially allocate up to 2 suggestions per experience in order
+        const allocations: Record<number, string[]> = {};
+        let pos = 0;
+        for (let i = 0; i < data.experience.length; i += 1) {
+          const expHasBullets = (data.experience[i]?.bullets || []).length > 0;
+          if (expHasBullets) {
+            allocations[i] = [];
+            continue;
+          }
+          allocations[i] = [];
+          while (allocations[i].length < 2 && pos < available.length) {
+            allocations[i].push(available[pos]);
+            pos += 1;
+          }
+        }
+
+        setSuggestionsByIndex(prev => ({ ...prev, ...allocations }));
+      } catch (err) {
+        console.error('Error allocating suggestions:', err);
+        // On error, set empty arrays to avoid showing loading indefinitely
+        setSuggestionsByIndex(prev => {
+          const next: typeof prev = { ...prev };
+          for (let i = 0; i < data.experience.length; i += 1) next[i] = [];
+          return next;
+        });
+      }
+    };
+
+    allocate();
+    return () => { if (controller) controller.abort(); };
+  }, [data.experience, data.targetJobTitle, data.role, language]);
 
   // On mount, hydrate cache from localStorage if present
   useEffect(() => {
@@ -306,6 +285,28 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
       setProcessingAvatar(false);
     }
   };
+
+
+  // Keep suggestions in sync: when experience bullets change, remove any
+  // suggestions that now appear in any experience to avoid duplicates.
+  useEffect(() => {
+    // Gather all bullets present across experiences
+    const present = new Set<string>();
+    data.experience.forEach((e) => { (e.bullets || []).forEach(b => present.add(b)); });
+    if (present.size === 0) return;
+    setSuggestionsByIndex(prev => {
+      const next: typeof prev = { ...prev };
+      Object.keys(next).forEach((k) => {
+        const idx = Number(k);
+        const arr = next[idx];
+        if (Array.isArray(arr) && arr.length > 0) {
+          const filtered = arr.filter(s => !present.has(s));
+          if (filtered.length !== arr.length) next[idx] = filtered;
+        }
+      });
+      return next;
+    });
+  }, [data.experience]);
 
   // Analytics
   // Import lazily (avoid SSR import) — we will import inline where needed
@@ -447,125 +448,152 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
           <h3 className="text-lg font-semibold text-gray-700">{t('profileEditor.experience')}</h3>
           <button onClick={addExperience} className="text-sm text-linkedin flex items-center gap-1 hover:underline"><Plus size={16}/> {t('profileEditor.add')}</button>
         </div>
+        {/* Precompute per-experience allocations from cached bullets so we
+            deterministically assign up to 2 unique suggestions per experience
+            without reusing bullets across experiences. This also avoids
+            slicing repeatedly during render which could lead to subtle
+            inconsistencies when the cache updates. */}
         {data.experience.map((exp, idx) => {
           const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
-          const cacheVal = titleKey ? exampleBulletsCache[titleKey] : undefined;
-          const cached = (titleKey && Array.isArray(exampleBulletsCache[titleKey])) ? (exampleBulletsCache[titleKey] as string[]) : undefined;
+          const suggestionsVal = suggestionsByIndex[idx];
+          const isLoadingSuggestions = (titleKey && suggestionsVal === null);
+          const isNoSuggestions = Array.isArray(suggestionsVal) && suggestionsVal.length === 0;
+          // Use the per-experience allocation if available; otherwise don't pass a whole
+          // curated list to every experience (that caused duplication).
+          // Provide at most 2 visible suggestions per experience UI-wise.
+          const examplesForExp = (suggestionsByIndex[idx] && Array.isArray(suggestionsByIndex[idx])) ? (suggestionsByIndex[idx] as string[]).slice(0, 2) : undefined;
+
           return (
-          <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm hover:shadow-md transition-shadow">
-            <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
-            <div className="grid grid-cols-2 gap-2 mb-2">
-              <input placeholder={t('profileEditor.titlePlaceholder')} value={exp.title} onChange={(e) => handleExperienceChange(idx, 'title', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-              <input placeholder={t('profileEditor.companyPlaceholder')} value={exp.company} onChange={(e) => handleExperienceChange(idx, 'company', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
-            </div>
-            <input placeholder={t('profileEditor.durationPlaceholder')} value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
-            <div className="relative">
-              {/* Show a small loading state when AI suggestions for the title are fetching */}
-              {(() => {
-                // Use `titleKey`, `cacheVal`, and `cached` computed in the map scope above
-                if (titleKey && cacheVal === null) {
-                  return (
-                    <div className="mb-3">
-                      <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                        <Loader2 className="animate-spin" />
-                        <span>Loading suggestions…</span>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-gray-200 rounded w-3/4 animate-pulse" />
-                        <div className="h-3 bg-gray-200 rounded w-2/3 animate-pulse" />
-                        <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse" />
-                      </div>
-                      {/* If suggestions fail, we don't show a retry button to avoid a confusing loop. */}
+            <div key={idx} className="p-4 border rounded-lg bg-white relative shadow-sm hover:shadow-md transition-shadow">
+              <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                <input placeholder={t('profileEditor.titlePlaceholder')} value={exp.title} onChange={(e) => handleExperienceChange(idx, 'title', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+                <input placeholder={t('profileEditor.companyPlaceholder')} value={exp.company} onChange={(e) => handleExperienceChange(idx, 'company', e.target.value)} className="border p-2 rounded w-full focus:ring-1 focus:ring-linkedin outline-none" />
+              </div>
+              <input placeholder={t('profileEditor.durationPlaceholder')} value={exp.duration} onChange={(e) => handleExperienceChange(idx, 'duration', e.target.value)} className="border p-2 rounded w-full mb-2 focus:ring-1 focus:ring-linkedin outline-none" />
+
+              <div className="relative">
+                {isLoadingSuggestions ? (
+                  <div className="mb-3">
+                    <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                      <Loader2 className="animate-spin" />
+                      <span>Loading suggestions…</span>
                     </div>
-                  );
-                }
-                if (cached && cached.length === 0) {
-                  return (
-                    <div className="text-sm text-gray-500 italic mb-2">{t('profileEditor.revamp.noSuggestions')}</div>
-                  );
-                }
-                return (
-                  <BulletInput
-                    value={exp.bullets || (exp.description ? [exp.description] : [])}
-                    onChange={(items) => {
-                      // Store bullets explicitly. Avoid synchronously joining into description to
-                      // prevent edge cases where a joined description could be treated as a single
-                      // bullet (causing appended bullets). We only set description elsewhere when
-                      // needed for backward compatibility.
-                      handleExperienceChange(idx, 'bullets', items);
-                    }}
-                    placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
-                    examples={(cached && cached.length > 0) ? cached : suggestExampleBulletsForTitle(data.targetJobTitle || data.role)}
-                  />
-                );
-              })()}
-              <div className="mt-2 flex gap-2">
-                <button
-                  title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
-                  onClick={async () => {
-                    if (isAiWandBlocked) return;
-                    // Clear any persisted empty cache for this title so a fresh creative
-                    // generation is not short-circuited by a previous empty result.
-                    const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
-                    if (titleKey) setExampleCacheAndPersist(prev => {
-                      const next = { ...prev } as Record<string, string[] | null | undefined>;
-                      delete next[titleKey];
-                      return next;
-                    });
-                    setAiWandUses((v) => v + 1);
-                    try {
-                      const analytics = await import('../lib/analytics');
-                      analytics.default.trackEvent('help_me_describe_role_start', { index: idx });
-                    } catch (err) {}
-                    try {
-                      setGeneratingExperience(idx);
-                      console.log('Generating experience bullets via AI for index', idx);
-                      const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
-                      const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
-                      if (bullets && bullets.length > 0) {
-                        handleExperienceChange(idx, 'bullets', bullets);
-                        handleExperienceChange(idx, 'description', bullets.join(' '));
-                        if (titleKey) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
-                        try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, bullets: bullets.length }); } catch (err) {}
-                      } else {
-                        try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false, bullets: 0 }); } catch (err) {}
-                      }
-                    } catch (e) { console.error('AI experience bullets error', e); }
-                    finally { setGeneratingExperience(null); }
-                  }}
-                  disabled={generatingExperience === idx || isAiWandBlocked}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
-                  <Wand size={14} />
-                  <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
-                </button>
-                { /* If cached empty, offer a visible 'Try again' quick action */ }
-                {cached && cached.length === 0 && (
-                  <button
-                    onClick={async () => {
-                      if (isAiWandBlocked) return;
-                      setAiWandUses((v) => v + 1);
-                      try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_try_again', { index: idx }); } catch (e) {}
-                      try {
-                        setGeneratingExperience(idx);
-                        const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
-                        const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                    <div className="space-y-2">
+                      <div className="h-3 bg-gray-200 rounded w-3/4 animate-pulse" />
+                      <div className="h-3 bg-gray-200 rounded w-2/3 animate-pulse" />
+                      <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse" />
+                    </div>
+                    {/* If suggestions fail, we don't show a retry button to avoid a confusing loop. */}
+                  </div>
+                ) : (
+                  <>
+                    <BulletInput
+                      value={exp.bullets || (exp.description ? [exp.description] : [])}
+                      onChange={(items) => handleExperienceChange(idx, 'bullets', items)}
+                      placeholder={t('profileEditor.revamp.experienceBulletsPlaceholder')}
+                      examples={examplesForExp}
+                      onSuggestionClick={(text: string) => {
+                        // When a suggestion is used for this experience, remove it
+                        // from other experiences' suggestions to avoid duplicates.
+                        setSuggestionsByIndex(prev => {
+                          const next: typeof prev = {};
+                          Object.keys(prev).forEach(k => {
+                            const i = Number(k);
+                            const arr = prev[i];
+                            if (!arr) { next[i] = arr; return; }
+                            if (i === idx) {
+                              // remove the used suggestion from this list as it is now applied
+                              next[i] = arr.filter(s => s !== text);
+                            } else {
+                              next[i] = arr.filter(s => s !== text);
+                            }
+                          });
+                          return next;
+                        });
+                      }}
+                    />
+
+                    <button
+                      title={isAiWandBlocked ? blockedTooltip : t('profileEditor.revamp.helpMeButton')}
+                      onClick={async () => {
+                        if (isAiWandBlocked) return;
+                        // Clear any persisted empty cache for this title so a fresh creative
+                        // generation is not short-circuited by a previous empty result.
                         const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
-                        if (bullets && bullets.length > 0) {
-                          handleExperienceChange(idx, 'bullets', bullets);
-                          handleExperienceChange(idx, 'description', bullets.join(' '));
-                          if (titleKey) setExampleCacheAndPersist(prev => ({ ...prev, [titleKey]: bullets }));
-                        }
-                      } catch (e) { console.error('Try again (Help me) error', e); }
-                      finally { setGeneratingExperience(null); }
-                    }}
-                    disabled={generatingExperience === idx || isAiWandBlocked}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded text-sm border ${ (generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-50' }`}>
-                      {t('profileEditor.revamp.tryAgain')}
-                  </button>
+                        if (titleKey) setExampleCacheAndPersist(prev => {
+                          const next = { ...prev } as Record<string, string[] | null | undefined>;
+                          delete next[titleKey];
+                          return next;
+                        });
+                        setAiWandUses((v) => v + 1);
+                        try {
+                          const analytics = await import('../lib/analytics');
+                          analytics.default.trackEvent('help_me_describe_role_start', { index: idx });
+                        } catch (err) {}
+                        try {
+                          setGeneratingExperience(idx);
+                          console.log('Generating experience bullets via AI for index', idx);
+                          const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                          const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                          if (bullets && bullets.length > 0) {
+                              // Apply generated bullets only to this experience and do NOT
+                              // persist them into the shared example cache. Persisting
+                              // them would cause the shared allocations to shift and
+                              // could overwrite suggestions for other experiences.
+                              handleExperienceChange(idx, 'bullets', bullets);
+                              handleExperienceChange(idx, 'description', bullets.join(' '));
+                              const titleKey = (data.targetJobTitle || data.role || '').toLowerCase().trim();
+
+                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: true, bullets: bullets.length }); } catch (err) {}
+                            } else {
+                              try { const analytics2 = await import('../lib/analytics'); analytics2.default.trackEvent('help_me_describe_role_complete', { index: idx, success: false, bullets: 0 }); } catch (err) {}
+                            }
+                        } catch (e) { console.error('AI experience bullets error', e); }
+                        finally { setGeneratingExperience(null); }
+                      }}
+                      disabled={generatingExperience === idx || isAiWandBlocked}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded ${(generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-100'}`}>
+                      <Wand size={14} />
+                      <span className="text-sm">{t('profileEditor.revamp.helpMeButton')}</span>
+                    </button>
+
+                    {isNoSuggestions && (
+                      <div className="mt-2">
+                        <div className="text-sm text-gray-500 italic mb-2">{t('profileEditor.revamp.noSuggestions')}</div>
+                        <button
+                          onClick={async () => {
+                            if (isAiWandBlocked) return;
+                            setAiWandUses((v) => v + 1);
+                            try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('help_me_describe_role_try_again', { index: idx }); } catch (e) {}
+                            try {
+                                setGeneratingExperience(idx);
+                                const { fetchExampleBulletsClient } = await import('../lib/exampleBulletsClient');
+                                const bullets = await fetchExampleBulletsClient(data, language, { creative: true });
+                                if (bullets && bullets.length > 0) {
+                                  // Apply generated bullets to this experience and
+                                  // remove them from other experiences' suggestions
+                                  handleExperienceChange(idx, 'bullets', bullets);
+                                  handleExperienceChange(idx, 'description', bullets.join(' '));
+                                  setSuggestionsByIndex(prev => {
+                                    const next = { ...prev };
+                                    Object.keys(next).forEach(k => { next[Number(k)] = (next[Number(k)] || []).filter(s => !bullets.includes(s)); });
+                                    return next;
+                                  });
+                                }
+                              } catch (e) { console.error('Try again (Help me) error', e); }
+                              finally { setGeneratingExperience(null); }
+                          }}
+                          disabled={generatingExperience === idx || isAiWandBlocked}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-sm border ${ (generatingExperience === idx || isAiWandBlocked) ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'hover:bg-gray-50' }`}>
+                          {t('profileEditor.revamp.tryAgain')}
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
-          </div>
         );
       })}
       </div>

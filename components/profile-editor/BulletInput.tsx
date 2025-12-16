@@ -5,6 +5,10 @@ interface BulletInputProps {
   onChange: (items: string[]) => void;
   placeholder?: string;
   examples?: string[];
+  // Called when a suggestion is clicked. Parent can use this to mark the
+  // suggestion as being used globally so it won't be shown for other
+  // experiences.
+  onSuggestionClick?: (text: string) => void;
   // When true, pasted text will be inserted as a single bullet (no splitting by lines)
   pasteAsSingle?: boolean;
 }
@@ -28,7 +32,7 @@ const SortableItem: React.FC<{ index: number; item: Item; onDelete: () => void; 
   );
 };
 
-const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeholder, examples = [], pasteAsSingle = false }) => {
+const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeholder, examples = [], onSuggestionClick, pasteAsSingle = false }) => {
   const [items, setItems] = useState<Item[]>(() => value.map((v, i) => ({ id: `${Date.now()}-${i}`, text: v })));
   // Local visible suggestions so we can remove a suggestion once the user
   // clicks it without mutating the `examples` prop provided by the parent.
@@ -179,6 +183,8 @@ const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeho
                   const next = [{ id: `${Date.now()}-ex-${i}`, text: ex }, ...items];
                   commitChange(next);
                 }
+                // Notify parent that a suggestion was used
+                if (typeof onSuggestionClick === 'function') onSuggestionClick(ex);
                 (async () => { try { const analytics = await import('../../lib/analytics'); analytics.default.trackEvent('profile_editor.suggestion_clicked', { index: i }); } catch (e) {} })();
               }
             }}
@@ -190,6 +196,8 @@ const BulletInput: React.FC<BulletInputProps> = ({ value = [], onChange, placeho
               if (exists) return;
               const next = [{ id: `${Date.now()}-ex-${i}`, text: ex }, ...items];
               commitChange(next);
+              // Notify parent that a suggestion was used
+              if (typeof onSuggestionClick === 'function') onSuggestionClick(ex);
               (async () => { try { const analytics = await import('../../lib/analytics'); analytics.default.trackEvent('profile_editor.suggestion_clicked', { index: i }); } catch (e) {} })();
             }}
             className="flex items-center gap-2 bg-gray-100 text-gray-500 rounded-md px-3 py-1 border cursor-pointer"

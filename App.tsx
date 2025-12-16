@@ -170,37 +170,28 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     }
   }, []);
 
+  const clearLocalPersistence = () => {
+    try {
+      localStorage.removeItem('exampleBulletsCache');
+      localStorage.removeItem('resumegen_html');
+      localStorage.removeItem('resumegen_uid');
+      // Also remove any persisted suggestion-related keys (defensive):
+      localStorage.removeItem('usedSuggestions');
+      // Keep session-only usage flags in-memory by default.
+    } catch (e) {
+      // ignore localStorage errors
+    }
+  };
+
   const handleStartOver = () => {
     setIsSuccess(false);
     setSuccessResumeId(null);
     setGeneratedHtml('');
     setProfileData(INITIAL_PROFILE_DATA);
     setHasData(false);
-    localStorage.removeItem('resumegen_html');
-    localStorage.removeItem('resumegen_uid');
+    clearLocalPersistence();
     analytics.trackEvent('start_new_profile');
   };
-
-  // Load drafts from localStorage on mount
-  React.useEffect(() => {
-    try {
-      const raw = localStorage.getItem('profile_draft');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed) setProfileData((prev) => ({ ...prev, ...parsed }));
-      }
-    } catch (err) {
-      // ignore
-    }
-  }, []);
-
-  // Auto-save drafts (debounced)
-  React.useEffect(() => {
-    const id = setTimeout(() => {
-      try { localStorage.setItem('profile_draft', JSON.stringify(profileData)); } catch (e) {}
-    }, 500);
-    return () => clearTimeout(id);
-  }, [profileData]);
 
   const computeProfileStrength = (p: ProfileData) => {
     let score = 0;
@@ -283,6 +274,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     setIsParsing(true);
     setParseError(null);
     try {
+      // Clear persisted drafts/cache when the user uploads a resume so the
+      // parsed data becomes the authoritative source and we don't carry over
+      // stale preview/cached suggestions from prior sessions.
+      clearLocalPersistence();
+
       const data = await parseResume(file);
       setProfileData(data);
       setHasData(true);
@@ -620,7 +616,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                     </div>
                  </>
           )}
-          <input id="resume-upload" ref={fileInputRef} type="file" className="hidden" accept=".pdf" onChange={handleFileSelect} disabled={isParsing} />
+          <input id="resume-upload" data-testid="resume-upload-input" ref={fileInputRef} type="file" className="hidden" accept=".pdf" onChange={handleFileSelect} disabled={isParsing} />
             </div>
             
             {parseError && (
@@ -868,10 +864,13 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
 
       {/* Role Modal for 'Start from scratch' */}
       <RoleModal open={showRoleModal} onClose={() => setShowRoleModal(false)} onSubmit={(title) => {
-        setProfileData((p) => ({ ...p, targetJobTitle: title, role: p.role || title }));
-        setHasData(true);
-        // Jump to Basics (step 0) when user submits target job (press Enter should act like Next)
-        setInitialEditorStep(0);
+        // Reset any persisted draft/cache when starting a brand new resume
+      // from scratch so stale data doesn't leak into the new flow.
+      clearLocalPersistence();
+      setProfileData((p) => ({ ...p, targetJobTitle: title, role: p.role || title }));
+      setHasData(true);
+      // Jump to Basics (step 0) when user submits target job (press Enter should act like Next)
+      setInitialEditorStep(0);
       }} />
 
   {/* Feedback Modal shown after final download */}
