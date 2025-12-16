@@ -20,11 +20,12 @@ const ai = new GoogleGenAI({ apiKey });
 // Retry wrapper for Gemini API calls. Attempts up to `maxAttempts` with
 // exponential backoff delays (baseDelayMs * 2^(attempt-1)). Logs each retry
 // and the final failure to Sentry with context.
-export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttempts?: number; baseDelayMs?: number; model?: string; context?: Record<string, unknown>; }) : Promise<T> {
+export async function retryGeminiCall<T>(fn: (modelOverride?: string) => Promise<T>, opts?: { maxAttempts?: number; baseDelayMs?: number; model?: string; context?: Record<string, unknown>; }) : Promise<T> {
   const maxAttempts = opts?.maxAttempts ?? 3; // total tries
   const baseDelayMs = opts?.baseDelayMs ?? 500; // initial delay in ms
   const model = opts?.model;
   const context = opts?.context;
+  const fallbackModel = process.env.GEMINI_MODEL_FALLBACK;
 
   let attempt = 0;
   let lastErr: unknown;
@@ -32,7 +33,10 @@ export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttem
     attempt += 1;
     try {
       console.log("Retrying  Gemini call, attempt:", attempt);
-      const res = await fn();
+      // Use fallback model on the final attempt if configured
+      const modelToUse = (attempt === maxAttempts && fallbackModel) ? fallbackModel : model;
+      if (modelToUse === fallbackModel) console.log('Using fallback Gemini model for final attempt:', fallbackModel);
+      const res = await fn(modelToUse);
       return res;
     } catch (err) {
       lastErr = err;
@@ -52,7 +56,8 @@ export async function retryGeminiCall<T>(fn: () => Promise<T>, opts?: { maxAttem
       Sentry.withScope((scope) => {
         scope.setTag('service', 'geminiService');
         scope.setTag('retryAttempt', String(attempt));
-        if (model) scope.setExtra('model', model);
+        const modelUsed = (attempt === maxAttempts && fallbackModel) ? fallbackModel : model;
+        if (modelUsed) scope.setExtra('model', modelUsed);
         if (context && typeof context === 'object') {
           try {
             const ctx = { ...(context as Record<string, unknown>) };
@@ -208,8 +213,8 @@ export const generateResumeHtml = async (
   `;
 
   try {
-    const response = await retryGeminiCall(() => ai.models.generateContent({
-      model: aiModel,
+    const response = await retryGeminiCall((modelOverride) => ai.models.generateContent({
+      model: modelOverride || aiModel,
       contents: prompt,
       config: {
         systemInstruction: systemInstruction,
@@ -392,8 +397,8 @@ export const generateResumeHtml = async (
       }
 
       console.warn(`Retry attempt ${attempt} - regenerating resume HTML with stricter instructions (temperature=0.0)`);
-      const retryResp = await retryGeminiCall(() => ai.models.generateContent({
-        model: aiModel,
+      const retryResp = await retryGeminiCall((modelOverride) => ai.models.generateContent({
+        model: modelOverride || aiModel,
         contents: prompt,
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
       }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
@@ -485,8 +490,8 @@ export const generateProfileFieldText = async (
   Generate ${fieldFriendly} text:`;
 
   try {
-    const res = await retryGeminiCall(() => ai.models.generateContent({
-      model: aiModel,
+    const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({
+      model: modelOverride || aiModel,
       contents: prompt,
       config: { systemInstruction, temperature: 0.0 },
     }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
@@ -512,7 +517,7 @@ export const generateExperienceBullets = async (
   const prompt = `Given the candidate JSON and a specific experience entry, produce a JSON array called bullets containing up to 6 concise achievement-oriented bullet points. Keep each bullet short and start with an action verb. Output must be valid JSON like: { "bullets": ["...","..."] }. Candidate JSON: ${JSON.stringify(data)} Experience: ${JSON.stringify(ex)} Creative: ${options?.creative ? 'yes' : 'no'}`;
 
   try {
-    const res = await retryGeminiCall(() => ai.models.generateContent({ model: aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2 } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
+    const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2 } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
     const text = (res.text || '').trim();
     // Log the raw model output to help debug cases where parsing yields no bullets
     try {
