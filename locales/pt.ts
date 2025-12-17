@@ -111,6 +111,19 @@ export const pt = {
         basic: "A IA sabe quem você é, mas precisa de mais histórico.",
         full: "Pronto! A IA tem dados suficientes para gerar um currículo de alto nível."
       },
+      hint: {
+        addTargetJobTitle: "Adicione um título de vaga alvo",
+        addExperienceBullets: "Adicione bullets curtos de realizações nas suas experiências",
+        addSkills: "Adicione habilidades relevantes para a vaga",
+        addExperienceEntries: "Preencha cargos, empresas e datas",
+        addAbout: "Adicione alguns fatos na seção 'Sobre'",
+        addAvatar: "Adicione uma foto de perfil",
+        addLanguages: "Adicione idiomas que você fala",
+        addCertifications: "Adicione certificações",
+        addEducation: "Adicione informações de educação",
+        addCourses: "Adicione cursos concluídos",
+        generateNotReady: "Ainda não está pronto — {suggestion} aumentaria sua pontuação de prontidão."
+      },
       helpMeButton: "Me ajude a descrever este cargo",
       tryAgain: "Tentar novamente",
       generateCTA: "Gerar meu currículo com IA"

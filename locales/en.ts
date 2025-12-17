@@ -101,8 +101,21 @@ export const en = {
         skills: "Add skills the AI should prioritize for ATS and role fit.",
         personality: "Choose the tone and personality for your resume (e.g., concise, friendly, technical)."
       },
-        skillsWarning: "Without skills, the AI might miss keywords important for applicant tracking systems (ATS).",
-        targetJobTitleLabel: "Target Job Title",
+      hint: {
+        addTargetJobTitle: "Add a target job title",
+        addExperienceBullets: "Add short achievement bullets to your experiences",
+        addSkills: "Add skills relevant to your target role",
+        addExperienceEntries: "Fill in your job titles, companies and dates",
+        addAbout: "Add a couple facts about you in 'About'",
+        addAvatar: "Add a profile photo",
+        addLanguages: "Add languages you speak",
+        addCertifications: "Add certifications",
+        addEducation: "Add education details",
+        addCourses: "Add courses you've completed",
+        generateNotReady: "Not ready yet — {suggestion} would increase your readiness score."
+      },
+      skillsWarning: "Without skills, the AI might miss keywords important for applicant tracking systems (ATS).",
+      targetJobTitleLabel: "Target Job Title",
       experienceBulletsPlaceholder: "Add a short fact or result",
       noSuggestions: "No suggestions found for this title. Try rephrasing the role or use 'Help me describe this role'.",
 
