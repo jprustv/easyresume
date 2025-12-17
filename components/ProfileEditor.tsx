@@ -189,7 +189,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     let controller: AbortController | null = null;
     let timeout: ReturnType<typeof setTimeout> | null = null;
     const allocate = async () => {
-      console.log('ProfileEditor: allocate invoked for title', title);
+     
       // Mark all pending as loading to show spinners where applicable
       setSuggestionsByIndex(prev => {
         const next: typeof prev = {};
@@ -258,7 +258,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     };
 
     // Schedule allocate after debounce delay; clear previous timeout on re-run
-    console.log('ProfileEditor: scheduling allocate in', SUGGESTION_DEBOUNCE_MS, 'ms for title', title);
+  
     timeout = setTimeout(() => { console.log('ProfileEditor: debounce timeout fired for title', title); allocate(); }, SUGGESTION_DEBOUNCE_MS);
     return () => { if (timeout) clearTimeout(timeout); if (controller) controller.abort(); };
   }, [data.experience, data.targetJobTitle, data.role, language]);

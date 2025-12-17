@@ -30,6 +30,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [initialEditorStep, setInitialEditorStep] = useState<number | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  // Show tooltip/hint when generate is disabled due to readiness
+  const [showGenerateHint, setShowGenerateHint] = useState<boolean>(false);
   const [successResumeId, setSuccessResumeId] = useState<string | null>(null);
   const [successUserId, setSuccessUserId] = useState<string | null>(null);
   const [isDownloadingFinal, setIsDownloadingFinal] = useState<boolean>(false);
@@ -678,13 +680,46 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 <p className="text-sm text-gray-500 text-center sm:text-left">
                   {t('editor.generatePreview')}
                 </p>
-                <button 
-                  onClick={handleGenerate}
-                  disabled={isGenerating || profileStrength < 70}
-                  className={`w-full sm:w-auto ${profileStrength >= 70 ? 'bg-primary text-white hover:bg-primary-dark shadow-lg motion-safe:animate-pulse' : 'bg-gray-200 text-gray-500'} px-6 py-3 rounded-lg font-bold text-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait`}
-                >
-                  {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {t('profileEditor.revamp.generateCTA')}</>}
-                </button>
+                <div className="relative">
+                  {/* Tooltip / hint when disabled due to low readiness */}
+                  <button 
+                    onClick={handleGenerate}
+                    disabled={isGenerating || profileStrength < 70}
+                    onMouseEnter={() => { if (!isGenerating && profileStrength < 70) setShowGenerateHint(true); }}
+                    onMouseLeave={() => setShowGenerateHint(false)}
+                    onFocus={() => { if (!isGenerating && profileStrength < 70) setShowGenerateHint(true); }}
+                    onBlur={() => setShowGenerateHint(false)}
+                    onTouchStart={() => {
+                      if (!isGenerating && profileStrength < 70) {
+                        setShowGenerateHint(true);
+                        window.setTimeout(() => setShowGenerateHint(false), 3000);
+                      }
+                    }}
+                    className={`w-full sm:w-auto ${profileStrength >= 70 ? 'bg-primary text-white hover:bg-primary-dark shadow-lg motion-safe:animate-pulse' : 'bg-gray-200 text-gray-500'} px-6 py-3 rounded-lg font-bold text-lg transform hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-wait`}
+                  >
+                    {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {t('profileEditor.revamp.generateCTA')}</>}
+                  </button>
+
+                  {showGenerateHint && profileStrength < 70 && !isGenerating && (
+                    <div role="tooltip" className="absolute left-1/2 transform -translate-x-1/2 -translate-y-full mb-2 w-64 bg-black text-white text-sm rounded px-3 py-2 shadow-lg z-50">
+                      <div>{(() => {
+                        // Compute suggestion text
+                        try {
+                          const { getTopReadinessSuggestion } = require('./lib/readiness');
+                          const s = getTopReadinessSuggestion(profileData);
+                          if (s && s.key && s.key !== 'none') {
+                            const suggestion = t(`profileEditor.revamp.hint.${s.key === 'experienceBullets' ? 'addExperienceBullets' : s.key === 'experienceEntries' ? 'addExperienceEntries' : s.key === 'targetJobTitle' ? 'addTargetJobTitle' : s.key === 'skills' ? 'addSkills' : s.key === 'about' ? 'addAbout' : s.key === 'avatar' ? 'addAvatar' : s.key === 'languages' ? 'addLanguages' : s.key === 'certifications' ? 'addCertifications' : s.key === 'education' ? 'addEducation' : s.key === 'courses' ? 'addCourses' : ''}`);
+                            const template = t('profileEditor.revamp.hint.generateNotReady');
+                            return template.replace('{suggestion}', suggestion || '');
+                          }
+                          return t('profileEditor.revamp.readiness.basic');
+                        } catch (e) {
+                          return t('profileEditor.revamp.readiness.basic');
+                        }
+                      })()}</div>
+                    </div>
+                  )}
+                </div>
                 {/* {profileStrength < 70 && <p className="text-xs text-gray-500">{t('profileEditor.revamp.readiness.basic')}</p>} */}
               </div>
             </div>
