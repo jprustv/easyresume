@@ -234,19 +234,19 @@ Please perform the validation using the rules above and return ONLY the JSON.
     }
 
     if (produce) {
-      console.log('Saving generated PDF for inspection...');
+      console.debug('Saving generated PDF for inspection...');
       const outputsDir = path.join(__dirname, 'outputs');
       if (!fs.existsSync(outputsDir)) fs.mkdirSync(outputsDir, { recursive: true });
       const pdfPath = path.join(outputsDir, `${producedOutputFileName}.pdf`);
-      console.log('Writing PDF to', pdfPath);
+      console.debug('Writing PDF to', pdfPath);
       fs.writeFileSync(pdfPath, pdfBuffer);
-      console.log('PDF saved.');
+      console.debug('PDF saved.');
     }
 
     // Try to upload the PDF to the GenAI Files API and use the file reference for comparison; fallback to base64 if upload fails.
   let uploadedFileRef: string | null = null;
     try {
-      console.log('Uploading PDF to Gen AI files store for reference (optional)...');
+      console.debug('Uploading PDF to Gen AI files store for reference (optional)...');
   // Build a simple File object the SDK expects (name + byte array + size)
   const fileForUpload = { name: 'resume_from_e2e.pdf', data: pdfBuffer as Buffer, sizeBytes: pdfBuffer.length, size: pdfBuffer.length, mimeType: 'application/pdf' } as any;
   const arr = Uint8Array.from(pdfBuffer as any);
@@ -255,7 +255,7 @@ Please perform the validation using the rules above and return ONLY the JSON.
   const uploadResp = await ai.files.upload({ file: blob as any, config: { mimeType: 'application/pdf' } as any }) as any;
       // extract a usable ID or name from the response. The upload API might expose `name`, `id`, `gcsUri` or `resourceName` depending on the environment.
   uploadedFileRef = (uploadResp?.name || uploadResp?.id || uploadResp?.fileId || uploadResp?.resourceName || uploadResp?.gcsUri || uploadResp?.fileName || null) as string | null;
-      console.log('Uploaded file reference:', uploadedFileRef);
+      console.debug('Uploaded file reference:', uploadedFileRef);
     } catch (e) {
   console.warn('Failed to upload file to GenAI (continuing with base64 in-prompt):', (e as any)?.message || e);
       uploadedFileRef = null;

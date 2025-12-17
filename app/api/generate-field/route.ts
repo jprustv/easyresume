@@ -11,29 +11,29 @@ export async function POST(req: NextRequest) {
     if (!profile && field !== 'skill_suggestions') return NextResponse.json({ error: 'Missing profile' }, { status: 400 });
     if (field === 'experience_bullets') {
       // Log incoming requests for observability during development
-      console.log('generate-field: experience_bullets request', { creative: body?.creative, experienceIndex, title: (profile?.targetJobTitle || profile?.role) });
+      console.debug('generate-field: experience_bullets request', { creative: body?.creative, experienceIndex, title: (profile?.targetJobTitle || profile?.role) });
       const { generateExperienceBullets } = await import('../../../services/geminiService');
       // Attempt generation with a non-creative primary pass first (more deterministic)
       // and fall back to a creative pass if the primary yields no bullets or if the
       // client explicitly requested creativity.
       try {
         let bullets = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: true });
-        console.log('generate-field: experience_bullets primary response count', (bullets || []).length);
+        console.debug('generate-field: experience_bullets primary response count', (bullets || []).length);
 
         // If primary produced nothing and the client either requested creative output
         // or primary was empty, attempt a single creative fallback.
         if ((!bullets || bullets.length === 0) && (body?.creative || true)) {
           try {
-            console.log('generate-field: primary returned no bullets; attempting server-side creative fallback');
+            console.debug('generate-field: primary returned no bullets; attempting server-side creative fallback');
             const fb = await generateExperienceBullets(profile, { experienceIndex, userLanguage: language, creative: true });
-            console.log('generate-field: creative fallback response count', (fb || []).length);
+            console.debug('generate-field: creative fallback response count', (fb || []).length);
             if (fb && fb.length > 0) bullets = fb;
           } catch (e) {
             console.error('generate-field: creative fallback error', e);
           }
         }
 
-        console.log('generate-field: experience_bullets response count', (bullets || []).length);
+        console.debug('generate-field: experience_bullets response count', (bullets || []).length);
         return NextResponse.json({ bullets });
       } catch (err) {
         // If generation fails (e.g., model overload/timeouts), return an empty
@@ -50,18 +50,18 @@ export async function POST(req: NextRequest) {
        // server-side Gemini generation.
       try {
         const title = (body?.title || (profile?.targetJobTitle || profile?.role || '')).toString();
-        console.log('generate-field: skill_suggestions request for title', title, 'language', language);
+        console.debug('generate-field: skill_suggestions request for title', title, 'language', language);
         const { suggestSkillsForTitle } = await import('../../../lib/roleSkillMap');
         const curated = suggestSkillsForTitle(title, language || 'en');
         if (curated && curated.length > 0) {
-          console.log('generate-field: returning curated skill suggestions count', curated.length);
+          console.debug('generate-field: returning curated skill suggestions count', curated.length);
           return NextResponse.json({ skills: curated });
         }
         // No curated match — call server-side Gemini
         const { generateSkillsForTitle } = await import('../../../services/geminiService');
         try {
           const skills = await generateSkillsForTitle(title, { userLanguage: language || 'en' });
-          console.log('generate-field: gemini skills response count', (skills || []).length);
+          console.debug('generate-field: gemini skills response count', (skills || []).length);
           return NextResponse.json({ skills: skills || [] });
         } catch (e) {
           console.error('generate-field: gemini skills generation error', e);

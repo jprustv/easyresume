@@ -259,7 +259,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
 
     // Schedule allocate after debounce delay; clear previous timeout on re-run
   
-    timeout = setTimeout(() => { console.log('ProfileEditor: debounce timeout fired for title', title); allocate(); }, SUGGESTION_DEBOUNCE_MS);
+    timeout = setTimeout(() => { allocate(); }, SUGGESTION_DEBOUNCE_MS);
     return () => { if (timeout) clearTimeout(timeout); if (controller) controller.abort(); };
   }, [data.experience, data.targetJobTitle, data.role, language]);
 

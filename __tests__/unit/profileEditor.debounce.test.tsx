@@ -30,8 +30,6 @@ test('generate-field is debounced and only called once after typing stops', asyn
     extraInformation: ''
   } as unknown as ProfileData;
 
-  // Observe scheduling behavior via console logs; network call may vary in test env.
-  const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
   // Also polyfill fetch in case the client uses it in this environment
   (global as any).fetch = jest.fn().mockResolvedValueOnce({ json: async () => ({ bullets: ['B1','B2','B3'] }) } as any);
 
@@ -48,7 +46,7 @@ test('generate-field is debounced and only called once after typing stops', asyn
 
   await act(async () => {
     // Rapid updates to targetJobTitle
-    const changes = ['A', 'As', 'Ass', 'Asso', 'Assoc', 'Associate of Marketing'];
+    const changes = ['A', 'As', 'Ass', 'Asso', 'Assoc', 'Associate of Quantum Marketing'];
     for (const val of changes) {
       // @ts-ignore
       (global as any).__setProfileData((prev: ProfileData) => ({ ...prev, targetJobTitle: val }));
@@ -60,12 +58,10 @@ test('generate-field is debounced and only called once after typing stops', asyn
     await new Promise((r) => setTimeout(r, 40));
   });
 
-  // Ensure we scheduled exactly one allocation during rapid typing
-  const scheduleCalls = (logSpy.mock.calls || []).filter(c => String(c[0]).includes('ProfileEditor: scheduling allocate in')).length;
-  expect(scheduleCalls).toBe(1);
+  // Ensure we only performed one network call after debounced typing
+  expect((global as any).fetch).toHaveBeenCalledTimes(1);
 
-  // Restore spies and polyfills
-  logSpy.mockRestore();
+  // Restore polyfills
   delete (global as any).fetch;
 });
 

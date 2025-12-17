@@ -10,7 +10,7 @@ const puppeteer = require("puppeteer-core");
  */
 exports.handler = async (event) => {
   try {
-    console.log("Incoming event:", JSON.stringify(event));
+    console.debug("Incoming event:", JSON.stringify(event));
 
     // Helper: agreeable CORS headers (can be tightened to specific origin)
     const origin = (event && event.headers && (event.headers.origin || event.headers.Origin)) || '*';
@@ -41,7 +41,7 @@ exports.handler = async (event) => {
       rawBody = {};
     }
 
-    console.log("Parsing rawBody", typeof rawBody);
+    console.debug("Parsing rawBody", typeof rawBody);
     let body;
     if (typeof rawBody === "string") {
       try {
@@ -59,7 +59,7 @@ exports.handler = async (event) => {
     } else {
       body = rawBody;
     }
-  console.log("Parsed body (ok)");
+  console.debug("Parsed body (ok)");
     const { html, fileName } = body || {};
 
     if (!html || typeof html !== "string") {
@@ -107,7 +107,7 @@ exports.handler = async (event) => {
       });
 
       const filenameSafe = sanitizeFileName(fileName || "resume.pdf");
-      console.log("PDF length", pdfBuffer && pdfBuffer.length);
+      console.debug("PDF length", pdfBuffer && pdfBuffer.length);
 
       // Return as JSON fallback with base64 payload. This avoids API Gateway binary mapping
       // issues for HTTP APIs that sometimes convert 200 -> 500 for binary responses.

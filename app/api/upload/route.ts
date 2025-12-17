@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
         } else {
           htmlUploaded = true;
           htmlPathUploaded = htmlPath;
-          console.log('Uploaded preview HTML to', htmlPath);
+          console.debug('Uploaded preview HTML to', htmlPath);
         }
       } catch (err) {
         console.warn('Failed saving preview HTML', err);

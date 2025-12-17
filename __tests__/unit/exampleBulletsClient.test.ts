@@ -46,7 +46,7 @@ describe('fetchExampleBulletsClient', () => {
   });
 
   it('default timeout is increased to avoid premature client aborts', async () => {
-    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const logSpy = jest.spyOn(console, 'debug').mockImplementation(() => {});
     (global.fetch as jest.Mock).mockResolvedValueOnce({ json: async () => ({ bullets: ['x'] }) });
     const res = await fetchExampleBulletsClient({ fullName: 'X' }, 'en');
     expect(res).toEqual(['x']);

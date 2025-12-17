@@ -32,10 +32,10 @@ export async function retryGeminiCall<T>(fn: (modelOverride?: string) => Promise
   while (attempt < maxAttempts) {
     attempt += 1;
     try {
-      console.log("Retrying  Gemini call, attempt:", attempt);
+      console.debug("Retrying Gemini call, attempt:", attempt);
       // Use fallback model on the final attempt if configured
       const modelToUse = (attempt === maxAttempts && fallbackModel) ? fallbackModel : model;
-      if (modelToUse === fallbackModel) console.log('Using fallback Gemini model for final attempt:', fallbackModel);
+      if (modelToUse === fallbackModel) console.debug('Using fallback Gemini model for final attempt:', fallbackModel);
       const res = await fn(modelToUse);
       return res;
     } catch (err) {
@@ -50,7 +50,7 @@ export async function retryGeminiCall<T>(fn: (modelOverride?: string) => Promise
 
       const shouldRetry = is503 || isModuleOverloaded || isServerErr;
 
-      console.log('Error during Gemini call. Should retry?', shouldRetry, 'Attempt:', attempt, 'Error:', errStr);
+      console.debug('Error during Gemini call. Should retry?', shouldRetry, 'Attempt:', attempt, 'Error:', errStr);
       
       // Log retry attempt to Sentry
       Sentry.withScope((scope) => {
@@ -223,11 +223,11 @@ export const generateResumeHtml = async (
       }
     }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
-    console.log("Gemini response received for resume generation:");
-    console.log(response.text);
+    console.debug("Gemini response received for resume generation:");
+    console.debug(response.text);
 
     if (response.text.indexOf("{{") > -1) {
-      console.log("Generated HTML contains mustache templating remnants.");
+      console.warn("Generated HTML contains mustache templating remnants.");
     }
 
     let html = response.text || "";
@@ -236,7 +236,7 @@ export const generateResumeHtml = async (
     html = html.replace(/```html/g, '').replace(/```/g, '');
     
     if (html.indexOf("{{") > -1) {
-      console.log("Generated HTML contains mustache templating remnants after cleanup.");
+      console.warn("Generated HTML contains mustache templating remnants after cleanup.");
     }
 
     // Inject avatar (validated) - ensure we only replace the placeholder
@@ -245,7 +245,7 @@ export const generateResumeHtml = async (
     }
 
     if (html.indexOf("{{") > -1) { 
-      console.log("Generated HTML contains mustache templating remnants after avatar injection.");
+      console.warn("Generated HTML contains mustache templating remnants after avatar injection.");
     }
 
     // Inject all badge placeholders server-side by replacing the tokens
@@ -263,7 +263,7 @@ export const generateResumeHtml = async (
     });
 
     if (html.indexOf("{{") > -1) {
-      console.log("Generated HTML contains mustache templating remnants after badge injection.");
+      console.warn("Generated HTML contains mustache templating remnants after badge injection.");
     }
 
   // Post-process templating constructs that some models may emit.
@@ -343,7 +343,7 @@ export const generateResumeHtml = async (
     html = await postProcessGeneratedHtml(html, data as unknown as Record<string, any>, badgePlaceholderMap, AVATAR_PLACEHOLDER);
 
     if (html.indexOf("{{") > -1) {
-      console.log("Generated HTML contains mustache templating remnants after post-processing.");
+      console.warn("Generated HTML contains mustache templating remnants after post-processing.");
     }
 
   // If templating seems to persist after our best efforts, retry several times with a stricter
@@ -403,8 +403,8 @@ export const generateResumeHtml = async (
         config: { systemInstruction: systemInstruction + '\nNO TEMPLATING: Do NOT use mustache or jinja or any template tokens', temperature: 0.0, seed },
       }), { model: aiModel, context: { prompt: prompt ? String(prompt).slice(0, 2000) : undefined } });
 
-      console.log(`Retry ${attempt} Gemini response received for resume generation:`);
-      console.log(retryResp.text);
+      console.debug(`Retry ${attempt} Gemini response received for resume generation:`);
+      console.debug(retryResp.text);
 
       let retryHtml = (retryResp.text || '').replace(/```html/g, '').replace(/```/g, '');
       // Re-run the same transformations on the retry
@@ -422,7 +422,7 @@ export const generateResumeHtml = async (
       lastRetryHtml = retryHtml;
       // Check if templating tokens remain
       if (!/([\{]{2}\s*data\.|\{\{\s*#|\{%\s*(if|for)\s+|\{\{|\}\})/i.test(retryHtml)) {
-        console.log(`Retry ${attempt} produced templating-free HTML`);
+        console.debug(`Retry ${attempt} produced templating-free HTML`);
         html = retryHtml;
         retrySuccess = true;
         break;
@@ -612,7 +612,7 @@ export const generateSkillsForTitle = async (
   try {
     const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: 0.2, systemInstruction: 'Return only a JSON array or object containing skills' } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
     const text = (res.text || '').trim();
-    console.log(text);
+    console.debug(text);
     // Try to parse JSON object or array
     try {
       const withoutFences = text.replace(/```[a-zA-Z]*\n?/g, '').trim();

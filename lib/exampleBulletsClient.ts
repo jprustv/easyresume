@@ -11,8 +11,8 @@ export async function fetchExampleBulletsClient(
   // use 20s to keep the client connection alive for the full retry window.
   const timeoutMs = opts?.timeoutMs ?? 20000;
 
-  console.log('fetchExampleBulletsClient called', { title: profile.targetJobTitle || profile.role || profile.fullName || 'anon', creative: opts?.creative, timeoutMs });
-  console.log('outerSignal aborted:', outerSignal?.aborted);
+  console.debug('fetchExampleBulletsClient called', { title: profile.targetJobTitle || profile.role || profile.fullName || 'anon', creative: opts?.creative, timeoutMs });
+  console.debug('outerSignal aborted:', outerSignal?.aborted);
   // If the caller already aborted, bail quietly
   if (outerSignal && outerSignal.aborted) return [];
 
@@ -25,11 +25,11 @@ export async function fetchExampleBulletsClient(
   // Helpful logs to understand why we might *not* call the API (cache, aborted signals, or re-use)
   if (outerSignal && outerSignal.aborted) {
     // eslint-disable-next-line no-console
-    console.log('fetchExampleBulletsClient: outer signal already aborted; skipping fetch');
+    console.debug('fetchExampleBulletsClient: outer signal already aborted; skipping fetch');
     return [];
   }
 
-    console.log('fetchExampleBulletsClient: proceeding to fetch bullets');
+    console.debug('fetchExampleBulletsClient: proceeding to fetch bullets');
   const callApiOnce = async (creative: boolean, signal?: AbortSignal) => {
     const key = inFlightKey(creative);
     if (inFlight.has(key)) return inFlight.get(key) as Promise<string[]>;
@@ -42,11 +42,11 @@ export async function fetchExampleBulletsClient(
     const p = (async () => {
         // Visible log: mark when we actually start an API call for this key
         // eslint-disable-next-line no-console
-        console.log(`fetchExampleBulletsClient: starting network call for key=${key}`);
+        console.debug(`fetchExampleBulletsClient: starting network call for key=${key}`);
       try {
         // Use absolute URL to avoid subtle devtools/service-worker oddities
         const url = (typeof window !== 'undefined' && window.location) ? `${window.location.origin}/api/generate-field` : '/api/generate-field';
-        console.log(`Calling generate-field API for experience_bullets with creative=${creative} url=${url}`);
+        console.debug(`Calling generate-field API for experience_bullets with creative=${creative} url=${url}`);
         // Create a local controller so we can abort this request externally if needed
         let localController: AbortController;
         if (signal) {
@@ -66,7 +66,7 @@ export async function fetchExampleBulletsClient(
         });
         // record controller for potential external aborts (already set)
         // Some environments (tests) may not provide a status field; guard access
-        try { console.log(`API response status: ${res && (res as any).status}`); } catch (_) {}
+        try { console.debug(`API response status: ${res && (res as any).status}`); } catch (_) {}
         const json = await res.json().catch((e) => { console.warn('Failed to parse JSON from generate-field response', e); return null; });
         let bullets: string[] = [];
         if (json?.bullets && Array.isArray(json.bullets)) bullets = json.bullets.map((b: any) => String(b).trim()).filter(Boolean);
@@ -99,16 +99,16 @@ export async function fetchExampleBulletsClient(
   const maybeCachedKey = inFlightKey(false);
   if ((opts?.creative !== true) && cachedSuccess.has(maybeCachedKey)) {
     // eslint-disable-next-line no-console
-    console.log(`fetchExampleBulletsClient: returning cached success for key=${maybeCachedKey}`);
+    console.debug(`fetchExampleBulletsClient: returning cached success for key=${maybeCachedKey}`);
   }
 
   // If an in-flight promise exists for a key, log that we will reuse it
   const maybeInFlightKey = inFlightKey(opts?.creative ? true : false);
   if (inFlight.has(maybeInFlightKey)) {
     // eslint-disable-next-line no-console
-    console.log(`fetchExampleBulletsClient: re-using in-flight promise for key=${maybeInFlightKey}`);
+    console.debug(`fetchExampleBulletsClient: re-using in-flight promise for key=${maybeInFlightKey}`);
   }
-  console.log('fetchExampleBulletsClient: proceeding to call API');
+  console.debug('fetchExampleBulletsClient: proceeding to call API');
   // If caller explicitly asks for a single creative call, do only that one.
     if (opts?.creative) {
       // If a non-creative request is in-flight for this title, abort it to avoid duplicate work
@@ -116,13 +116,13 @@ export async function fetchExampleBulletsClient(
       if (controllers.has(nonCreativeKey)) {
         try {
           controllers.get(nonCreativeKey)?.abort();
-          console.log('Aborted in-flight non-creative request for title to prioritize creative call');
+          console.debug('Aborted in-flight non-creative request for title to prioritize creative call');
         } catch (e) { /* ignore */ }
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        console.log('fetchExampleBulletsClient: proceeding to call API for single creative request');
+        console.debug('fetchExampleBulletsClient: proceeding to call API for single creative request');
         const primary = await callApiOnce(true, outerSignal ?? controller.signal);
         clearTimeout(timer);
         import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_complete', { success: primary.length > 0, bullets: primary.length })).catch(() => {});
@@ -138,11 +138,11 @@ export async function fetchExampleBulletsClient(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    console.log('fetchExampleBulletsClient: proceeding to call API for primary non-creative request');
+    console.debug('fetchExampleBulletsClient: proceeding to call API for primary non-creative request');
       const primary = await callApiOnce(false, outerSignal ?? controller.signal);
     clearTimeout(timeoutId);
     if (primary && primary.length > 0) {
-        console.log('fetchExampleBulletsClient: primary call returned bullets, skipping fallback');
+        console.debug('fetchExampleBulletsClient: primary call returned bullets, skipping fallback');
       import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_complete', { success: true, bullets: primary.length })).catch(() => {});
       return primary.slice(0, 6);
     }
@@ -150,11 +150,11 @@ export async function fetchExampleBulletsClient(
     clearTimeout(timeoutId);
   }
 
-console.log('fetchExampleBulletsClient: primary call returned no bullets, proceeding to fallback creative request');
+console.debug('fetchExampleBulletsClient: primary call returned no bullets, proceeding to fallback creative request');
   const fallbackController = new AbortController();
   const fallbackTimeout = setTimeout(() => fallbackController.abort(), timeoutMs);
   try {
-    console.log('fetchExampleBulletsClient: proceeding to call API for fallback creative request');
+    console.debug('fetchExampleBulletsClient: proceeding to call API for fallback creative request');
     import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_fallback', {})).catch(() => {});
       const fb = await callApiOnce(true, outerSignal ?? fallbackController.signal);
     clearTimeout(fallbackTimeout);
@@ -166,7 +166,7 @@ console.log('fetchExampleBulletsClient: primary call returned no bullets, procee
     clearTimeout(fallbackTimeout);
   }
 
-  console.log('fetchExampleBulletsClient: fallback call returned no bullets; returning empty array');
+  console.debug('fetchExampleBulletsClient: fallback call returned no bullets; returning empty array');
   import('../lib/analytics').then((a) => a.default.trackEvent('ai_generate_examples_complete', { success: false, bullets: 0 })).catch(() => {});
   return [];
 }

@@ -22,17 +22,17 @@ if (loaded) {
 		if (match) {
 			const v = match[1].trim();
 			const short = v.length > 8 ? v.slice(0, 4) + '...' + v.slice(-4) : '***';
-			console.log(`Jest: loaded .env.test from ${envPath}; GEMINI_API_KEY (masked): ${short}`);
+				console.debug(`Jest: loaded .env.test from ${envPath}; GEMINI_API_KEY (masked): ${short}`);
 		} else {
-			console.log(`Jest: loaded .env.test from ${envPath}; no GEMINI_API_KEY found inside.`);
+				console.debug(`Jest: loaded .env.test from ${envPath}; no GEMINI_API_KEY found inside.`);
 		}
 	} catch (e) {
-		console.log(`Jest: failed to read .env.test at ${envPath}: ${e?.message || e}`);
+			console.debug(`Jest: failed to read .env.test at ${envPath}: ${e?.message || e}`);
 	}
 }
 if (gemKey) {
 	const k = String(gemKey);
 	const masked = k.length > 8 ? k.slice(0, 4) + '...' + k.slice(-4) : '***';
-	console.log(`Jest: GEMINI_API_KEY from environment (masked): ${masked}`);
+	console.debug(`Jest: GEMINI_API_KEY from environment (masked): ${masked}`);
 }
 process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-token-for-ci';
