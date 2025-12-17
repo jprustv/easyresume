@@ -112,7 +112,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     handleChange('experience', newExp);
   };
   const addExperience = () => {
-    handleChange('experience', [...data.experience, { title: '', company: '', duration: '', bullets: [] }]);
+    // Prepend new experiences so the most-recently-added entry appears at the top
+    handleChange('experience', [{ title: '', company: '', duration: '', bullets: [] }, ...data.experience]);
   };
   const removeExperience = (index: number) => {
     const newExp = [...data.experience];
