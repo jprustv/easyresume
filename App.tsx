@@ -685,7 +685,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 >
                   {isGenerating ? loadingMessages[loadingMessageIndex] : <><Sparkles size={20}/> {t('profileEditor.revamp.generateCTA')}</>}
                 </button>
-                {profileStrength < 70 && <p className="text-xs text-gray-500">{t('profileEditor.revamp.readiness.basic')}</p>}
+                {/* {profileStrength < 70 && <p className="text-xs text-gray-500">{t('profileEditor.revamp.readiness.basic')}</p>} */}
               </div>
             </div>
           </div>
