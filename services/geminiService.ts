@@ -536,23 +536,16 @@ export const generateExperienceBullets = async (
   - Since this app targets people from Brazil and English speaking countries, there is a higher chance of the user language being either 'pt' (Portuguese) or 'en' (English). This doesn't mean those are the only possible languages, but you should be cautious when deciding that a language is neither Portuguese nor English, especially if the user preferred language is one of those two.
   `;
 
-  console.log('Sending request to Gemini Model with following properties:');
-  console.log('prompt', prompt)
-  console.log('temperature', options?.creative ? 0.7 : 0.2)
-  console.log('systemInstruction', systemInstruction)
-
   try {
     const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: options?.creative ? 0.7 : 0.2, systemInstruction } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
     const text = (res.text || '').trim();
     // Log the raw model output to help debug cases where parsing yields no bullets
     try {
-      console.log('generateExperienceBullets: raw model text (first 1000 chars):', text.slice(0, 1000));
     } catch (e) { /* ignore logging failures */ }
     // Try to parse as JSON. Models sometimes wrap JSON in code fences or add a
     // language token (e.g., ```json). Be defensive: strip code fences and try to
     // extract the first JSON object between braces.
     try {
-      console.log('text', text)
       // Remove simple fence markers but keep the content
       const withoutFences = text.replace(/```[a-zA-Z]*\n?/g, '').trim();
       // Find the first JSON object by locating first '{' and last '}'
@@ -562,11 +555,9 @@ export const generateExperienceBullets = async (
         const jsonStr = withoutFences.slice(firstBrace, lastBrace + 1);
         try {
           const parsed = JSON.parse(jsonStr);
-          console.log('generateExperienceBullets: parsed JSON object', parsed);
           if (parsed && Array.isArray(parsed.bullets)) {
             // Defensive: ensure bullets are sensible strings
             const sanitized = parsed.bullets.map((b: any) => String(b).trim()).filter((s: string) => s && !/^```/.test(s) && !/^{|}$/.test(s));
-            console.log(sanitized);
             return sanitized;
           }
         } catch (e) {
@@ -575,7 +566,6 @@ export const generateExperienceBullets = async (
       }
       // fallback to newline splitting (last resort)
       const lines = text.split(/\r?\n/).map(s => s.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
-      console.log('lines', lines);
       if (lines.length > 0) return lines;
       // If we got here, no usable bullets were parsed. Log and capture for observability.
       console.warn('generateExperienceBullets: no bullets parsed from model output');
@@ -598,6 +588,61 @@ export const generateExperienceBullets = async (
     return [];
   } catch (err) {
     console.error('generateExperienceBullets error', err);
+    throw err;
+  }
+};
+
+export const generateSkillsForTitle = async (
+  title: string,
+  options?: { userLanguage?: 'en' | 'pt' }
+): Promise<string[]> => {
+  if (!title) return [];
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
+  const ai = new GoogleGenAI({ apiKey });
+
+  const userLang = options?.userLanguage || 'en';
+  const prompt = `
+    Given the job title: "${String(title)}", return a JSON array called skills containing 6 concise, relevant skills or keywords suitable for that role.
+    Output MUST be valid JSON like: { "skills": ["skill1", "skill2", ...] } or a plain JSON array ["skill1", "skill2"...].
+    Prefer ${userLang === 'pt' ? 'Portuguese' : 'English'} for results when appropriate.
+    Keep items short (no more than 3 words each). Do not include explanations.
+  `;
+
+  try {
+    const res = await retryGeminiCall((modelOverride) => ai.models.generateContent({ model: modelOverride || aiModel, contents: prompt, config: { temperature: 0.2, systemInstruction: 'Return only a JSON array or object containing skills' } }), { model: aiModel, context: { prompt: String(prompt).slice(0, 2000) } });
+    const text = (res.text || '').trim();
+    console.log(text);
+    // Try to parse JSON object or array
+    try {
+      const withoutFences = text.replace(/```[a-zA-Z]*\n?/g, '').trim();
+      const firstBrace = withoutFences.indexOf('{');
+      const lastBrace = withoutFences.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        const jsonStr = withoutFences.slice(firstBrace, lastBrace + 1);
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (Array.isArray(parsed)) return parsed.map(String).map(s => s.trim()).filter(Boolean);
+          if (parsed && Array.isArray(parsed.skills)) return parsed.skills.map(String).map(s => s.trim()).filter(Boolean);
+        } catch (e) {
+          // fallthrough
+        }
+      }
+      // If not an object, maybe a plain array, try to parse as JSON
+      try {
+        const parsedArr = JSON.parse(withoutFences);
+        if (Array.isArray(parsedArr)) return parsedArr.map(String).map(s => s.trim()).filter(Boolean);
+      } catch (e) { /* ignore */ }
+      // Fallback: split by lines
+      const lines = withoutFences.split(/\r?\n/).map(s => s.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
+      if (lines.length > 0) return lines;
+      console.warn('generateSkillsForTitle: no skills parsed from model output');
+    } catch (e) {
+      // parsing errors fall through
+    }
+    return [];
+  } catch (err) {
+    console.error('generateSkillsForTitle error', err);
     throw err;
   }
 };

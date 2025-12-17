@@ -197,43 +197,39 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     let score = 0;
     // Target job title is important
     if (p.targetJobTitle && p.targetJobTitle.trim()) score += 20;
-    console.log('Computing profile strength, targetJobTitle:', p.targetJobTitle, 'score:', score);
     // skills weight up to 20
     const skillsScore = Math.min(1, (p.skills?.length || 0) / 5) * 20;
     score += skillsScore;
-    console.log('Skills count:', p.skills?.length || 0, 'score:', skillsScore, 'total score:', score);
     // experience bullets weight up to 30
     const totalBullets = (p.experience || []).reduce((acc, e) => acc + (e.bullets ? e.bullets.length : 0), 0);
     const expBulletsScore = Math.min(1, totalBullets / 6) * 30;
     score += expBulletsScore;
-    console.log('Total experience bullets:', totalBullets, 'score:', expBulletsScore, 'total score:', score);
     
     const totalExperienceEntries = p.experience ? p.experience.filter(e => e.company && e.duration && e.title).length : 0;
     const expEntriesScore = Math.min(1, totalExperienceEntries / 3) * 15;
     score += expEntriesScore;
-    console.log('Total complete experience entries:', totalExperienceEntries, 'score:', expEntriesScore, 'total score:', score);
     
     // about/facts bullets weight up to 10
     const aboutBulletsCount = (p.aboutBullets || []).length;
     const aboutScore = Math.min(1, aboutBulletsCount / 2) * 10;
     score += aboutScore;
-    console.log('About bullets count:', aboutBulletsCount, 'score:', aboutScore, 'total score:', score);
+  
     // Avatar, languages, certifications, education contribute small boosts
     if (p.avatarUrl && p.avatarUrl.length > 0) score += 5;
-    console.log('Avatar present, added 5, total score:', score);
+    
     const languagesScore = Math.min(1, (p.languages?.length || 0) / 2) * 5;
     score += languagesScore;
-    console.log('Languages count:', p.languages?.length || 0, 'score:', languagesScore, 'total score:', score);
+    
     const certScore = Math.min(1, (p.certifications?.length || 0)) * 5;
     score += certScore;
-    console.log('Certifications count:', p.certifications?.length || 0, 'score:', certScore, 'total score:', score);
+    
     const eduScore = (p.education && p.education.length > 0) ? 5 : 0;
     score += eduScore;
-    console.log('Education present, added', eduScore, 'total score:', score);
+    
     // Courses provide a small additional boost to readiness
     const courseScore = Math.min(1, (p.courses?.length || 0) / 2) * 3;
     score += courseScore;
-    console.log('Courses count:', p.courses?.length || 0, 'score:', courseScore, 'total score:', score);
+    
     // ensure total is bounded
     return Math.round(Math.max(0, Math.min(100, score)));
   };

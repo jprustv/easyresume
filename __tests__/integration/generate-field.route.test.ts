@@ -51,4 +51,33 @@ describe('generate-field API route', () => {
 
 
   });
+
+  it('returns curated skills when available', async () => {
+    const mockProfile = { targetJobTitle: 'Software Engineer' } as any;
+    const mockRoleMap = jest.requireActual('../../lib/roleSkillMap') as any;
+    // Ensure suggestSkillsForTitle would return a curated set for this title
+    const spy = jest.spyOn(mockRoleMap, 'suggestSkillsForTitle').mockImplementation(() => ['JS','React']);
+
+    const req = new Request('http://localhost', { method: 'POST', body: JSON.stringify({ field: 'skill_suggestions', profile: mockProfile, language: 'en' }) });
+    const res = await POST(req as any);
+    const json = await res.json();
+    expect(json).toHaveProperty('skills');
+    expect(Array.isArray(json.skills)).toBe(true);
+    expect(json.skills).toEqual(expect.arrayContaining(['JS','React']));
+
+    spy.mockRestore?.();
+  });
+
+  it('calls server-side gemini when no curated skills exist', async () => {
+    const mockProfile = { targetJobTitle: 'Esteticista' } as any;
+    const gem = jest.requireMock('../../services/geminiService') as any;
+    gem.generateSkillsForTitle = jest.fn(async () => ['Estética','Beleza']);
+
+    const req = new Request('http://localhost', { method: 'POST', body: JSON.stringify({ field: 'skill_suggestions', profile: mockProfile, language: 'pt' }) });
+    const res = await POST(req as any);
+    const json = await res.json();
+    expect(json).toHaveProperty('skills');
+    expect(json.skills).toEqual(expect.arrayContaining(['Estética','Beleza']));
+    expect(gem.generateSkillsForTitle).toHaveBeenCalled();
+  });
 });

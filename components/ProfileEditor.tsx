@@ -37,6 +37,9 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   // Track skills suggestions that were dismissed/used so we don't show them
   // again in the suggestions list for the session.
   const [removedSkillSuggestions, setRemovedSkillSuggestions] = useState<string[]>([]);
+  // Skill suggestions: prefer curated map, but fetch from Gemini when none
+  const [skillSuggestions, setSkillSuggestions] = useState<string[]>([]);
+  const [skillSuggestionsLoading, setSkillSuggestionsLoading] = useState(false);
 
   // AI wand usage tracking (in-memory per session/page load). This is intentionally
   // not persisted, so refreshing the page resets the counter as desired.
@@ -341,6 +344,32 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
     if (!removedSkillSuggestions || removedSkillSuggestions.length === 0) return;
     setRemovedSkillSuggestions(prev => prev.filter(s => !data.skills.includes(s)));
   }, [data.skills]);
+
+  // Fetch or compute skill suggestions (curated first; Gemini fallback when none)
+  useEffect(() => {
+    const title = (data.targetJobTitle || data.role || '').trim();
+    if (!title) {
+      setSkillSuggestions([]);
+      return;
+    }
+
+    setSkillSuggestionsLoading(true);
+    let mounted = true;
+    (async () => {
+      try {
+        const { suggestSkillsForTitleAsync } = await import('../lib/roleSkillMap');
+        const result = await suggestSkillsForTitleAsync(title, language as 'en' | 'pt');
+        if (mounted) setSkillSuggestions(result || []);
+      } catch (err) {
+        console.error('Error fetching skills from server', err);
+        if (mounted) setSkillSuggestions([]);
+      } finally {
+        if (mounted) setSkillSuggestionsLoading(false);
+      }
+    })();
+
+    return () => { mounted = false; };
+  }, [data.targetJobTitle, data.role, language]);
 
   // Analytics
   // Import lazily (avoid SSR import) — we will import inline where needed
@@ -734,17 +763,21 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
           <div className="mb-3">
             <p className="text-sm text-gray-600 mb-2">{t('profileEditor.revamp.skillsSuggestedTitle')} <strong>{data.targetJobTitle}</strong></p>
             <div className="flex flex-wrap gap-2">
-              {suggestSkillsForTitle(data.targetJobTitle)
-                .filter(s => !data.skills.includes(s) && !removedSkillSuggestions.includes(s))
-                .map((s) => (
-                  <button key={s} onClick={async () => {
-                    if (!data.skills.includes(s)) handleChange('skills', [...data.skills, s]);
-                    // Mark this suggestion as removed for the session so it
-                    // doesn't appear again.
-                    setRemovedSkillSuggestions(prev => Array.from(new Set([...prev, s])));
-                    try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('skill_suggestion_click', { skill: s }); } catch (e) {}
-                  }} className="px-3 py-1 bg-gray-100 rounded-md text-sm hover:bg-gray-200">{s}</button>
-              ))}
+              {skillSuggestionsLoading ? (
+                <div className="text-sm text-gray-500">Loading skills…</div>
+              ) : (
+                skillSuggestions
+                  .filter(s => !data.skills.includes(s) && !removedSkillSuggestions.includes(s))
+                  .map((s) => (
+                    <button key={s} onClick={async () => {
+                      if (!data.skills.includes(s)) handleChange('skills', [...data.skills, s]);
+                      // Mark this suggestion as removed for the session so it
+                      // doesn't appear again.
+                      setRemovedSkillSuggestions(prev => Array.from(new Set([...prev, s])));
+                      try { const analytics = await import('../lib/analytics'); analytics.default.trackEvent('skill_suggestion_click', { skill: s }); } catch (e) {}
+                    }} className="px-3 py-1 bg-gray-100 rounded-md text-sm hover:bg-gray-200">{s}</button>
+                ))
+              )}
             </div>
           </div>
         )}
