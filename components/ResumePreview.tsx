@@ -136,6 +136,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       // If parsing fails, throw the raw text for easier debugging
       throw new Error(bodyText || 'Unknown error from PDF generation endpoint');
     }
+    // Unreachable but satisfies TS strict return type
+    throw new Error('Unexpected response format from PDF generation endpoint');
   };
 
   // PAID DOWNLOAD (No Watermark)

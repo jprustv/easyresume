@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. If the resume contains a clear age or a date of birth, extract the age in years as an integer. If there is no explicit age or date of birth, return null for the age field. Parse the resume content accurately and return the requested fields in a JSON object as per the specified schema. Ensure the output is valid JSON.`;
 
     const response = await retryGeminiCall((modelOverride) => ai.models.generateContent({
-      model: modelOverride || aiModel,
+      model: modelOverride || aiModel!,
       contents: [
         { text: systemInstruction },
         { text: prompt },

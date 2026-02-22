@@ -30,7 +30,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
   // suggestions (either curated or AI-provided). null indicates loading,
   // undefined means not requested/none.
   const [suggestionsByIndex, setSuggestionsByIndex] = useState<Record<number, string[] | null | undefined>>({});
-  const suggestionControllersRef = React.useRef<Record<number, AbortController | null>>({});
+  const suggestionControllersRef = React.useRef<Record<string, AbortController | null>>({});
   // Track per-experience suggestion load errors so we can show a Try Again only
   // when a previous attempt errored.
   const [suggestionsErrorByIndex, setSuggestionsErrorByIndex] = useState<Record<number, boolean>>({});
@@ -200,7 +200,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
 
       try {
         // Compute a single source of suggestions for the role: curated or AI
-        const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role);
+        const curated = suggestExampleBulletsForTitle(data.targetJobTitle || data.role) as string[] | undefined;
         let source: string[] | undefined;
         if (Array.isArray(curated) && curated.length > 0) {
           source = curated.slice();

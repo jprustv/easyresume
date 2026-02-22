@@ -9,6 +9,14 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/$1',
   },
   collectCoverage: true,
-  collectCoverageFrom: ['services/**/*.ts', '!**/node_modules/**'],
+  collectCoverageFrom: [
+    'services/**/*.ts',
+    'lib/**/*.ts',
+    'app/api/**/*.ts',
+    'components/**/*.tsx',
+    'contexts/**/*.tsx',
+    '!**/node_modules/**',
+    '!**/*.d.ts',
+  ],
   setupFiles: ['<rootDir>/jest.setup.js'],
 };

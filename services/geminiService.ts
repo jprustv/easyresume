@@ -226,7 +226,7 @@ export const generateResumeHtml = async (
     console.debug("Gemini response received for resume generation:");
     console.debug(response.text);
 
-    if (response.text.indexOf("{{") > -1) {
+    if (response.text?.indexOf("{{") !== undefined && response.text.indexOf("{{") > -1) {
       console.warn("Generated HTML contains mustache templating remnants.");
     }
 
@@ -300,7 +300,7 @@ export const generateResumeHtml = async (
 
     // Expand for loops for top-level arrays like data.skills, data.experience, etc.
     const expandForLoops = (tpl: string, ctx: Record<string, any>) => {
-      return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName, arrName, inner) => {
+      return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName: string, arrName: string, inner: string) => {
         const arr = ctx[arrName];
         if (!Array.isArray(arr)) return '';
         let out = '';
@@ -308,7 +308,7 @@ export const generateResumeHtml = async (
           // For each item, evaluate any if-blocks referencing the loop var or data
           let rendered = inner;
           // Process if-blocks that reference either data.* or the loop var
-          rendered = rendered.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (m, condition, content) => {
+          rendered = rendered.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (_m: string, condition: string, content: string) => {
             // condition may be like 'data.foo' or 'varName.prop'
             const pathParts = condition.split('.');
             let v: any = null;
@@ -321,12 +321,12 @@ export const generateResumeHtml = async (
             return v ? content : '';
           });
           // Replace placeholders for loop var like {{varName}} or {{varName.prop}}
-          rendered = rendered.replace(/{{\s*`?\s*\b(?:`)?(\w+)(?:\.([\w]+))?\s*`?\s*}}/g, (_, vname, prop) => {
+          rendered = rendered.replace(/{\{\s*`?\s*\b(?:`)?([\w]+)(?:\.([\w]+))?\s*`?\s*\}}/g, (_: string, vname: string, prop: string) => {
             // This pattern isn't used elsewhere but keep a cautious approach
             return '';
           });
           // Replace proper placeholders
-          rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
+          rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m: string, prop: string) => {
             if (!prop) return String(item ?? '');
             const val = (item as any)[prop];
             return val == null ? '' : String(val);
@@ -622,8 +622,8 @@ export const generateSkillsForTitle = async (
         const jsonStr = withoutFences.slice(firstBrace, lastBrace + 1);
         try {
           const parsed = JSON.parse(jsonStr);
-          if (Array.isArray(parsed)) return parsed.map(String).map(s => s.trim()).filter(Boolean);
-          if (parsed && Array.isArray(parsed.skills)) return parsed.skills.map(String).map(s => s.trim()).filter(Boolean);
+          if (Array.isArray(parsed)) return parsed.map(String).map((s: string) => s.trim()).filter(Boolean);
+          if (parsed && Array.isArray(parsed.skills)) return parsed.skills.map(String).map((s: string) => s.trim()).filter(Boolean);
         } catch (e) {
           // fallthrough
         }
@@ -647,236 +647,22 @@ export const generateSkillsForTitle = async (
   }
 };
 
-export async function postProcessGeneratedHtml(html: string, data: Record<string, any>, badgePlaceholderMap: Record<string, string>, avatarPlaceholder: string) {
-  // I'm trying to eliminate templating issues by directing the model to
-  // resolve them during html generation.
-  // I also suspect this post processing is causing some issues with 
-  // nested replacements, so for now I'm simply `returning` here so it
-  // becomes a no-op.
-  // We'll see how it goes without the post processing step and then we
-  // can revisit if necessary.
-  return html;
-  // Utilities from earlier
-  const replaceMustache = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{\s*([\w.]+)\s*}}/g, (_, path) => {
-      const parts = path.split('.');
-      let v: any = ctx;
-      for (const p of parts) {
-        if (v && p in v) v = v[p];
-        else { v = undefined; break; }
-      }
-      if (v === undefined || v === null) return '';
-      if (typeof v === 'object') return JSON.stringify(v);
-      return String(v);
-    });
-  };
-
-  const evaluateIfBlocks = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (_, path, inner) => {
-      const parts = path.split('.');
-      let v: any = ctx;
-      for (const p of parts) {
-        if (v && p in v) v = v[p]; else { v = undefined; break; }
-      }
-      if (v) return inner; // Keep inner content; will be processed later
-      return '';
-    });
-  };
-
-  // Handlebars-style if blocks: {{#if data.field}}...{{/if}}
-  const evaluateHandlebarsIfBlocks = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{#if\s+([\w.]+)\s*}}([\s\S]*?){{\/if}}/g, (_, path, inner) => {
-      const parts = path.split('.');
-      let v: any = ctx;
-      for (const p of parts) {
-        if (v && p in v) v = v[p]; else { v = undefined; break; }
-      }
-      return v ? inner : '';
-    });
-  };
-
-  // Handlebars-style 'unless' with optional helper expressions inside parentheses
-  // Example: {{#unless (eq avatarUrl "")}}...{{/unless}}
-  const evaluateHandlebarsUnless = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{#unless\s+([\s\S]+?)\s*}}([\s\S]*?){{\/unless}}/g, (_, condition, inner) => {
-      const cond = condition.trim();
-      let condVal = false;
-      // If condition is a helper expression like (eq avatarUrl "")
-      const helperExprMatch = cond.match(/^\((\w+)\s+([\s\S]+)\)$/);
-      if (helperExprMatch) {
-        const helper = helperExprMatch[1];
-        const argsStr = helperExprMatch[2].trim();
-        // Extract args while keeping quoted strings intact
-        const argRegex = /'(?:[^']|\\')*'|"(?:[^\"]|\\\")*"|[^\s]+/g;
-        const rawArgs = Array.from(argsStr.matchAll(argRegex) ?? []).map(a => a[0]);
-        const args = rawArgs.map(a => {
-          // Trim quotes if present
-          const q = a.trim();
-          if ((q.startsWith('"') && q.endsWith('"')) || (q.startsWith("'") && q.endsWith("'"))) {
-            return q.slice(1, -1);
-          }
-          // Resolve path in ctx (support data.foo and foo)
-          const path = q;
-          const parts = path.split('.');
-          let v: any = ctx;
-          for (const p of parts) {
-            if (v && p in v) v = v[p]; else { v = undefined; break; }
-          }
-          // Fallback to ctx.data.* if top-level path not found
-          if ((v === undefined || v === null) && ctx && (ctx as any).data) {
-            v = (ctx as any).data;
-            for (const p of parts) {
-              if (v && p in v) v = v[p]; else { v = undefined; break; }
-            }
-          }
-          return v;
-        });
-        if (helper.toLowerCase() === 'eq') {
-          condVal = String(args[0] ?? '') === String(args[1] ?? '');
-        } else if (helper.toLowerCase() === 'ne' || helper.toLowerCase() === 'neq') {
-          condVal = String(args[0] ?? '') !== String(args[1] ?? '');
-        } else if (helper.toLowerCase() === 'not') {
-          // not takes a single arg (truthy value)
-          condVal = !Boolean(args[0]);
-        } else {
-          // Unknown helpers consider falsy
-          condVal = Boolean(cond);
-        }
-      } else {
-        // Simple variable reference
-        const parts = cond.split('.');
-        let v: any = ctx;
-        for (const p of parts) {
-          if (v && p in v) v = v[p]; else { v = undefined; break; }
-        }
-        // Fallback to ctx.data.* when necessary
-        if ((v === undefined || v === null) && ctx && (ctx as any).data) {
-          v = (ctx as any).data;
-          for (const p of parts) {
-            if (v && p in v) v = v[p]; else { v = undefined; break; }
-          }
-        }
-        condVal = Boolean(v);
-      }
-      // For 'unless', we keep inner when condVal is falsy
-      return !condVal ? inner : '';
-    });
-  };
-
-  // Handlebars-style equality check: {{#ifEquals data.field "value"}}...{{/ifEquals}}
-  const evaluateHandlebarsIfEquals = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{#ifEquals\s+([\w.]+)\s+(?:'((?:[^']|\\')*)'|"((?:[^\"]|\\\")*)"|([^\s}]+))\s*}}([\s\S]*?){{\/ifEquals}}/g, (_, path, s1, s2, bare, inner) => {
-      const wanted = s1 ?? s2 ?? bare ?? '';
-      const parts = path.split('.');
-      let v: any = ctx;
-      for (const p of parts) {
-        if (v && p in v) v = v[p]; else { v = undefined; break; }
-      }
-      // loose equality comparing stringified values is fine here
-      return String(v) === String(wanted) ? inner : '';
-    });
-  };
-
-  // Basic Handlebars each: {{#each data.collection}}...{{/each}} or alias: {{#each data.collection as |item|}}...
-  const expandHandlebarsEach = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/{{#each\s+(?:data\.)?([\w]+)(?:\s+as\s+\|([\w]+)\|)?\s*}}([\s\S]*?){{\/each}}/g, (_, arrName, alias, inner) => {
-      const arr = ctx[arrName];
-      if (!Array.isArray(arr)) return '';
-      let out = '';
-      for (const item of arr) {
-        let rendered = inner;
-        // Replace alias or this.* placeholders
-        const varName = alias || 'this';
-        rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
-          if (!prop) return String(item ?? '');
-          const val = (item as any)[prop];
-          return val == null ? '' : String(val);
-        });
-        // Replace simple property references like {{title}} when they match item keys
-        Object.keys(item || {}).forEach((k) => {
-          rendered = rendered.replace(new RegExp('{{\\s*' + k + '\\s*}}', 'g'), (_m) => {
-            const val = (item as any)[k];
-            return val == null ? '' : String(val);
-          });
-        });
-        // Let other placeholders (data.*) be filled by replaceMustache later
-        // But evaluate inline handlebars if/equals/unless inside the loop using a combined context
-        const combinedCtx = { ...(ctx || {}), data: ctx.data ?? ctx, this: item } as Record<string, any>;
-        if (alias) combinedCtx[alias] = item;
-        // Replace any nested handlebars if/ifEquals/unless inside the loop
-        rendered = evaluateHandlebarsIfEquals(rendered, combinedCtx);
-        rendered = evaluateHandlebarsIfBlocks(rendered, combinedCtx);
-        rendered = evaluateHandlebarsUnless(rendered, combinedCtx);
-        // Finally process regular mustache placeholders referencing outer 'data' or other fields.
-        rendered = replaceMustache(rendered, combinedCtx);
-        out += rendered;
-      }
-      return out;
-    });
-  };
-
-  const expandForLoops = (tpl: string, ctx: Record<string, any>) => {
-    return tpl.replace(/\{%\s*for\s+(\w+)\s+in\s+data\.([\w]+)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g, (_, varName, arrName, inner) => {
-      const arr = ctx[arrName];
-      if (!Array.isArray(arr)) return '';
-      let out = '';
-      for (const item of arr) {
-        let rendered = inner;
-        rendered = rendered.replace(/\{%\s*if\s+([\w.]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (m, condition, content) => {
-          const pathParts = condition.split('.');
-          let v: any = null;
-          if (pathParts[0] === varName) {
-            v = item;
-            for (let i = 1; i < pathParts.length; i++) v = v ? v[pathParts[i]] : undefined;
-          } else if (pathParts[0] === 'data') {
-            v = (ctx as any)[pathParts[1]];
-          }
-          return v ? content : '';
-        });
-        rendered = rendered.replace(new RegExp('{{\\s*' + varName + '(?:\\.([\\w]+))?\\s*}}', 'g'), (_m, prop) => {
-          if (!prop) return String(item ?? '');
-          const val = (item as any)[prop];
-          return val == null ? '' : String(val);
-        });
-        rendered = replaceMustache(rendered, ctx);
-        out += rendered;
-      }
-      return out;
-    });
-  };
-
-  // Run in passes: support jinja-style, then handlebars, then mustache
-  // Normalize triple braces {{{var}}} to double-brace style to allow our replacement
-  html = html.replace(/{{{\s*([\w.]+)\s*}}}/g, '{{$1}}');
-  html = evaluateIfBlocks(html, data);
-  html = expandForLoops(html, data);
-  // Evaluate equality checks first so nested {{#ifEquals}} inside {{#if}} are
-  // resolved before the parent block is evaluated.
-  html = evaluateHandlebarsIfEquals(html, data);
-  html = evaluateHandlebarsIfBlocks(html, data);
-  // Handle 'unless' which may contain helper expressions like (eq ...)
-  html = evaluateHandlebarsUnless(html, data);
-  html = expandHandlebarsEach(html, data);
-  html = replaceMustache(html, data);
-  html = html.replace(/\{%\s*endif\s*%\}/g, '').replace(/\{%\s*endfor\s*%\}/g, '');
-  html = html.replace(/\{%\s*if\s+[\w.]+\s*%\}/g, '');
-
-  // Replace placeholders with real data for avatar and badges
-  if (avatarPlaceholder && data.avatarUrl && typeof data.avatarUrl === 'string') {
-    html = html.replaceAll(avatarPlaceholder, data.avatarUrl);
-  }
-  Object.entries(badgePlaceholderMap).forEach(([token, dataUrl]) => {
-    if (typeof dataUrl === 'string') html = html.replaceAll(token, dataUrl);
-  });
-
-  // Final safety cleanup: strip any remaining Handlebars block tags that survived processing
-  // This prevents placeholders like {{#unless ...}} or {{/each}} from leaking to users.
-  html = html.replace(/{{#\s*[^}]+}}/g, '').replace(/{{\/\s*[^}]+}}/g, '');
-  // Also remove any empty mustache braces left behind
-  html = html.replace(/{{\s*}}/g, '');
-  // Remove any remaining {{...}} or {% ... %} leftover templating tokens to prevent display to users
-  html = html.replace(/{{\s*[^}]+}}/g, '');
-  html = html.replace(/\{%\s*[^%]+%\}/g, '');
-
+/**
+ * Post-process generated HTML. Currently a no-op passthrough.
+ * 
+ * The previous implementation attempted to resolve Jinja/Mustache/Handlebars
+ * templating artifacts, but this caused issues with nested replacements.
+ * The model is now instructed to output static HTML directly, and a retry
+ * mechanism in generateResumeHtml handles any remaining templating artifacts.
+ * 
+ * Kept as a function to maintain the call site contract — will be removed
+ * entirely once confidence is high that the model no longer emits templates.
+ */
+export async function postProcessGeneratedHtml(
+  html: string,
+  _data: Record<string, any>,
+  _badgePlaceholderMap: Record<string, string>,
+  _avatarPlaceholder: string,
+): Promise<string> {
   return html;
 }

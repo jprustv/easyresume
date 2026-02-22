@@ -48,7 +48,7 @@ export function getTopReadinessSuggestion(profile: ProfileData): { key: Readines
   if (!profile.education || profile.education.length === 0) return { key: 'education' };
 
   // Courses
-  if (!profile.courses || profile.courses.length) return { key: 'none' };
+  if (!profile.courses || profile.courses.length === 0) return { key: 'courses' };
 
   return { key: 'none' };
 }
