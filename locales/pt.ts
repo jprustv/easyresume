@@ -80,6 +80,9 @@ export const pt = {
   errors: {
     paymentVerification: "Não foi possível verificar o pagamento deste currículo. Se você já pagou, entre em contato com o suporte e inclua seu ID de sessão.",
     downloadFailed: "Não foi possível baixar seu currículo. Tente novamente ou entre em contato com o suporte se o problema persistir.",
+    generateFailed: "Falha ao gerar currículo. Por favor, tente novamente.",
+    refineFailed: "Falha ao refinar currículo. Por favor, tente novamente.",
+    checkoutFailed: "Falha no checkout. Por favor, tente novamente.",
   }
   ,
   profileEditor: {

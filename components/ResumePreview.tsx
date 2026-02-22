@@ -3,6 +3,7 @@ import analytics from '../lib/analytics';
 import { Loader2, Lock } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useNotification } from '../contexts/NotificationContext';
 
 interface ResumePreviewProps {
   htmlContent: string;
@@ -11,7 +12,8 @@ interface ResumePreviewProps {
 }
 
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false }) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  const { showError } = useNotification();
   const isLoading = isPreviewLoading;
   const [isDownloading, setIsDownloading] = useState(false);
   const [userId, setUserId] = useState<string>('');
@@ -200,7 +202,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
     } catch (e) {
       analytics.trackEvent('checkout_failed', { userId, error: (e as Error)?.message || 'unknown' });
       console.error(e);
-      alert("Checkout failed. Please try again.");
+      showError(t('errors.checkoutFailed'));
     } finally {
       setIsDownloading(false);
     }
