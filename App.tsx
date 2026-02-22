@@ -14,9 +14,11 @@ import UploadStep from './components/UploadStep';
 import SuccessView from './components/SuccessView';
 import PreviewModal from './components/PreviewModal';
 import FeedbackModal from './components/FeedbackModal';
+import AuthModal from './components/AuthModal';
 
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { NotificationProvider, useNotification } from './contexts/NotificationContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 import { useMobileLayout } from './hooks/useMobileLayout';
 import { useResumeGeneration } from './hooks/useResumeGeneration';
@@ -32,6 +34,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const { t, language } = useLanguage();
   const { showError } = useNotification();
   const isMobile = useMobileLayout();
+  const { user, loading: authLoading, signOut } = useAuth();
 
   // --------------- Profile state ---------------
   const [profileData, setProfileData] = useState<ProfileData>(INITIAL_PROFILE_DATA);
@@ -51,6 +54,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [isFetchingPreview, setIsFetchingPreview] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<'preview' | 'refine'>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // --------------- Resume generation (hook) ---------------
   const {
@@ -290,6 +294,27 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
             </div>
             <h1 className="text-xl font-bold text-gray-900">EasyResume</h1>
           </a>
+          {/* Auth button */}
+          <div className="flex items-center gap-3">
+            {authLoading ? null : user ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600 hidden sm:inline">{user.email}</span>
+                <button
+                  onClick={() => signOut()}
+                  className="text-sm text-gray-500 hover:text-gray-700 px-3 py-1.5 rounded-lg border hover:bg-gray-50 transition-colors"
+                >
+                  {t('auth.signOut')}
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowAuthModal(true)}
+                className="text-sm font-medium text-gray-700 px-4 py-1.5 rounded-lg border hover:bg-gray-50 transition-colors"
+              >
+                {t('auth.signIn')}
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -439,6 +464,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         userId={successUserId}
       />
 
+      {/* Auth Modal */}
+      <AuthModal open={showAuthModal} onClose={() => setShowAuthModal(false)} />
+
       <style>{`
         .animate-fade-in {
           animation: fadeIn 0.3s ease-out forwards;
@@ -460,7 +488,9 @@ function App({ initialLanguage }: { initialLanguage?: 'en' | 'pt' }) {
   return (
     <LanguageProvider initialLanguage={initialLanguage}>
       <NotificationProvider>
-        <MainApp initialLanguage={initialLanguage} />
+        <AuthProvider>
+          <MainApp initialLanguage={initialLanguage} />
+        </AuthProvider>
       </NotificationProvider>
     </LanguageProvider>
   );

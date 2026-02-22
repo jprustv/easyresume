@@ -4,6 +4,7 @@ import { Loader2, Lock } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
+import { useAuth } from '../contexts/AuthContext';
 
 interface ResumePreviewProps {
   htmlContent: string;
@@ -14,6 +15,7 @@ interface ResumePreviewProps {
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false }) => {
   const { language, t } = useLanguage();
   const { showError } = useNotification();
+  const { user } = useAuth();
   const isLoading = isPreviewLoading;
   const [isDownloading, setIsDownloading] = useState(false);
   const [userId, setUserId] = useState<string>('');
@@ -52,14 +54,18 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
   }, []);
 
   useEffect(() => {
-    // Generate or retrieve a session user ID
+    // Prefer authenticated user ID, fall back to anonymous localStorage UUID
+    if (user?.id) {
+      setUserId(user.id);
+      return;
+    }
     let storedId = localStorage.getItem('resumegen_uid');
     if (!storedId) {
       storedId = uuidv4();
       localStorage.setItem('resumegen_uid', storedId);
     }
     setUserId(storedId);
-  }, []);
+  }, [user]);
 
   // PDF helper wired to AWS Lambda via API Gateway `resume-pdf` route.
   // Use the public env var injected at build time. This must be set in local

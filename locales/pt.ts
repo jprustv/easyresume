@@ -85,6 +85,23 @@ export const pt = {
     checkoutFailed: "Falha no checkout. Por favor, tente novamente.",
   }
   ,
+  auth: {
+    signIn: "Entrar",
+    signUp: "Criar Conta",
+    email: "E-mail",
+    password: "Senha",
+    signInButton: "Entrar",
+    signUpButton: "Criar Conta",
+    orContinueWith: "ou",
+    googleButton: "Continuar com Google",
+    signOut: "Sair",
+    checkEmail: "Verifique seu e-mail para o link de confirmação.",
+    genericError: "Algo deu errado. Tente novamente.",
+    signInPrompt: "Entre para salvar seus currículos em vários dispositivos.",
+    noAccount: "Não tem uma conta?",
+    hasAccount: "Já tem uma conta?",
+  }
+  ,
   profileEditor: {
     roleModal: {
       title: "Qual é a sua vaga alvo?",

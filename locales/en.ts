@@ -85,6 +85,23 @@ export const en = {
     checkoutFailed: "Checkout failed. Please try again.",
   }
   ,
+  auth: {
+    signIn: "Sign In",
+    signUp: "Sign Up",
+    email: "Email",
+    password: "Password",
+    signInButton: "Sign In",
+    signUpButton: "Create Account",
+    orContinueWith: "or",
+    googleButton: "Continue with Google",
+    signOut: "Sign Out",
+    checkEmail: "Check your email for a confirmation link.",
+    genericError: "Something went wrong. Please try again.",
+    signInPrompt: "Sign in to save your resumes across devices.",
+    noAccount: "Don't have an account?",
+    hasAccount: "Already have an account?",
+  }
+  ,
   profileEditor: {
     roleModal: {
       title: "What's your target job?",
