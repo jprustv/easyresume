@@ -14,6 +14,8 @@ export interface ResumeEntry {
   id: string;
   user_id: string;
   name: string;
+  html_content?: string | null;
+  profile_data?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }
@@ -34,7 +36,7 @@ export async function listResumes(
 ): Promise<ResumeEntry[]> {
   const { data, error } = await supabase
     .from('resumes')
-    .select('id, user_id, name, created_at, updated_at')
+    .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
 
@@ -63,7 +65,7 @@ export async function createResume(
       user_id: userId,
       name: name ?? 'Untitled Resume',
     })
-    .select('id, user_id, name, created_at, updated_at')
+    .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
     .single();
 
   if (error) throw new Error(error.message);
@@ -93,6 +95,58 @@ export async function renameResume(
     .eq('user_id', userId);
 
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Save generated HTML and profile data to an existing resume, or upsert a new one.
+ * Returns the resume entry.
+ */
+export async function saveResumeContent(
+  supabase: SupabaseClient,
+  userId: string,
+  data: {
+    resumeId?: string;
+    name?: string;
+    htmlContent: string;
+    profileData: Record<string, unknown>;
+  },
+): Promise<ResumeEntry> {
+  if (data.resumeId) {
+    // Update existing resume
+    const { data: updated, error } = await supabase
+      .from('resumes')
+      .update({
+        html_content: data.htmlContent,
+        profile_data: data.profileData,
+        name: data.name || undefined,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', data.resumeId)
+      .eq('user_id', userId)
+      .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+      .single();
+    if (error) throw new Error(error.message);
+    return updated as ResumeEntry;
+  }
+
+  // Create new
+  const existing = await listResumes(supabase, userId);
+  if (existing.length >= MAX_RESUMES_PER_USER) {
+    throw new Error(`Maximum of ${MAX_RESUMES_PER_USER} resumes reached. Delete an existing resume first.`);
+  }
+
+  const { data: created, error } = await supabase
+    .from('resumes')
+    .insert({
+      user_id: userId,
+      name: data.name ?? 'Untitled Resume',
+      html_content: data.htmlContent,
+      profile_data: data.profileData,
+    })
+    .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+    .single();
+  if (error) throw new Error(error.message);
+  return created as ResumeEntry;
 }
 
 /**

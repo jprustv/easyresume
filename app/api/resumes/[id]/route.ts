@@ -1,5 +1,6 @@
 /**
- * PATCH /api/resumes/[id] — Rename a resume
+ * GET    /api/resumes/[id] — Get a single resume (for reopening from dashboard)
+ * PATCH  /api/resumes/[id] — Rename a resume
  * DELETE /api/resumes/[id] — Delete a resume
  */
 import { NextResponse } from 'next/server';
@@ -8,6 +9,34 @@ import { renameResume, deleteResume } from '../../../../lib/resumeManager';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
+}
+
+export async function GET(_request: Request, context: RouteContext) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+
+    if (authErr || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id: resumeId } = await context.params;
+    const { data, error } = await supabase
+      .from('resumes')
+      .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+      .eq('id', resumeId)
+      .eq('user_id', user.id)
+      .single();
+
+    if (error || !data) {
+      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ resume: data });
+  } catch (err: any) {
+    console.error('GET /api/resumes/[id] error:', err);
+    return NextResponse.json({ error: err.message ?? 'Internal error' }, { status: 500 });
+  }
 }
 
 export async function PATCH(request: Request, context: RouteContext) {

@@ -158,6 +158,39 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // --------------- Load saved resume from dashboard (via ?resumeId=...) ---------------
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const resumeId = params.get('resumeId');
+    const paymentSuccess = params.get('payment_success');
+
+    // Only handle dashboard reopen (not payment success which is handled above)
+    if (resumeId && paymentSuccess !== 'true') {
+      window.history.replaceState({}, '', window.location.pathname);
+      (async () => {
+        setIsFetchingPreview(true);
+        try {
+          const res = await fetch(`/api/resumes/${resumeId}`);
+          if (res.ok) {
+            const { resume } = await res.json();
+            if (resume?.profile_data) {
+              setProfileData(resume.profile_data as ProfileData);
+              setHasData(true);
+            }
+            if (resume?.html_content) {
+              setGeneratedHtml(resume.html_content);
+              setShowPreviewModal(true);
+            }
+          }
+        } catch (_err) {
+          console.warn('Failed to load saved resume:', _err);
+        } finally {
+          setIsFetchingPreview(false);
+        }
+      })();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Track site visit once
   React.useEffect(() => {
     try { analytics.trackEvent('site_visit', { path: typeof window !== 'undefined' ? window.location.pathname : '/' }); } catch (_e) { /* ignore */ }

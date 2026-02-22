@@ -698,15 +698,19 @@ export interface AiAtsResult {
  *
  * @param html     - The generated resume HTML
  * @param profile  - The ProfileData used to generate it
+ * @param language - Language code for the response ('en' | 'pt')
  * @returns Structured ATS analysis
  */
 export async function scoreResumeWithAI(
   html: string,
   profile: ProfileData,
+  language: string = 'en',
 ): Promise<AiAtsResult> {
   const model = aiModel!;
 
   const prompt = `You are an expert ATS (Applicant Tracking System) analyst.
+
+IMPORTANT: All text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
 
 Analyze the following resume HTML and accompanying profile data.
 Return a JSON object matching exactly this schema — no extra keys, no markdown fences:

@@ -1,10 +1,10 @@
 /**
- * GET /api/resumes  — List all resumes for the authenticated user
- * POST /api/resumes — Create a new resume entry
+ * GET  /api/resumes — List all resumes for the authenticated user
+ * POST /api/resumes — Create or save a resume entry (with optional HTML + profile data)
  */
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../lib/supabase-server';
-import { listResumes, createResume } from '../../../lib/resumeManager';
+import { listResumes, createResume, saveResumeContent } from '../../../lib/resumeManager';
 
 export async function GET() {
   try {
@@ -34,7 +34,22 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const name = body.name as string | undefined;
+    const htmlContent = body.htmlContent as string | undefined;
+    const profileData = body.profileData as Record<string, unknown> | undefined;
+    const resumeId = body.resumeId as string | undefined;
 
+    // If HTML and profile data are provided, save/upsert the full resume content
+    if (htmlContent && profileData) {
+      const resume = await saveResumeContent(supabase, user.id, {
+        resumeId,
+        name,
+        htmlContent,
+        profileData,
+      });
+      return NextResponse.json({ resume }, { status: resumeId ? 200 : 201 });
+    }
+
+    // Otherwise create a blank entry
     const resume = await createResume(supabase, user.id, name);
     return NextResponse.json({ resume }, { status: 201 });
   } catch (err: any) {

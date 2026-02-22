@@ -15,7 +15,6 @@ export default function DashboardClient() {
 
   const [resumes, setResumes] = useState<ResumeEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -40,26 +39,6 @@ export default function DashboardClient() {
     if (!authLoading && user) fetchResumes();
     if (!authLoading && !user) setLoading(false);
   }, [authLoading, user, fetchResumes]);
-
-  const handleCreate = async () => {
-    setCreating(true);
-    try {
-      const res = await fetch('/api/resumes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? 'Failed to create resume');
-      }
-      await fetchResumes();
-    } catch (err: any) {
-      showError(err.message);
-    } finally {
-      setCreating(false);
-    }
-  };
 
   const handleRename = async (resumeId: string) => {
     if (!editName.trim()) return;
@@ -168,14 +147,13 @@ export default function DashboardClient() {
             <h2 className="text-2xl font-bold text-gray-900">{t('dashboard.title')}</h2>
             <p className="text-gray-500 text-sm mt-1">{t('dashboard.subtitle')}</p>
           </div>
-          <button
-            onClick={handleCreate}
-            disabled={creating}
-            className="bg-primary text-white px-4 py-2 rounded-lg font-medium hover:bg-primary-dark transition-colors disabled:opacity-60 flex items-center gap-2 text-sm"
+          <a
+            href="/"
+            className="bg-primary text-white px-4 py-2 rounded-lg font-medium hover:bg-primary-dark transition-colors flex items-center gap-2 text-sm"
           >
-            {creating ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+            <Plus size={16} />
             {t('dashboard.newResume')}
-          </button>
+          </a>
         </div>
 
         {resumes.length === 0 ? (
@@ -183,14 +161,13 @@ export default function DashboardClient() {
             <FileText size={48} className="mx-auto text-gray-300 mb-4" />
             <h3 className="text-lg font-medium text-gray-700 mb-2">{t('dashboard.empty')}</h3>
             <p className="text-gray-500 text-sm mb-6">{t('dashboard.emptyHint')}</p>
-            <button
-              onClick={handleCreate}
-              disabled={creating}
+            <a
+              href="/"
               className="bg-primary text-white px-5 py-2 rounded-lg font-medium hover:bg-primary-dark transition-colors inline-flex items-center gap-2"
             >
               <Plus size={16} />
               {t('dashboard.createFirst')}
-            </button>
+            </a>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -224,8 +201,8 @@ export default function DashboardClient() {
                   {t('dashboard.lastUpdated')} {formatDate(r.updated_at || r.created_at)}
                 </p>
 
-                {/* Actions */}
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                {/* Actions — always visible on mobile, hover-reveal on desktop */}
+                <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <a
                     href={`/?resumeId=${r.id}`}
                     className="text-primary text-sm font-medium hover:underline"

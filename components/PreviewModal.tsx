@@ -1,7 +1,7 @@
 "use client";
 
-import React from 'react';
-import { FileText, Send, Sparkles, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { FileText, Send, Sparkles, X, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
@@ -24,9 +24,12 @@ interface PreviewModalProps {
   atsScoreLoading?: boolean;
 }
 
+type SidebarSection = 'ats' | 'refine';
+
 /**
  * Full-screen preview modal with embedded refinement sidebar.
  * Supports mobile tab layout and desktop split-pane layout.
+ * Sidebar uses an accordion: ATS Score (collapsed) | Refinement (expanded).
  */
 const PreviewModal: React.FC<PreviewModalProps> = ({
   open,
@@ -45,86 +48,131 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   atsScoreLoading,
 }) => {
   const { t } = useLanguage();
+  const [expandedSection, setExpandedSection] = useState<SidebarSection>('refine');
 
   if (!open) return null;
 
-  const refineSidebar = (
-    <>
-      <div className={`${isMobile ? 'p-4 border-b bg-gray-50/50' : 'p-6 border-b bg-gray-50/50'}`}>
-        <h3 className="font-bold text-gray-800 flex items-center gap-2 text-lg">
-          <Sparkles size={20} className="text-amber-500 fill-amber-500" />
-          {t('preview.aiRefinement')}
-        </h3>
-        <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-          {t('preview.aiRefinementSubtitle')}
-        </p>
-      </div>
-      {/* ATS Score Badge */}
-      <div className={`${isMobile ? 'px-4 pb-3' : 'px-6 pb-4'}`}>
-        <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} />
-      </div>
-      <div className={`flex-1 ${isMobile ? 'p-4' : 'p-6 flex flex-col gap-4'} overflow-y-auto bg-gray-50/30`}>
-        <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-          <strong>{t('preview.tip')}</strong> {t('preview.tipText')}{' '}
-          <em>{isMobile ? t('preview.tipExample') : t('preview.tipExampleDesktop')}</em>.
-        </div>
-      </div>
-      <div className="p-4 border-t bg-white">
-        <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">
-          {t('preview.refinementPrompt')}
-        </label>
-        <div className="relative">
-          <textarea
-            value={refinementPrompt}
-            onChange={(e) => onRefinementPromptChange(e.target.value)}
-            placeholder={isMobile ? t('preview.placeholder') : t('preview.placeholderDesktop')}
-            className={`w-full border-gray-300 rounded-xl ${isMobile ? 'p-3 pr-12' : 'p-4 pr-12'} text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-32 border outline-none transition-all`}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                onRefine();
-              }
-            }}
+  const toggleSection = (section: SidebarSection) => {
+    setExpandedSection(prev => prev === section ? (section === 'ats' ? 'refine' : 'ats') : section);
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* ── ATS Score Section ─────────────────────────────────── */}
+      <div className={`border-b transition-all ${expandedSection === 'ats' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
+        {/* ATS Header — always visible (collapsed view) */}
+        <button
+          onClick={() => toggleSection('ats')}
+          className="w-full flex items-center gap-3 p-4 hover:bg-gray-50 transition-colors text-left"
+        >
+          {/* Inline mini-badge when collapsed & score available */}
+          <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} inline />
+          <ChevronDown
+            size={16}
+            className={`ml-auto text-gray-400 transition-transform flex-shrink-0 ${expandedSection === 'ats' ? 'rotate-180' : ''}`}
           />
-          <button
-            onClick={onRefine}
-            disabled={isGenerating || !refinementPrompt}
-            className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
-          >
-            {isGenerating ? (
-              <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
-            ) : (
-              <Send size={18} />
-            )}
-          </button>
-        </div>
-        {!isMobile && (
-          <div className="text-center mt-3">
-            <span className="text-xs text-gray-400 font-mono">
-              {t('preview.seed')} {seed}
-            </span>
+        </button>
+
+        {/* ATS Expanded content */}
+        {expandedSection === 'ats' && (
+          <div className="flex-1 overflow-y-auto px-4 pb-4">
+            <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} expanded />
           </div>
         )}
       </div>
-    </>
+
+      {/* ── Refinement Section ────────────────────────────────── */}
+      <div className={`transition-all ${expandedSection === 'refine' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
+        {/* Refine Header — always visible */}
+        <button
+          onClick={() => toggleSection('refine')}
+          className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                <Sparkles size={18} className="text-amber-500 fill-amber-500" />
+                {t('preview.aiRefinement')}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                {t('preview.aiRefinementSubtitle')}
+              </p>
+            </div>
+            <ChevronDown
+              size={16}
+              className={`text-gray-400 transition-transform flex-shrink-0 ${expandedSection === 'refine' ? 'rotate-180' : ''}`}
+            />
+          </div>
+        </button>
+
+        {/* Refine Expanded content */}
+        {expandedSection === 'refine' && (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className={`flex-1 overflow-y-auto ${isMobile ? 'px-4' : 'px-4'}`}>
+              <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-blue-800 mb-3">
+                <strong>{t('preview.tip')}</strong> {t('preview.tipText')}{' '}
+                <em>{isMobile ? t('preview.tipExample') : t('preview.tipExampleDesktop')}</em>.
+              </div>
+            </div>
+            <div className="p-4 border-t bg-white mt-auto">
+              <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">
+                {t('preview.refinementPrompt')}
+              </label>
+              <div className="relative">
+                <textarea
+                  value={refinementPrompt}
+                  onChange={(e) => onRefinementPromptChange(e.target.value)}
+                  placeholder={isMobile ? t('preview.placeholder') : t('preview.placeholderDesktop')}
+                  className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-28 border outline-none transition-all"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      onRefine();
+                    }
+                  }}
+                />
+                <button
+                  onClick={onRefine}
+                  disabled={isGenerating || !refinementPrompt}
+                  className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
+                >
+                  {isGenerating ? (
+                    <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
+                  ) : (
+                    <Send size={18} />
+                  )}
+                </button>
+              </div>
+              {!isMobile && (
+                <div className="text-center mt-2">
+                  <span className="text-xs text-gray-400 font-mono">
+                    {t('preview.seed')} {seed}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6 transition-opacity duration-300 animate-fade-in">
       <div className="bg-white rounded-2xl shadow-2xl w-[90vw] h-[90vh] flex flex-col overflow-hidden relative ring-1 ring-white/10">
         {/* Header */}
-        <div className="flex justify-between items-center px-6 py-4 border-b bg-white z-20">
+        <div className="flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 border-b bg-white z-20">
           <div className="flex items-center gap-3">
             <div className="bg-linkedin text-white p-1.5 rounded-md shadow-sm">
               <FileText size={20} />
             </div>
-            <h2 className="text-xl font-bold text-gray-800">{t('preview.title')}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-800">{t('preview.title')}</h2>
           </div>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-800 hover:bg-gray-100 p-2 rounded-full transition-colors"
           >
-            <X size={28} />
+            <X size={24} />
           </button>
         </div>
 
@@ -141,7 +189,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   </div>
                 ) : (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
-                    {refineSidebar}
+                    {sidebarContent}
                   </div>
                 )}
               </div>
@@ -171,7 +219,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               </div>
               {/* Desktop: Sidebar */}
               <div className="w-full lg:w-96 bg-white border-l flex flex-col shadow-[0_0_20px_rgba(0,0,0,0.05)] z-10 shrink-0">
-                {refineSidebar}
+                {sidebarContent}
               </div>
             </>
           )}
