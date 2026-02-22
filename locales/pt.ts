@@ -195,4 +195,32 @@ export const pt = {
     profileImageAlt: "Perfil",
     badgeImageAlt: "Insígnia",
   }
+  ,
+  dashboard: {
+    title: "Meus Currículos",
+    subtitle: "Gerencie e organize todos os seus currículos em um só lugar.",
+    newResume: "Novo Currículo",
+    empty: "Nenhum currículo ainda",
+    emptyHint: "Crie seu primeiro currículo para começar.",
+    createFirst: "Criar Currículo",
+    open: "Abrir",
+    rename: "Renomear",
+    delete: "Excluir",
+    save: "Salvar",
+    cancel: "Cancelar",
+    lastUpdated: "Atualizado",
+    backToEditor: "Voltar ao editor",
+    signInRequired: "Entre para continuar",
+    signInDescription: "Você precisa estar logado para gerenciar seus currículos.",
+    myResumes: "Meus Currículos",
+  }
+  ,
+  ats: {
+    title: "Nota ATS",
+    scoring: "Analisando compatibilidade ATS…",
+    suggestions: "Sugestões",
+    keywords: "Palavras-chave encontradas",
+    poweredByAI: "Análise por IA",
+    ruleBased: "Estimativa baseada em regras",
+  }
 };

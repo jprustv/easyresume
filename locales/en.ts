@@ -196,4 +196,32 @@ export const en = {
     profileImageAlt: "Profile",
     badgeImageAlt: "Badge",
   }
+  ,
+  dashboard: {
+    title: "My Resumes",
+    subtitle: "Manage and organize all your resumes in one place.",
+    newResume: "New Resume",
+    empty: "No resumes yet",
+    emptyHint: "Create your first resume to get started.",
+    createFirst: "Create Resume",
+    open: "Open",
+    rename: "Rename",
+    delete: "Delete",
+    save: "Save",
+    cancel: "Cancel",
+    lastUpdated: "Updated",
+    backToEditor: "Back to editor",
+    signInRequired: "Sign in to continue",
+    signInDescription: "You need to be signed in to manage your resumes.",
+    myResumes: "My Resumes",
+  }
+  ,
+  ats: {
+    title: "ATS Score",
+    scoring: "Analyzing ATS compatibility…",
+    suggestions: "Suggestions",
+    keywords: "Keyword Matches",
+    poweredByAI: "Powered by AI analysis",
+    ruleBased: "Rule-based estimate",
+  }
 };

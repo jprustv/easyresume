@@ -4,6 +4,8 @@ import React from 'react';
 import { FileText, Send, Sparkles, X } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import ResumePreview from './ResumePreview';
+import AtsScoreBadge from './AtsScoreBadge';
+import type { AtsScoreData } from '../hooks/useResumeGeneration';
 
 interface PreviewModalProps {
   open: boolean;
@@ -18,6 +20,8 @@ interface PreviewModalProps {
   isMobile: boolean;
   activeMobileTab: 'preview' | 'refine';
   onMobileTabChange: (tab: 'preview' | 'refine') => void;
+  atsScore?: AtsScoreData | null;
+  atsScoreLoading?: boolean;
 }
 
 /**
@@ -37,6 +41,8 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   isMobile,
   activeMobileTab,
   onMobileTabChange,
+  atsScore,
+  atsScoreLoading,
 }) => {
   const { t } = useLanguage();
 
@@ -52,6 +58,10 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
         <p className="text-sm text-gray-500 mt-1 leading-relaxed">
           {t('preview.aiRefinementSubtitle')}
         </p>
+      </div>
+      {/* ATS Score Badge */}
+      <div className={`${isMobile ? 'px-4 pb-3' : 'px-6 pb-4'}`}>
+        <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} />
       </div>
       <div className={`flex-1 ${isMobile ? 'p-4' : 'p-6 flex flex-col gap-4'} overflow-y-auto bg-gray-50/30`}>
         <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">

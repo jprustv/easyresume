@@ -666,3 +666,114 @@ export async function postProcessGeneratedHtml(
 ): Promise<string> {
   return html;
 }
+
+// ── AI-powered ATS Scoring ─────────────────────────────────────────────────
+
+/**
+ * Result returned by the Gemini-based ATS scorer.
+ */
+export interface AiAtsResult {
+  /** Overall ATS compatibility score 0-100 */
+  score: number;
+  /** Section-level scores */
+  breakdown: {
+    contactInfo: number;
+    experience: number;
+    education: number;
+    skills: number;
+    formatting: number;
+  };
+  /** A short summary paragraph suitable for display */
+  summary: string;
+  /** Actionable improvement suggestions (max 5) */
+  suggestions: string[];
+  /** Keywords that the AI identified as matching the role */
+  keywordMatches: string[];
+}
+
+/**
+ * Use Gemini to produce a detailed ATS compatibility analysis of generated
+ * resume HTML. This is the AI-powered counterpart to the pure
+ * `computeAtsScore()` in `lib/atsScore.ts`.
+ *
+ * @param html     - The generated resume HTML
+ * @param profile  - The ProfileData used to generate it
+ * @returns Structured ATS analysis
+ */
+export async function scoreResumeWithAI(
+  html: string,
+  profile: ProfileData,
+): Promise<AiAtsResult> {
+  const model = aiModel!;
+
+  const prompt = `You are an expert ATS (Applicant Tracking System) analyst.
+
+Analyze the following resume HTML and accompanying profile data.
+Return a JSON object matching exactly this schema — no extra keys, no markdown fences:
+
+{
+  "score": <integer 0-100>,
+  "breakdown": {
+    "contactInfo": <integer 0-100>,
+    "experience": <integer 0-100>,
+    "education": <integer 0-100>,
+    "skills": <integer 0-100>,
+    "formatting": <integer 0-100>
+  },
+  "summary": "<1-2 sentence overall assessment>",
+  "suggestions": ["<improvement 1>", …],  // max 5
+  "keywordMatches": ["<matched keyword 1>", …]
+}
+
+Scoring criteria:
+- contactInfo: name, email, phone, location, LinkedIn present and parseable
+- experience: job titles clear, dates present, quantified achievement bullets
+- education: degrees, institutions, years present
+- skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology
+- formatting: clean semantic HTML, single-column friendly, no images/charts that break ATS parsers, headings for sections
+
+The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"
+
+=== RESUME HTML ===
+${html.slice(0, 12000)}
+
+=== PROFILE DATA (JSON) ===
+${JSON.stringify({
+    fullName: profile.fullName,
+    email: profile.email,
+    phone: profile.phone,
+    location: profile.location,
+    role: profile.role,
+    targetJobTitle: profile.targetJobTitle,
+    skills: profile.skills,
+    experience: profile.experience?.map(e => ({ title: e.title, company: e.company, duration: e.duration, bulletCount: e.bullets?.length ?? 0 })),
+    education: profile.education,
+    certifications: profile.certifications?.map(c => ({ name: c.name, issuer: c.issuer })),
+    languages: profile.languages,
+  }, null, 2)}
+
+Return ONLY the JSON object, no markdown, no explanation.`;
+
+  const result = await retryGeminiCall(async (modelOverride?: string) => {
+    const response = await ai.models.generateContent({
+      model: modelOverride || model,
+      contents: prompt,
+      config: { temperature: 0.2 },
+    });
+    return response.text ?? '';
+  }, { model, context: { action: 'scoreResumeWithAI' } });
+
+  // Parse structured JSON from the response
+  const cleaned = result.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  const parsed = JSON.parse(cleaned) as AiAtsResult;
+
+  // Clamp values to valid ranges
+  parsed.score = Math.max(0, Math.min(100, Math.round(parsed.score)));
+  for (const key of Object.keys(parsed.breakdown) as Array<keyof typeof parsed.breakdown>) {
+    parsed.breakdown[key] = Math.max(0, Math.min(100, Math.round(parsed.breakdown[key])));
+  }
+  parsed.suggestions = (parsed.suggestions || []).slice(0, 5);
+  parsed.keywordMatches = parsed.keywordMatches || [];
+
+  return parsed;
+}

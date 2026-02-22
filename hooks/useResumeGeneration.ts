@@ -6,6 +6,15 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import analytics from '../lib/analytics';
 
+export interface AtsScoreData {
+  score: number;
+  summary?: string;
+  suggestions?: string[];
+  keywordMatches?: string[];
+  source: 'ai' | 'rule-based';
+  breakdown?: Record<string, number>;
+}
+
 interface UseResumeGenerationOptions {
   profileData: ProfileData;
   onHtmlGenerated?: (html: string) => void;
@@ -22,6 +31,31 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
   const [generatedHtml, setGeneratedHtml] = useState('');
   const [refinementPrompt, setRefinementPrompt] = useState('');
   const [seed] = useState(42);
+  const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
+  const [atsScoreLoading, setAtsScoreLoading] = useState(false);
+
+  /** Fire-and-forget ATS scoring after successful generation */
+  const triggerAtsScoring = useCallback(async (html: string, profile: ProfileData) => {
+    setAtsScoreLoading(true);
+    setAtsScore(null);
+    try {
+      const res = await fetch('/api/ats-score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, profile }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAtsScore(data as AtsScoreData);
+        analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
+      }
+    } catch (_err) {
+      // Non-critical — silently fail
+      console.warn('ATS scoring failed silently:', _err);
+    } finally {
+      setAtsScoreLoading(false);
+    }
+  }, []);
 
   const handleGenerate = useCallback(async () => {
     setIsGenerating(true);
@@ -40,12 +74,14 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       setRefinementPrompt('');
       analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
       onHtmlGenerated?.(html);
+      // Fire ATS scoring in background
+      triggerAtsScoring(html, profileData);
     } catch (_err) {
       showError(t('errors.generateFailed'));
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, triggerAtsScoring]);
 
   const handleRefine = useCallback(async () => {
     if (!refinementPrompt.trim()) return;
@@ -64,12 +100,14 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       setGeneratedHtml(html);
       setRefinementPrompt('');
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
+      // Re-score after refinement
+      triggerAtsScoring(html, profileData);
     } catch (_err) {
       showError(t('errors.refineFailed'));
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, triggerAtsScoring]);
 
   return {
     isGenerating,
@@ -80,6 +118,8 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     seed,
     handleGenerate,
     handleRefine,
+    atsScore,
+    atsScoreLoading,
   };
 }
 

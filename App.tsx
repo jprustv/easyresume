@@ -66,6 +66,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     seed,
     handleGenerate: rawGenerate,
     handleRefine: rawRefine,
+    atsScore,
+    atsScoreLoading,
   } = useResumeGeneration({
     profileData,
     onHtmlGenerated: () => {
@@ -297,7 +299,13 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           {/* Auth button */}
           <div className="flex items-center gap-3">
             {authLoading ? null : user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <a
+                  href="/dashboard"
+                  className="text-sm font-medium text-primary hover:text-primary-dark transition-colors"
+                >
+                  {t('dashboard.myResumes')}
+                </a>
                 <span className="text-sm text-gray-600 hidden sm:inline">{user.email}</span>
                 <button
                   onClick={() => signOut()}
@@ -442,6 +450,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         isMobile={isMobile}
         activeMobileTab={activeMobileTab}
         onMobileTabChange={setActiveMobileTab}
+        atsScore={atsScore}
+        atsScoreLoading={atsScoreLoading}
       />
 
       {/* Role Modal for 'Start from scratch' */}
