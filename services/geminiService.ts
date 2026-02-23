@@ -710,7 +710,10 @@ export async function scoreResumeWithAI(
 
   const prompt = `You are an expert ATS (Applicant Tracking System) analyst.
 
-IMPORTANT: All text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
+IMPORTANT: The resume may be written in ANY language (English, Portuguese, Spanish, etc.).
+You MUST analyze ALL sections regardless of the language they are written in.
+Look for section headings in any language (e.g., "Experience" / "Experiência", "Education" / "Educação", "Skills" / "Habilidades").
+All your text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
 
 Analyze the following resume HTML and accompanying profile data.
 Return a JSON object matching exactly this schema — no extra keys, no markdown fences:

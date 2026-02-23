@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from 'react';
-import { FileText, Send, Sparkles, X, ChevronDown } from 'lucide-react';
+import { FileText, Send, Sparkles, X, ChevronDown, Shield } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
+
+export type MobileTab = 'preview' | 'refine' | 'ats';
 
 interface PreviewModalProps {
   open: boolean;
@@ -18,8 +20,8 @@ interface PreviewModalProps {
   onRefine: () => void;
   seed: number;
   isMobile: boolean;
-  activeMobileTab: 'preview' | 'refine';
-  onMobileTabChange: (tab: 'preview' | 'refine') => void;
+  activeMobileTab: MobileTab;
+  onMobileTabChange: (tab: MobileTab) => void;
   atsScore?: AtsScoreData | null;
   atsScoreLoading?: boolean;
 }
@@ -187,6 +189,10 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                       <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} />
                     </div>
                   </div>
+                ) : activeMobileTab === 'ats' ? (
+                  <div className="flex-1 bg-white overflow-y-auto p-4">
+                    <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} expanded />
+                  </div>
                 ) : (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
                     {sidebarContent}
@@ -206,6 +212,12 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'refine' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                 >
                   <Sparkles size={18} /> {t('preview.mobileTabRefine')}
+                </button>
+                <button
+                  onClick={() => onMobileTabChange('ats')}
+                  className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'ats' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+                >
+                  <Shield size={18} /> {t('preview.mobileTabAts')}
                 </button>
               </div>
             </>

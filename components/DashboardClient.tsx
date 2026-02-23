@@ -6,12 +6,20 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import AuthModal from '../components/AuthModal';
+import PreviewModal from '../components/PreviewModal';
+import type { MobileTab } from '../components/PreviewModal';
+import { useMobileLayout } from '../hooks/useMobileLayout';
+import { computeAtsScore } from '../lib/atsScore';
+import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import type { ResumeEntry } from '../lib/resumeManager';
+import type { ProfileData } from '../types';
+import { INITIAL_PROFILE_DATA } from '../types';
 
 export default function DashboardClient() {
   const { user, loading: authLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { showError } = useNotification();
+  const isMobile = useMobileLayout();
 
   const [resumes, setResumes] = useState<ResumeEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +27,18 @@ export default function DashboardClient() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // ── Inline preview state ──────────────────────────────────────
+  const [showPreview, setShowPreview] = useState(false);
+  const [openResumeId, setOpenResumeId] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState('');
+  const [previewProfile, setPreviewProfile] = useState<ProfileData>(INITIAL_PROFILE_DATA);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [refinementPrompt, setRefinementPrompt] = useState('');
+  const [isRefining, setIsRefining] = useState(false);
+  const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
+  const [atsScoreLoading, setAtsScoreLoading] = useState(false);
+  const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
 
   const fetchResumes = useCallback(async () => {
     if (!user) return;
@@ -76,6 +96,133 @@ export default function DashboardClient() {
       });
     } catch { return dateStr; }
   };
+
+  // ── Inline preview functions ───────────────────────────────────
+
+  /** Fire AI ATS scoring in background and cache result */
+  const triggerAiScoring = useCallback(async (html: string, profile: ProfileData, resumeId: string) => {
+    setAtsScoreLoading(true);
+    try {
+      const res = await fetch('/api/ats-score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, profile, language }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAtsScore(data as AtsScoreData);
+        // Cache in DB
+        fetch(`/api/resumes/${resumeId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ats_score: data }),
+        }).catch(() => { /* silent */ });
+      }
+    } catch (_err) { /* keep rule-based */ }
+    finally { setAtsScoreLoading(false); }
+  }, [language]);
+
+  const handleOpen = useCallback(async (resume: ResumeEntry) => {
+    setShowPreview(true);
+    setPreviewLoading(true);
+    setActiveMobileTab('preview');
+    setRefinementPrompt('');
+    setOpenResumeId(resume.id);
+    setAtsScore(null);
+    setAtsScoreLoading(false);
+
+    try {
+      const res = await fetch(`/api/resumes/${resume.id}`);
+      if (!res.ok) throw new Error('Failed to load resume');
+      const { resume: full } = await res.json();
+
+      setPreviewHtml(full.html_content || '');
+      const profile = (full.profile_data || INITIAL_PROFILE_DATA) as ProfileData;
+      setPreviewProfile(profile);
+
+      // Load cached ATS score or compute rule-based
+      if (full.ats_score && full.ats_score.score != null) {
+        setAtsScore(full.ats_score as AtsScoreData);
+      } else if (full.html_content) {
+        try {
+          const ruleResult = computeAtsScore(profile);
+          setAtsScore({
+            source: 'rule-based',
+            score: ruleResult.score,
+            suggestions: ruleResult.suggestions,
+            breakdown: { ...ruleResult.breakdown },
+            keywordMatches: ruleResult.keywordMatches,
+          });
+          // Fire AI scoring in background
+          triggerAiScoring(full.html_content, profile, resume.id);
+        } catch (_e) { /* ignore */ }
+      }
+    } catch (err: any) {
+      showError(err.message || 'Failed to load resume');
+      setShowPreview(false);
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, [showError, triggerAiScoring]);
+
+  const handleRefineInDashboard = useCallback(async () => {
+    if (!refinementPrompt.trim() || !openResumeId) return;
+    setIsRefining(true);
+    try {
+      const res = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data: previewProfile,
+          userInstructions: refinementPrompt,
+          seed: 42,
+        }),
+      });
+      if (!res.ok) throw new Error('Refinement failed');
+      const { html } = await res.json();
+      setPreviewHtml(html);
+      setRefinementPrompt('');
+      if (isMobile) setActiveMobileTab('preview');
+
+      // Save updated HTML
+      await fetch('/api/resumes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeId: openResumeId,
+          htmlContent: html,
+          profileData: previewProfile,
+        }),
+      });
+
+      // Re-score: rule-based instant + AI background
+      try {
+        const ruleResult = computeAtsScore(previewProfile);
+        setAtsScore({
+          source: 'rule-based',
+          score: ruleResult.score,
+          suggestions: ruleResult.suggestions,
+          breakdown: { ...ruleResult.breakdown },
+          keywordMatches: ruleResult.keywordMatches,
+        });
+      } catch (_e) { /* ignore */ }
+      triggerAiScoring(html, previewProfile, openResumeId);
+    } catch (err: any) {
+      showError(err.message || 'Refinement failed');
+    } finally {
+      setIsRefining(false);
+    }
+  }, [refinementPrompt, openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
+
+  const handleClosePreview = useCallback(() => {
+    setShowPreview(false);
+    setOpenResumeId(null);
+    setPreviewHtml('');
+    setAtsScore(null);
+    setAtsScoreLoading(false);
+    // Refresh list in case resume was updated
+    fetchResumes();
+  }, [fetchResumes]);
 
   // ── Not authenticated ──────────────────────────────────────────
 
@@ -203,12 +350,12 @@ export default function DashboardClient() {
 
                 {/* Actions — always visible on mobile, hover-reveal on desktop */}
                 <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <a
-                    href={`/?resumeId=${r.id}`}
+                  <button
+                    onClick={() => handleOpen(r)}
                     className="text-primary text-sm font-medium hover:underline"
                   >
                     {t('dashboard.open')}
-                  </a>
+                  </button>
                   <button
                     onClick={() => { setEditingId(r.id); setEditName(r.name); }}
                     className="ml-auto p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100"
@@ -230,6 +377,24 @@ export default function DashboardClient() {
           </div>
         )}
       </main>
+
+      {/* Inline Preview Modal */}
+      <PreviewModal
+        open={showPreview}
+        onClose={handleClosePreview}
+        generatedHtml={previewHtml}
+        isFetchingPreview={previewLoading}
+        isGenerating={isRefining}
+        refinementPrompt={refinementPrompt}
+        onRefinementPromptChange={setRefinementPrompt}
+        onRefine={handleRefineInDashboard}
+        seed={42}
+        isMobile={isMobile}
+        activeMobileTab={activeMobileTab}
+        onMobileTabChange={setActiveMobileTab}
+        atsScore={atsScore}
+        atsScoreLoading={atsScoreLoading}
+      />
     </div>
   );
 }

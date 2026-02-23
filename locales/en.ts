@@ -40,6 +40,7 @@ export const en = {
     downloadFinal: "Download Final ($4.99)",
     mobileTabPreview: "Preview",
     mobileTabRefine: "Refine",
+    mobileTabAts: "ATS Score",
     aiRefinement: "AI Refinement",
     aiRefinementSubtitle: "Ask our AI to adjust the layout, fonts, or move sections around.",
     tip: "Tip:",
@@ -223,5 +224,6 @@ export const en = {
     keywords: "Keyword Matches",
     poweredByAI: "Powered by AI analysis",
     ruleBased: "Rule-based estimate",
+    refiningWithAI: "Refining with AI…",
   }
 };

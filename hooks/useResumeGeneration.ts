@@ -5,6 +5,7 @@ import { ProfileData } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
+import { computeAtsScore } from '../lib/atsScore';
 import analytics from '../lib/analytics';
 
 export interface AtsScoreData {
@@ -23,6 +24,7 @@ interface UseResumeGenerationOptions {
 
 /**
  * Encapsulates generate / refine resume state and API calls.
+ * ATS scoring: instant rule-based → AI background → cache in DB.
  */
 export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeGenerationOptions) {
   const { t, language } = useLanguage();
@@ -37,10 +39,22 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [savedResumeId, setSavedResumeId] = useState<string | null>(null);
 
-  /** Fire-and-forget ATS scoring after successful generation */
-  const triggerAtsScoring = useCallback(async (html: string, profile: ProfileData) => {
+  /** Compute instant rule-based score, then fire AI scoring in background */
+  const triggerAtsScoring = useCallback(async (html: string, profile: ProfileData, resumeId?: string | null) => {
+    // 1) Instant rule-based score (synchronous, ~1ms)
+    try {
+      const ruleResult = computeAtsScore(profile);
+      setAtsScore({
+        source: 'rule-based',
+        score: ruleResult.score,
+        suggestions: ruleResult.suggestions,
+        breakdown: { ...ruleResult.breakdown },
+        keywordMatches: ruleResult.keywordMatches,
+      });
+    } catch (_e) { /* ignore */ }
+
+    // 2) AI scoring in background (10-20s) — updates when ready
     setAtsScoreLoading(true);
-    setAtsScore(null);
     try {
       const res = await fetch('/api/ats-score', {
         method: 'POST',
@@ -51,14 +65,23 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
         const data = await res.json();
         setAtsScore(data as AtsScoreData);
         analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
+
+        // 3) Cache AI score in DB
+        const rid = resumeId || savedResumeId;
+        if (rid && user) {
+          fetch(`/api/resumes/${rid}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ats_score: data }),
+          }).catch(() => { /* silent */ });
+        }
       }
     } catch (_err) {
-      // Non-critical — silently fail
-      console.warn('ATS scoring failed silently:', _err);
+      console.warn('AI ATS scoring failed, keeping rule-based:', _err);
     } finally {
       setAtsScoreLoading(false);
     }
-  }, [language]);
+  }, [language, savedResumeId, user]);
 
   /** Auto-save resume to dashboard for authenticated users */
   const saveResumeToDashboard = useCallback(async (html: string, profile: ProfileData, existingId?: string | null) => {
@@ -107,9 +130,10 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       setRefinementPrompt('');
       analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
       onHtmlGenerated?.(html);
-      // Fire ATS scoring and auto-save in background
-      triggerAtsScoring(html, profileData);
-      saveResumeToDashboard(html, profileData, savedResumeId);
+
+      // Save first (to get the resume ID), then trigger ATS scoring
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+      triggerAtsScoring(html, profileData, rid);
     } catch (_err) {
       showError(t('errors.generateFailed'));
     } finally {
@@ -134,9 +158,10 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       setGeneratedHtml(html);
       setRefinementPrompt('');
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
-      // Re-score and auto-save after refinement
-      triggerAtsScoring(html, profileData);
-      saveResumeToDashboard(html, profileData, savedResumeId);
+
+      // Save and re-score after refinement
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+      triggerAtsScoring(html, profileData, rid);
     } catch (_err) {
       showError(t('errors.refineFailed'));
     } finally {
@@ -154,6 +179,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     handleGenerate,
     handleRefine,
     atsScore,
+    setAtsScore,
     atsScoreLoading,
     savedResumeId,
     setSavedResumeId,

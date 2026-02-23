@@ -16,6 +16,7 @@ export interface ResumeEntry {
   name: string;
   html_content?: string | null;
   profile_data?: Record<string, unknown> | null;
+  ats_score?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }
@@ -36,7 +37,7 @@ export async function listResumes(
 ): Promise<ResumeEntry[]> {
   const { data, error } = await supabase
     .from('resumes')
-    .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+    .select('id, user_id, name, created_at, updated_at')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
 
@@ -65,7 +66,7 @@ export async function createResume(
       user_id: userId,
       name: name ?? 'Untitled Resume',
     })
-    .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+    .select('id, user_id, name, created_at, updated_at')
     .single();
 
   if (error) throw new Error(error.message);

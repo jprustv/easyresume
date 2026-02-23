@@ -13,6 +13,7 @@ import LandingHero from './components/LandingHero';
 import UploadStep from './components/UploadStep';
 import SuccessView from './components/SuccessView';
 import PreviewModal from './components/PreviewModal';
+import type { MobileTab } from './components/PreviewModal';
 import FeedbackModal from './components/FeedbackModal';
 import AuthModal from './components/AuthModal';
 
@@ -52,7 +53,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [successUserId, setSuccessUserId] = useState<string | null>(null);
   const [isDownloadingFinal, setIsDownloadingFinal] = useState(false);
   const [isFetchingPreview, setIsFetchingPreview] = useState(false);
-  const [activeMobileTab, setActiveMobileTab] = useState<'preview' | 'refine'>('preview');
+  const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -67,6 +68,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     handleGenerate: rawGenerate,
     handleRefine: rawRefine,
     atsScore,
+    setAtsScore,
     atsScoreLoading,
   } = useResumeGeneration({
     profileData,
@@ -180,6 +182,10 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
             if (resume?.html_content) {
               setGeneratedHtml(resume.html_content);
               setShowPreviewModal(true);
+            }
+            // Load cached ATS score
+            if (resume?.ats_score && resume.ats_score.score != null) {
+              setAtsScore(resume.ats_score);
             }
           }
         } catch (_err) {

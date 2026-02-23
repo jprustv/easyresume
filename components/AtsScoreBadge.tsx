@@ -64,8 +64,8 @@ const AtsScoreBadge: React.FC<AtsScoreBadgeProps> = ({ score, loading, inline, e
   const { t } = useLanguage();
   const [selfExpanded, setSelfExpanded] = React.useState(false);
 
-  // ── Loading state (all modes) ────────────────────────────────
-  if (loading) {
+  // ── Loading without any existing score ───────────────────────
+  if (loading && !score) {
     return (
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <Loader2 size={16} className="animate-spin" />
@@ -87,6 +87,9 @@ const AtsScoreBadge: React.FC<AtsScoreBadgeProps> = ({ score, loading, inline, e
     return null;
   }
 
+  // When loading === true AND score exists → AI is refining, show existing score with indicator
+  const refining = loading && !!score;
+
   // ── Inline / Header mode ─────────────────────────────────────
   if (inline) {
     return (
@@ -103,6 +106,7 @@ const AtsScoreBadge: React.FC<AtsScoreBadgeProps> = ({ score, loading, inline, e
             <span className={`text-sm font-semibold ${scoreColor(score.score)}`}>
               {t('ats.title')}
             </span>
+            {refining && <Loader2 size={12} className="animate-spin text-gray-400 ml-1" />}
           </div>
           {score.summary && (
             <p className="text-xs text-gray-500 mt-0.5 line-clamp-1 truncate">{score.summary}</p>
@@ -167,8 +171,12 @@ const AtsScoreBadge: React.FC<AtsScoreBadgeProps> = ({ score, loading, inline, e
         )}
 
         {/* Source tag */}
-        <p className="text-[10px] text-gray-400">
-          {score.source === 'ai' ? t('ats.poweredByAI') : t('ats.ruleBased')}
+        <p className="text-[10px] text-gray-400 flex items-center gap-1">
+          {refining ? (
+            <><Loader2 size={10} className="animate-spin" /> {t('ats.refiningWithAI')}</>
+          ) : (
+            score.source === 'ai' ? t('ats.poweredByAI') : t('ats.ruleBased')
+          )}
         </p>
       </div>
     );

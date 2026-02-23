@@ -23,7 +23,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id: resumeId } = await context.params;
     const { data, error } = await supabase
       .from('resumes')
-      .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
+      .select('id, user_id, name, html_content, profile_data, ats_score, created_at, updated_at')
       .eq('id', resumeId)
       .eq('user_id', user.id)
       .single();
@@ -51,12 +51,25 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { id: resumeId } = await context.params;
     const body = await request.json().catch(() => ({}));
     const name = body.name as string | undefined;
+    const atsScoreData = body.ats_score as Record<string, unknown> | undefined;
 
-    if (!name) {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    if (!name && !atsScoreData) {
+      return NextResponse.json({ error: 'Name or ats_score is required' }, { status: 400 });
     }
 
-    await renameResume(supabase, user.id, resumeId, name);
+    if (name) {
+      await renameResume(supabase, user.id, resumeId, name);
+    }
+
+    if (atsScoreData) {
+      const { error } = await supabase
+        .from('resumes')
+        .update({ ats_score: atsScoreData, updated_at: new Date().toISOString() })
+        .eq('id', resumeId)
+        .eq('user_id', user.id);
+      if (error) throw new Error(error.message);
+    }
+
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error('PATCH /api/resumes/[id] error:', err);

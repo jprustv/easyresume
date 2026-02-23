@@ -40,6 +40,7 @@ export const pt = {
     downloadFinal: "Baixar Final (R$ 29,90)",
     mobileTabPreview: "Prévia",
     mobileTabRefine: "Refinar",
+    mobileTabAts: "Nota ATS",
     aiRefinement: "Refinamento com IA",
     aiRefinementSubtitle: "Peça à nossa IA para ajustar o layout, fontes ou mover seções.",
     tip: "Dica:",
@@ -222,5 +223,6 @@ export const pt = {
     keywords: "Palavras-chave encontradas",
     poweredByAI: "Análise por IA",
     ruleBased: "Estimativa baseada em regras",
+    refiningWithAI: "Refinando com IA…",
   }
 };
