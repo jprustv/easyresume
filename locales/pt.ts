@@ -11,6 +11,18 @@ export const pt = {
     resumeStrengthText: "Polido e pronto para recrutadores",
     tailoredToRole: "Adaptado para cada vaga",
     askAi: "Peça à IA para melhorar qualquer seção...",
+    atsExcellent: "Excelente para a vaga",
+    mock: {
+      about: "Sobre Mim",
+      aboutText: "Analista de Dados Sênior com mais de 9 anos de experiência usando dados para impulsionar decisões estratégicas em ambientes de alto crescimento. Capacidade comprovada de traduzir dados complexos em insights acionáveis que melhoram o desempenho e aumentam a receita.",
+      experience: "Experiência",
+      present: "Atual",
+      bullet1: "Criou dashboards em tempo real reduzindo o tempo de relatórios executivos em 40%.",
+      bullet2: "Liderou programa de testes A/B que aumentou taxas de conversão em 18%.",
+      bullet3: "Automatizou pipelines ETL processando 2M+ registros diários com 99,9% de precisão.",
+      education: "Educação",
+      skills: "Habilidades",
+    },
   },
   upload: {
     title: "Crie um currículo de destaque em minutos",
