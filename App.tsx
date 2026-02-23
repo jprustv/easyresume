@@ -70,6 +70,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     atsScore,
     setAtsScore,
     atsScoreLoading,
+    savedResumeId,
   } = useResumeGeneration({
     profileData,
     onHtmlGenerated: () => {
@@ -491,6 +492,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         onMobileTabChange={setActiveMobileTab}
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
+        savedResumeId={savedResumeId}
       />
 
       {/* Role Modal for 'Start from scratch' */}

@@ -17,17 +17,18 @@ export async function POST(req: NextRequest) {
 
   const arrayBuffer = await file.arrayBuffer();
   const htmlContent = formData.get('html') as string | null;
+  const existingResumeId = formData.get('existingResumeId') as string | null;
 
-    // Generate a unique resume ID so we never overwrite previous files
-    const resumeId = randomUUID();
+    // If the client sent an existing resume ID, reuse it (avoids creating blank duplicates)
+    const resumeId = existingResumeId || randomUUID();
     const storagePath = `${userId}/resumes/${resumeId}.pdf`;
 
-    // Upload to Supabase Storage (Private Bucket) without upsert
+    // Upload to Supabase Storage (Private Bucket), upsert when reusing existing
     const { error: uploadError } = await supabaseAdmin.storage
       .from('resumes')
       .upload(storagePath, arrayBuffer, {
         contentType: 'application/pdf',
-        upsert: false,
+        upsert: !!existingResumeId,
       });
 
     if (uploadError) {
@@ -36,22 +37,41 @@ export async function POST(req: NextRequest) {
       throw new Error('Upload failed');
     }
 
-    // Record this resume in the database so it can be linked to payments later
-    const { error: dbError, data: resumeRow } = await supabaseAdmin
-      .from('resumes')
-      .insert({
-        id: resumeId,
-        user_id: userId,
-        storage_path: storagePath,
-        status: 'generated',
-      })
-      .select('id')
-      .single();
+    // Record / update this resume in the database so it can be linked to payments later
+    let resumeRow: { id: string };
+    if (existingResumeId) {
+      // Update existing resume's storage path
+      const { error: dbError, data } = await supabaseAdmin
+        .from('resumes')
+        .update({ storage_path: storagePath, status: 'generated' })
+        .eq('id', existingResumeId)
+        .select('id')
+        .single();
 
-    if (dbError) {
-      console.error('Supabase DB Error (resumes insert):', dbError);
-      try { Sentry.captureException(dbError); await Sentry.flush(2000); } catch {}
-      throw new Error('Resume record creation failed');
+      if (dbError || !data) {
+        console.error('Supabase DB Error (resumes update):', dbError);
+        try { Sentry.captureException(dbError); await Sentry.flush(2000); } catch {}
+        throw new Error('Resume record update failed');
+      }
+      resumeRow = data;
+    } else {
+      const { error: dbError, data } = await supabaseAdmin
+        .from('resumes')
+        .insert({
+          id: resumeId,
+          user_id: userId,
+          storage_path: storagePath,
+          status: 'generated',
+        })
+        .select('id')
+        .single();
+
+      if (dbError || !data) {
+        console.error('Supabase DB Error (resumes insert):', dbError);
+        try { Sentry.captureException(dbError); await Sentry.flush(2000); } catch {}
+        throw new Error('Resume record creation failed');
+      }
+      resumeRow = data;
     }
 
     // Optionally store the preview HTML alongside the PDF so it's available on success pages
@@ -64,7 +84,7 @@ export async function POST(req: NextRequest) {
         const htmlBuffer = Buffer.from(htmlContent, 'utf8');
         const { error: htmlUploadError } = await supabaseAdmin.storage
           .from('resumes')
-          .upload(htmlPath, htmlBuffer, { contentType: 'text/html', upsert: false });
+          .upload(htmlPath, htmlBuffer, { contentType: 'text/html', upsert: !!existingResumeId });
 
         if (htmlUploadError) {
           console.warn('Failed to upload preview HTML', htmlUploadError);

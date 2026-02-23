@@ -24,6 +24,8 @@ interface PreviewModalProps {
   onMobileTabChange: (tab: MobileTab) => void;
   atsScore?: AtsScoreData | null;
   atsScoreLoading?: boolean;
+  /** Existing resume ID in the database (used for checkout to avoid duplicate entries) */
+  savedResumeId?: string | null;
 }
 
 type SidebarSection = 'ats' | 'refine';
@@ -48,6 +50,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   onMobileTabChange,
   atsScore,
   atsScoreLoading,
+  savedResumeId,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>('refine');
@@ -159,6 +162,57 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
     </div>
   );
 
+  /** Mobile-only: refinement section without ATS accordion (ATS has its own tab) */
+  const mobileRefineContent = (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 overflow-y-auto px-4">
+        <div className="pt-3">
+          <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-1">
+            <Sparkles size={18} className="text-amber-500 fill-amber-500" />
+            {t('preview.aiRefinement')}
+          </h3>
+          <p className="text-xs text-gray-500 mb-3 leading-relaxed">
+            {t('preview.aiRefinementSubtitle')}
+          </p>
+        </div>
+        <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-blue-800 mb-3">
+          <strong>{t('preview.tip')}</strong> {t('preview.tipText')}{' '}
+          <em>{t('preview.tipExample')}</em>.
+        </div>
+      </div>
+      <div className="p-4 border-t bg-white mt-auto">
+        <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">
+          {t('preview.refinementPrompt')}
+        </label>
+        <div className="relative">
+          <textarea
+            value={refinementPrompt}
+            onChange={(e) => onRefinementPromptChange(e.target.value)}
+            placeholder={t('preview.placeholder')}
+            className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-28 border outline-none transition-all"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                onRefine();
+              }
+            }}
+          />
+          <button
+            onClick={onRefine}
+            disabled={isGenerating || !refinementPrompt}
+            className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
+          >
+            {isGenerating ? (
+              <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
+            ) : (
+              <Send size={18} />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6 transition-opacity duration-300 animate-fade-in">
       <div className="bg-white rounded-2xl shadow-2xl w-[90vw] h-[90vh] flex flex-col overflow-hidden relative ring-1 ring-white/10">
@@ -186,7 +240,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 {activeMobileTab === 'preview' ? (
                   <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                     <div className="w-full max-w-[640px] flex flex-col">
-                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} />
+                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
                     </div>
                   </div>
                 ) : activeMobileTab === 'ats' ? (
@@ -195,7 +249,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   </div>
                 ) : (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
-                    {sidebarContent}
+                    {mobileRefineContent}
                   </div>
                 )}
               </div>
@@ -226,7 +280,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               {/* Desktop: Preview Pane */}
               <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                 <div className="w-full flex flex-col">
-                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} />
+                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
                 </div>
               </div>
               {/* Desktop: Sidebar */}

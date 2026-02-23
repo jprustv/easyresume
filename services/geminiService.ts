@@ -737,7 +737,7 @@ Scoring criteria:
 - experience: job titles clear, dates present, quantified achievement bullets
 - education: degrees, institutions, years present
 - skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology
-- formatting: clean semantic HTML, single-column friendly, no images/charts that break ATS parsers, headings for sections
+- formatting: clean semantic HTML, single-column friendly, headings for sections. NOTE: base64-encoded images (e.g. profile photos, certification badges) are acceptable and should NOT be penalized — they do not break ATS parsers
 
 The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"
 
@@ -829,7 +829,7 @@ Scoring criteria:
 - experience: job titles clear, dates present, quantified achievement bullets
 - education: degrees, institutions, years present
 - skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology
-- formatting: set to 80 by default (we generate clean HTML), penalize if profile data suggests issues
+- formatting: set to 80 by default (we generate clean HTML), penalize if profile data suggests issues. NOTE: base64-encoded images (e.g. profile photos, certification badges) are acceptable and should NOT be penalized
 
 The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"
 

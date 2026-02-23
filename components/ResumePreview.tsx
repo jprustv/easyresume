@@ -10,9 +10,10 @@ interface ResumePreviewProps {
   htmlContent: string;
   hideHeader?: boolean;
   isPreviewLoading?: boolean;
+  savedResumeId?: string | null;
 }
 
-const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false }) => {
+const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId }) => {
   const { language, t } = useLanguage();
   const { showError } = useNotification();
   const { user } = useAuth();
@@ -172,6 +173,8 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       formData.append('type', 'final');
   // Attach the generated HTML so the server can persist it for previewing after redirect
   formData.append('html', htmlContent);
+      // Reuse existing resume entry instead of creating a blank duplicate
+      if (savedResumeId) formData.append('existingResumeId', savedResumeId);
 
       const uploadRes = await fetch('/api/upload', {
         method: 'POST',

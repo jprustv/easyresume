@@ -51,6 +51,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'DB Update Failed' }, { status: 500 });
       }
 
+      // Mark the resume itself as paid so the dashboard can show a download action
+      const { error: statusError } = await supabaseAdmin
+        .from('resumes')
+        .update({ status: 'paid' })
+        .eq('id', resumeId);
+      if (statusError) {
+        console.error('Failed to update resume status to paid:', statusError);
+        try { Sentry.captureException(statusError); await Sentry.flush(2000); } catch {}
+      }
+
       // Send Email Notification via Resend
       if (customerEmail) {
         const downloadUrl = `${process.env.NEXT_PUBLIC_APP_URL}/?payment_success=true&resumeId=${resumeId}`;

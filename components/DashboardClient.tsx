@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Plus, Pencil, Trash2, Loader2, LogIn, ArrowLeft } from 'lucide-react';
+import { FileText, Plus, Pencil, Trash2, Loader2, LogIn, ArrowLeft, Download } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -326,16 +326,29 @@ export default function DashboardClient() {
 
                 <p className="text-xs text-gray-400 mb-4">
                   {t('dashboard.lastUpdated')} {formatDate(r.updated_at || r.created_at)}
+                  {r.status === 'paid' && (
+                    <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-green-100 text-green-700">{t('dashboard.paidBadge')}</span>
+                  )}
                 </p>
 
                 {/* Actions — always visible on mobile, hover-reveal on desktop */}
                 <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={() => handleOpen(r)}
-                    className="text-primary text-sm font-medium hover:underline"
-                  >
-                    {t('dashboard.open')}
-                  </button>
+                  {r.status === 'paid' ? (
+                    <a
+                      href={`/?payment_success=true&resumeId=${r.id}`}
+                      className="text-green-600 text-sm font-medium hover:underline flex items-center gap-1"
+                    >
+                      <Download size={14} />
+                      {t('dashboard.download')}
+                    </a>
+                  ) : (
+                    <button
+                      onClick={() => handleOpen(r)}
+                      className="text-primary text-sm font-medium hover:underline"
+                    >
+                      {t('dashboard.open')}
+                    </button>
+                  )}
                   <button
                     onClick={() => { setEditingId(r.id); setEditName(r.name); }}
                     className="ml-auto p-1.5 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100"

@@ -215,6 +215,8 @@ export const en = {
     signInRequired: "Sign in to continue",
     signInDescription: "You need to be signed in to manage your resumes.",
     myResumes: "My Resumes",
+    download: "Download",
+    paidBadge: "Paid",
   }
   ,
   ats: {

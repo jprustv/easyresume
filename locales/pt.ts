@@ -214,6 +214,8 @@ export const pt = {
     signInRequired: "Entre para continuar",
     signInDescription: "Você precisa estar logado para gerenciar seus currículos.",
     myResumes: "Meus Currículos",
+    download: "Baixar",
+    paidBadge: "Pago",
   }
   ,
   ats: {

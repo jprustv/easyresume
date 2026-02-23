@@ -13,7 +13,10 @@ jest.mock('next/headers', () => ({
 jest.mock('../../lib/supabase', () => ({
   supabaseAdmin: {
     from: jest.fn(() => ({
-      upsert: jest.fn(async () => ({ error: null }))
+      upsert: jest.fn(async () => ({ error: null })),
+      update: jest.fn(() => ({
+        eq: jest.fn(async () => ({ error: null }))
+      }))
     }))
   }
 }));
