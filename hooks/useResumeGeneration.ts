@@ -5,7 +5,6 @@ import { ProfileData } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
-import { computeAtsScore } from '../lib/atsScore';
 import analytics from '../lib/analytics';
 
 export interface AtsScoreData {
@@ -24,7 +23,13 @@ interface UseResumeGenerationOptions {
 
 /**
  * Encapsulates generate / refine resume state and API calls.
- * ATS scoring: instant rule-based → AI background → cache in DB.
+ *
+ * Generation: fires resume generation + AI ATS scoring in parallel,
+ * waits for both before opening the preview modal.
+ *
+ * Refinement: generates the new HTML, then re-scores in background
+ * with the updated HTML so the user sees the old ATS score until
+ * the new one arrives.
  */
 export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeGenerationOptions) {
   const { t, language } = useLanguage();
@@ -38,50 +43,6 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [savedResumeId, setSavedResumeId] = useState<string | null>(null);
-
-  /** Compute instant rule-based score, then fire AI scoring in background */
-  const triggerAtsScoring = useCallback(async (html: string, profile: ProfileData, resumeId?: string | null) => {
-    // 1) Instant rule-based score (synchronous, ~1ms)
-    try {
-      const ruleResult = computeAtsScore(profile);
-      setAtsScore({
-        source: 'rule-based',
-        score: ruleResult.score,
-        suggestions: ruleResult.suggestions,
-        breakdown: { ...ruleResult.breakdown },
-        keywordMatches: ruleResult.keywordMatches,
-      });
-    } catch (_e) { /* ignore */ }
-
-    // 2) AI scoring in background (10-20s) — updates when ready
-    setAtsScoreLoading(true);
-    try {
-      const res = await fetch('/api/ats-score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html, profile, language }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAtsScore(data as AtsScoreData);
-        analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
-
-        // 3) Cache AI score in DB
-        const rid = resumeId || savedResumeId;
-        if (rid && user) {
-          fetch(`/api/resumes/${rid}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ats_score: data }),
-          }).catch(() => { /* silent */ });
-        }
-      }
-    } catch (_err) {
-      console.warn('AI ATS scoring failed, keeping rule-based:', _err);
-    } finally {
-      setAtsScoreLoading(false);
-    }
-  }, [language, savedResumeId, user]);
 
   /** Auto-save resume to dashboard for authenticated users */
   const saveResumeToDashboard = useCallback(async (html: string, profile: ProfileData, existingId?: string | null) => {
@@ -113,38 +74,89 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     return null;
   }, [user]);
 
+  /** Cache ATS score in DB (fire-and-forget) */
+  const cacheAtsScore = useCallback((resumeId: string | null | undefined, scoreData: AtsScoreData) => {
+    if (!resumeId || !user) return;
+    fetch(`/api/resumes/${resumeId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ats_score: scoreData }),
+    }).catch(() => { /* silent */ });
+  }, [user]);
+
+  /**
+   * Generate resume + ATS score in parallel.
+   * Modal opens only after BOTH resolve.
+   */
   const handleGenerate = useCallback(async () => {
     setIsGenerating(true);
+    setAtsScore(null);
     analytics.trackEvent('generate_resume_start', { language });
+
     try {
-      const response = await fetch('/api/generate-resume', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
-      });
+      // Fire both requests in parallel
+      const [resumeResult, atsResult] = await Promise.allSettled([
+        // 1) Resume generation
+        fetch('/api/generate-resume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
+        }).then(async (res) => {
+          if (!res.ok) throw new Error('Failed to generate resume');
+          return res.json();
+        }),
+        // 2) AI ATS scoring from profile data (no HTML needed)
+        fetch('/api/ats-score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile: profileData, language }),
+        }).then(async (res) => {
+          if (!res.ok) throw new Error('ATS scoring failed');
+          return res.json();
+        }),
+      ]);
 
-      if (!response.ok) throw new Error('Failed to generate resume');
+      // Resume generation is critical — fail if it didn't succeed
+      if (resumeResult.status === 'rejected') {
+        throw resumeResult.reason;
+      }
 
-      const { html } = await response.json();
+      const { html } = resumeResult.value;
       setGeneratedHtml(html);
       setRefinementPrompt('');
       analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
+
+      // ATS score is nice-to-have — use it if available
+      if (atsResult.status === 'fulfilled') {
+        const scoreData = atsResult.value as AtsScoreData;
+        setAtsScore(scoreData);
+        analytics.trackEvent('ats_score_received', { score: scoreData.score, source: scoreData.source });
+      }
+
+      // Open the modal now that both are done
       onHtmlGenerated?.(html);
 
-      // Save first (to get the resume ID), then trigger ATS scoring
+      // Background: save to dashboard + cache ATS score
       const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
-      triggerAtsScoring(html, profileData, rid);
+      if (atsResult.status === 'fulfilled') {
+        cacheAtsScore(rid || savedResumeId, atsResult.value as AtsScoreData);
+      }
     } catch (_err) {
       showError(t('errors.generateFailed'));
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, triggerAtsScoring, saveResumeToDashboard, savedResumeId]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, savedResumeId, cacheAtsScore]);
 
+  /**
+   * Refine the resume, then re-score ATS in background with the new HTML.
+   * The old ATS score stays visible until the new one arrives.
+   */
   const handleRefine = useCallback(async () => {
     if (!refinementPrompt.trim()) return;
     setIsGenerating(true);
     analytics.trackEvent('refine_resume_start', { language });
+
     try {
       const response = await fetch('/api/generate-resume', {
         method: 'POST',
@@ -159,15 +171,32 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       setRefinementPrompt('');
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
 
-      // Save and re-score after refinement
+      // Save to dashboard
       const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
-      triggerAtsScoring(html, profileData, rid);
+
+      // Re-score in background with the new HTML (user sees old score meanwhile)
+      setAtsScoreLoading(true);
+      fetch('/api/ats-score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, profile: profileData, language }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            const data = await res.json();
+            setAtsScore(data as AtsScoreData);
+            analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
+            cacheAtsScore(rid || savedResumeId, data as AtsScoreData);
+          }
+        })
+        .catch(() => { /* keep existing score */ })
+        .finally(() => setAtsScoreLoading(false));
     } catch (_err) {
       showError(t('errors.refineFailed'));
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, triggerAtsScoring, saveResumeToDashboard, savedResumeId]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, savedResumeId, cacheAtsScore]);
 
   return {
     isGenerating,

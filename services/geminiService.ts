@@ -784,3 +784,98 @@ Return ONLY the JSON object, no markdown, no explanation.`;
 
   return parsed;
 }
+
+/**
+ * Use Gemini to produce a detailed ATS compatibility analysis from profile
+ * data alone (no HTML required). This can run in parallel with resume
+ * generation since it only needs the same profile payload.
+ *
+ * @param profile  - The ProfileData to evaluate
+ * @param language - Language code for the response ('en' | 'pt')
+ * @returns Structured ATS analysis (same shape as scoreResumeWithAI)
+ */
+export async function scoreProfileWithAI(
+  profile: ProfileData,
+  language: string = 'en',
+): Promise<AiAtsResult> {
+  const model = aiModel!;
+
+  const prompt = `You are an expert ATS (Applicant Tracking System) analyst.
+
+IMPORTANT: The profile data may contain text in ANY language (English, Portuguese, Spanish, etc.).
+You MUST analyze ALL fields regardless of the language they are written in.
+All your text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
+
+Analyze the following resume profile data and evaluate how well it would perform
+when processed by Applicant Tracking Systems.
+Return a JSON object matching exactly this schema — no extra keys, no markdown fences:
+
+{
+  "score": <integer 0-100>,
+  "breakdown": {
+    "contactInfo": <integer 0-100>,
+    "experience": <integer 0-100>,
+    "education": <integer 0-100>,
+    "skills": <integer 0-100>,
+    "formatting": <integer 0-100>
+  },
+  "summary": "<1-2 sentence overall assessment>",
+  "suggestions": ["<improvement 1>", …],  // max 5
+  "keywordMatches": ["<matched keyword 1>", …]
+}
+
+Scoring criteria:
+- contactInfo: name, email, phone, location, LinkedIn present and parseable
+- experience: job titles clear, dates present, quantified achievement bullets
+- education: degrees, institutions, years present
+- skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology
+- formatting: set to 80 by default (we generate clean HTML), penalize if profile data suggests issues
+
+The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"
+
+=== PROFILE DATA (JSON) ===
+${JSON.stringify({
+    fullName: profile.fullName,
+    email: profile.email,
+    phone: profile.phone,
+    location: profile.location,
+    linkedinUrl: profile.linkedinUrl,
+    role: profile.role,
+    targetJobTitle: profile.targetJobTitle,
+    aboutBullets: profile.aboutBullets,
+    skills: profile.skills,
+    experience: profile.experience?.map(e => ({
+      title: e.title,
+      company: e.company,
+      duration: e.duration,
+      bullets: e.bullets,
+    })),
+    education: profile.education,
+    certifications: profile.certifications?.map(c => ({ name: c.name, issuer: c.issuer })),
+    languages: profile.languages,
+    courses: profile.courses,
+  }, null, 2)}
+
+Return ONLY the JSON object, no markdown, no explanation.`;
+
+  const result = await retryGeminiCall(async (modelOverride?: string) => {
+    const response = await ai.models.generateContent({
+      model: modelOverride || model,
+      contents: prompt,
+      config: { temperature: 0.2 },
+    });
+    return response.text ?? '';
+  }, { model, context: { action: 'scoreProfileWithAI' } });
+
+  const cleaned = result.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  const parsed = JSON.parse(cleaned) as AiAtsResult;
+
+  parsed.score = Math.max(0, Math.min(100, Math.round(parsed.score)));
+  for (const key of Object.keys(parsed.breakdown) as Array<keyof typeof parsed.breakdown>) {
+    parsed.breakdown[key] = Math.max(0, Math.min(100, Math.round(parsed.breakdown[key])));
+  }
+  parsed.suggestions = (parsed.suggestions || []).slice(0, 5);
+  parsed.keywordMatches = parsed.keywordMatches || [];
+
+  return parsed;
+}

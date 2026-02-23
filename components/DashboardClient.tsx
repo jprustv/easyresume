@@ -9,7 +9,6 @@ import AuthModal from '../components/AuthModal';
 import PreviewModal from '../components/PreviewModal';
 import type { MobileTab } from '../components/PreviewModal';
 import { useMobileLayout } from '../hooks/useMobileLayout';
-import { computeAtsScore } from '../lib/atsScore';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import type { ResumeEntry } from '../lib/resumeManager';
 import type { ProfileData } from '../types';
@@ -100,13 +99,15 @@ export default function DashboardClient() {
   // ── Inline preview functions ───────────────────────────────────
 
   /** Fire AI ATS scoring in background and cache result */
-  const triggerAiScoring = useCallback(async (html: string, profile: ProfileData, resumeId: string) => {
+  const triggerAiScoring = useCallback(async (profile: ProfileData, resumeId: string, html?: string) => {
     setAtsScoreLoading(true);
     try {
+      const payload: Record<string, unknown> = { profile, language };
+      if (html) payload.html = html;
       const res = await fetch('/api/ats-score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html, profile, language }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         const data = await res.json();
@@ -118,7 +119,7 @@ export default function DashboardClient() {
           body: JSON.stringify({ ats_score: data }),
         }).catch(() => { /* silent */ });
       }
-    } catch (_err) { /* keep rule-based */ }
+    } catch (_err) { /* silent */ }
     finally { setAtsScoreLoading(false); }
   }, [language]);
 
@@ -140,22 +141,11 @@ export default function DashboardClient() {
       const profile = (full.profile_data || INITIAL_PROFILE_DATA) as ProfileData;
       setPreviewProfile(profile);
 
-      // Load cached ATS score or compute rule-based
+      // Load cached ATS score, or fire AI scoring in background
       if (full.ats_score && full.ats_score.score != null) {
         setAtsScore(full.ats_score as AtsScoreData);
-      } else if (full.html_content) {
-        try {
-          const ruleResult = computeAtsScore(profile);
-          setAtsScore({
-            source: 'rule-based',
-            score: ruleResult.score,
-            suggestions: ruleResult.suggestions,
-            breakdown: { ...ruleResult.breakdown },
-            keywordMatches: ruleResult.keywordMatches,
-          });
-          // Fire AI scoring in background
-          triggerAiScoring(full.html_content, profile, resume.id);
-        } catch (_e) { /* ignore */ }
+      } else {
+        triggerAiScoring(profile, resume.id, full.html_content || undefined);
       }
     } catch (err: any) {
       showError(err.message || 'Failed to load resume');
@@ -195,18 +185,8 @@ export default function DashboardClient() {
         }),
       });
 
-      // Re-score: rule-based instant + AI background
-      try {
-        const ruleResult = computeAtsScore(previewProfile);
-        setAtsScore({
-          source: 'rule-based',
-          score: ruleResult.score,
-          suggestions: ruleResult.suggestions,
-          breakdown: { ...ruleResult.breakdown },
-          keywordMatches: ruleResult.keywordMatches,
-        });
-      } catch (_e) { /* ignore */ }
-      triggerAiScoring(html, previewProfile, openResumeId);
+      // Re-score with AI in background (old score stays visible)
+      triggerAiScoring(previewProfile, openResumeId, html);
     } catch (err: any) {
       showError(err.message || 'Refinement failed');
     } finally {

@@ -1,11 +1,13 @@
 /**
- * POST /api/ats-score — AI-powered ATS scoring for a generated resume.
+ * POST /api/ats-score — AI-powered ATS scoring for a resume.
  *
- * Accepts { html, profile, language? } and returns a structured ATS analysis using Gemini.
+ * Accepts { profile, language?, html? }:
+ * - With html + profile: scores the generated HTML resume (used after refinement)
+ * - With profile only: scores from profile data (used in parallel with generation)
  * Falls back to the deterministic scorer if the AI call fails.
  */
 import { NextResponse } from 'next/server';
-import { scoreResumeWithAI } from '../../../services/geminiService';
+import { scoreResumeWithAI, scoreProfileWithAI } from '../../../services/geminiService';
 import { computeAtsScore } from '../../../lib/atsScore';
 import type { ProfileData } from '../../../types';
 
@@ -16,15 +18,18 @@ export async function POST(request: Request) {
     const profile = body.profile as ProfileData | undefined;
     const language = (body.language as string) || 'en';
 
-    if (!html || !profile) {
+    if (!profile) {
       return NextResponse.json(
-        { error: 'Both html and profile are required' },
+        { error: 'profile is required' },
         { status: 400 },
       );
     }
 
     try {
-      const aiResult = await scoreResumeWithAI(html, profile, language);
+      // Use HTML-based scorer when HTML is available, otherwise profile-only
+      const aiResult = html
+        ? await scoreResumeWithAI(html, profile, language)
+        : await scoreProfileWithAI(profile, language);
       return NextResponse.json({ source: 'ai', ...aiResult });
     } catch (aiErr) {
       console.warn('AI ATS scoring failed, falling back to rule-based:', aiErr);
@@ -38,7 +43,7 @@ export async function POST(request: Request) {
           : 'AI scoring unavailable — showing rule-based estimate.',
         breakdown: {
           ...fallback.breakdown,
-          formatting: 75, // assume decent formatting since we generated it
+          formatting: 75,
         },
       });
     }
