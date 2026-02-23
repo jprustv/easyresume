@@ -339,7 +339,7 @@ export default function DashboardClient() {
                       className="text-green-600 text-sm font-medium hover:underline flex items-center gap-1"
                     >
                       <Download size={14} />
-                      {t('dashboard.download')}
+                      {t('dashboard.open')}
                     </a>
                   ) : (
                     <button

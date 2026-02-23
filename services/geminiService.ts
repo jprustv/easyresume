@@ -715,6 +715,10 @@ You MUST analyze ALL sections regardless of the language they are written in.
 Look for section headings in any language (e.g., "Experience" / "Experiência", "Education" / "Educação", "Skills" / "Habilidades").
 All your text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
 
+CRITICAL RULES:
+- Today's date is ${new Date().toISOString().slice(0, 10)}. Use this to determine whether dates are in the past or future.
+- NEVER reference internal JSON field names (e.g. "aboutBullets", "targetJobTitle", "bulletCount") in your output. Always use natural, user-friendly language instead (e.g. "professional summary", "desired role", "achievement descriptions").
+
 Analyze the following resume HTML and accompanying profile data.
 Return a JSON object matching exactly this schema — no extra keys, no markdown fences:
 
@@ -751,9 +755,9 @@ ${JSON.stringify({
     phone: profile.phone,
     location: profile.location,
     role: profile.role,
-    targetJobTitle: profile.targetJobTitle,
+    desiredRole: profile.targetJobTitle,
     skills: profile.skills,
-    experience: profile.experience?.map(e => ({ title: e.title, company: e.company, duration: e.duration, bulletCount: e.bullets?.length ?? 0 })),
+    experience: profile.experience?.map(e => ({ title: e.title, company: e.company, duration: e.duration, achievementCount: e.bullets?.length ?? 0 })),
     education: profile.education,
     certifications: profile.certifications?.map(c => ({ name: c.name, issuer: c.issuer })),
     languages: profile.languages,
@@ -806,6 +810,10 @@ IMPORTANT: The profile data may contain text in ANY language (English, Portugues
 You MUST analyze ALL fields regardless of the language they are written in.
 All your text output (summary, suggestions) MUST be written in ${language === 'pt' ? 'Brazilian Portuguese (PT-BR)' : 'English'}.
 
+CRITICAL RULES:
+- Today's date is ${new Date().toISOString().slice(0, 10)}. Use this to determine whether dates are in the past or future.
+- NEVER reference internal JSON field names (e.g. "aboutBullets", "targetJobTitle", "bulletCount") in your output. Always use natural, user-friendly language instead (e.g. "professional summary", "desired role", "achievement descriptions").
+
 Analyze the following resume profile data and evaluate how well it would perform
 when processed by Applicant Tracking Systems.
 Return a JSON object matching exactly this schema — no extra keys, no markdown fences:
@@ -841,8 +849,8 @@ ${JSON.stringify({
     location: profile.location,
     linkedinUrl: profile.linkedinUrl,
     role: profile.role,
-    targetJobTitle: profile.targetJobTitle,
-    aboutBullets: profile.aboutBullets,
+    desiredRole: profile.targetJobTitle,
+    professionalSummary: profile.aboutBullets,
     skills: profile.skills,
     experience: profile.experience?.map(e => ({
       title: e.title,

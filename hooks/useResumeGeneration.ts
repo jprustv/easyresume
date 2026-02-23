@@ -133,11 +133,13 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
         analytics.trackEvent('ats_score_received', { score: scoreData.score, source: scoreData.source });
       }
 
-      // Open the modal now that both are done
+      // Save to dashboard BEFORE opening the modal so savedResumeId is set
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+
+      // Open the modal now that both are done and resume is saved
       onHtmlGenerated?.(html);
 
-      // Background: save to dashboard + cache ATS score
-      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+      // Cache ATS score in DB (fire-and-forget)
       if (atsResult.status === 'fulfilled') {
         cacheAtsScore(rid || savedResumeId, atsResult.value as AtsScoreData);
       }
