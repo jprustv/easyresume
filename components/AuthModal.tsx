@@ -8,9 +8,19 @@ import { X, Mail, Loader2 } from 'lucide-react';
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
+  /** When true, shows a "skip" link so the user can bypass auth */
+  showSkipOption?: boolean;
+  /** Called when user clicks the "skip" link */
+  onSkip?: () => void;
+  /** Called after a successful email/password sign-in (user is now authenticated) */
+  onAuthenticated?: () => void;
+  /** Custom prompt text shown below the header */
+  gatePrompt?: string;
+  /** Called right before the Google OAuth redirect (so the caller can persist state) */
+  onBeforeGoogleRedirect?: () => void;
 }
 
-const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
+const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, onSkip, onAuthenticated, gatePrompt, onBeforeGoogleRedirect }) => {
   const { t, language } = useLanguage();
   const { signUp, signIn, signInWithGoogle } = useAuth();
 
@@ -44,6 +54,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
         if (result.error) {
           setError(result.error);
         } else {
+          onAuthenticated?.();
           onClose();
         }
       }
@@ -56,6 +67,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
 
   const handleGoogle = async () => {
     setError(null);
+    onBeforeGoogleRedirect?.();
     const result = await signInWithGoogle();
     if (result.error) setError(result.error);
     // Google OAuth redirects the page — no need to close modal
@@ -76,7 +88,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
 
         <div className="p-6 space-y-5">
           {/* Prompt */}
-          <p className="text-sm text-gray-500 text-center">{t('auth.signInPrompt')}</p>
+          <p className="text-sm text-gray-500 text-center">{gatePrompt || t('auth.signInPrompt')}</p>
 
           {/* Google OAuth button */}
           <button
@@ -157,6 +169,17 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
               {mode === 'signin' ? t('auth.signUp') : t('auth.signIn')}
             </button>
           </p>
+
+          {/* Skip option (checkout gate mode) */}
+          {showSkipOption && (
+            <button
+              type="button"
+              onClick={() => { onSkip?.(); }}
+              className="w-full text-center text-sm text-gray-400 hover:text-gray-600 underline underline-offset-2 transition-colors pt-1"
+            >
+              {t('auth.skipToPayment')}
+            </button>
+          )}
         </div>
       </div>
     </div>

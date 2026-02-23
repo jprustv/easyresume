@@ -101,6 +101,8 @@ export const en = {
     signInPrompt: "Sign in to save your resumes across devices.",
     noAccount: "Don't have an account?",
     hasAccount: "Already have an account?",
+    gatePrompt: "Sign in to save this resume to your account before purchasing.",
+    skipToPayment: "Skip and proceed to payment",
   }
   ,
   profileEditor: {

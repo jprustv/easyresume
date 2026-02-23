@@ -5,15 +5,18 @@ import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
+import AuthModal from './AuthModal';
 
 interface ResumePreviewProps {
   htmlContent: string;
   hideHeader?: boolean;
   isPreviewLoading?: boolean;
   savedResumeId?: string | null;
+  /** When true the component auto-triggers checkout (used after Google OAuth return) */
+  autoCheckout?: boolean;
 }
 
-const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId }) => {
+const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId, autoCheckout }) => {
   const { language, t } = useLanguage();
   const { showError } = useNotification();
   const { user } = useAuth();
@@ -22,6 +25,11 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
   const [userId, setUserId] = useState<string>('');
   const [isMobile, setIsMobile] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+
+  // ── Auth gate state (checkout suggestion) ─────────────────────
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const [pendingCheckout, setPendingCheckout] = useState(false);
+  const autoCheckoutTriggered = useRef(false);
 
   // Pricing logic
   const isBrazilian = language === 'pt';
@@ -150,12 +158,13 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
   };
 
   // PAID DOWNLOAD (No Watermark)
-  const handleCheckout = async () => {
-    if (!printRef.current || !userId) return;
+  const handleCheckout = async (overrideUserId?: string) => {
+    const effectiveUserId = overrideUserId || userId;
+    if (!printRef.current || !effectiveUserId) return;
     setIsDownloading(true);
 
     try {
-      analytics.trackEvent('checkout_started', { userId, language });
+      analytics.trackEvent('checkout_started', { userId: effectiveUserId, language });
       // A. Generate Clean PDF (No Watermark)
       // Ensure watermark is hidden
       const watermarkEl = printRef.current.querySelector('#watermark-layer');
@@ -169,7 +178,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       // B. Upload Clean PDF to Supabase (via API)
   const formData = new FormData();
   formData.append('file', finalPdfBlob);
-      formData.append('userId', userId);
+      formData.append('userId', effectiveUserId);
       formData.append('type', 'final');
   // Attach the generated HTML so the server can persist it for previewing after redirect
   formData.append('html', htmlContent);
@@ -196,7 +205,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       const checkoutRes = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, resumeId, language }),
+        body: JSON.stringify({ userId: effectiveUserId, resumeId, language }),
       });
 
       const { url } = await checkoutRes.json();
@@ -209,13 +218,44 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       }
 
     } catch (e) {
-      analytics.trackEvent('checkout_failed', { userId, error: (e as Error)?.message || 'unknown' });
+      analytics.trackEvent('checkout_failed', { userId: effectiveUserId, error: (e as Error)?.message || 'unknown' });
       console.error(e);
       showError(t('errors.checkoutFailed'));
     } finally {
       setIsDownloading(false);
     }
   };
+
+  // ── Auth-gate: when user clicks "Download Final", suggest login first ──
+  const handleDownloadClick = () => {
+    if (user) {
+      // Already logged in → proceed normally
+      handleCheckout();
+    } else {
+      // Not logged in → show auth gate
+      setShowAuthGate(true);
+    }
+  };
+
+  // After email/password sign-in in the gate, proceed with checkout
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pendingCheckout && user?.id) {
+      setPendingCheckout(false);
+      handleCheckout(user.id);
+    }
+  }, [pendingCheckout, user]);
+
+  // Auto-checkout after Google OAuth return
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (autoCheckout && user?.id && !autoCheckoutTriggered.current && htmlContent) {
+      autoCheckoutTriggered.current = true;
+      // Brief delay to ensure printRef has rendered the content
+      const timer = setTimeout(() => handleCheckout(user.id), 600);
+      return () => clearTimeout(timer);
+    }
+  }, [autoCheckout, user, htmlContent]);
 
   return (
     <div className="h-full flex flex-col relative">
@@ -227,7 +267,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
             : "sticky top-4 z-50 flex justify-end px-4 w-full h-full overflow-visible pointer-events-none"
           } style={isMobile ? {bottom: "6rem"} : {}}>
              <button 
-               onClick={handleCheckout}
+               onClick={handleDownloadClick}
                disabled={isDownloading || isLoading || !htmlContent}
                className={`flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-full hover:shadow-lg transition-all shadow-md text-sm font-medium ring-1 ring-white/20 disabled:opacity-70 ${!isMobile ? 'pointer-events-auto' : ''}`}
              >
@@ -275,6 +315,29 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
             <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
          </div>
       </div>
+
+      {/* Auth gate modal — suggests login before checkout */}
+      <AuthModal
+        open={showAuthGate}
+        onClose={() => setShowAuthGate(false)}
+        showSkipOption
+        gatePrompt={t('auth.gatePrompt')}
+        onSkip={() => {
+          setShowAuthGate(false);
+          handleCheckout(); // proceed anonymously
+        }}
+        onAuthenticated={() => {
+          setShowAuthGate(false);
+          setPendingCheckout(true); // will trigger checkout via useEffect after user state settles
+        }}
+        onBeforeGoogleRedirect={() => {
+          // Persist state so we can resume checkout after the OAuth redirect round-trip
+          try {
+            localStorage.setItem('resumegen_html', htmlContent);
+            localStorage.setItem('resumegen_pending_checkout_google', 'true');
+          } catch (_e) { /* localStorage unavailable */ }
+        }}
+      />
 
     </div>
   );

@@ -101,6 +101,8 @@ export const pt = {
     signInPrompt: "Entre para salvar seus currículos em vários dispositivos.",
     noAccount: "Não tem uma conta?",
     hasAccount: "Já tem uma conta?",
+    gatePrompt: "Entre para salvar este currículo na sua conta antes de comprar.",
+    skipToPayment: "Pular e ir para o pagamento",
   }
   ,
   profileEditor: {

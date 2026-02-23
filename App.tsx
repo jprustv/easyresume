@@ -56,6 +56,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [autoCheckout, setAutoCheckout] = useState(false);
 
   // --------------- Resume generation (hook) ---------------
   const {
@@ -197,6 +198,20 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       })();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // --------------- Google OAuth return: resume pending checkout ---------------
+  React.useEffect(() => {
+    if (authLoading) return;
+    const pending = localStorage.getItem('resumegen_pending_checkout_google');
+    if (!pending || !user) return;
+    const savedHtml = localStorage.getItem('resumegen_html');
+    localStorage.removeItem('resumegen_pending_checkout_google');
+    if (!savedHtml) return;
+    // Restore the resume preview and flag auto-checkout
+    setGeneratedHtml(savedHtml);
+    setShowPreviewModal(true);
+    setAutoCheckout(true);
+  }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track site visit once
   React.useEffect(() => {
@@ -493,6 +508,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
         savedResumeId={savedResumeId}
+        autoCheckout={autoCheckout}
       />
 
       {/* Role Modal for 'Start from scratch' */}

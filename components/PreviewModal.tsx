@@ -26,6 +26,8 @@ interface PreviewModalProps {
   atsScoreLoading?: boolean;
   /** Existing resume ID in the database (used for checkout to avoid duplicate entries) */
   savedResumeId?: string | null;
+  /** When true the embedded ResumePreview auto-triggers checkout (Google OAuth return) */
+  autoCheckout?: boolean;
 }
 
 type SidebarSection = 'ats' | 'refine';
@@ -51,6 +53,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   atsScore,
   atsScoreLoading,
   savedResumeId,
+  autoCheckout,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>('refine');
@@ -240,7 +243,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 {activeMobileTab === 'preview' ? (
                   <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                     <div className="w-full max-w-[640px] flex flex-col">
-                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
+                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} autoCheckout={autoCheckout} />
                     </div>
                   </div>
                 ) : activeMobileTab === 'ats' ? (
@@ -280,7 +283,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               {/* Desktop: Preview Pane */}
               <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                 <div className="w-full flex flex-col">
-                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
+                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} autoCheckout={autoCheckout} />
                 </div>
               </div>
               {/* Desktop: Sidebar */}
