@@ -40,6 +40,31 @@ jest.mock('../../lib/supabase', () => ({
               })),
             };
           }),
+          update: jest.fn(() => ({
+            eq: jest.fn(() => ({
+              select: jest.fn(() => ({
+                single: jest.fn(async () => ({
+                  data: { id: 'existing-uuid' },
+                  error: null,
+                })),
+              })),
+            })),
+          })),
+          // Fallback query: .select('id').eq(...).is(...).order(...).limit(...).single()
+          select: jest.fn(() => ({
+            eq: jest.fn(() => ({
+              is: jest.fn(() => ({
+                order: jest.fn(() => ({
+                  limit: jest.fn(() => ({
+                    single: jest.fn(async () => ({
+                      data: null, // no existing resume found by default
+                      error: null,
+                    })),
+                  })),
+                })),
+              })),
+            })),
+          })),
         };
       }
       return {};

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { ProfileData } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -43,6 +43,8 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [savedResumeId, setSavedResumeId] = useState<string | null>(null);
+  // Ref mirrors state so closures always have the latest value
+  const savedResumeIdRef = useRef<string | null>(null);
 
   /** Auto-save resume to dashboard for authenticated users */
   const saveResumeToDashboard = useCallback(async (html: string, profile: ProfileData, existingId?: string | null) => {
@@ -65,6 +67,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
         const id = data.resume?.id;
         if (id) {
           setSavedResumeId(id);
+          savedResumeIdRef.current = id;
           return id;
         }
       }
@@ -134,21 +137,21 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       }
 
       // Save to dashboard BEFORE opening the modal so savedResumeId is set
-      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeIdRef.current);
 
       // Open the modal now that both are done and resume is saved
       onHtmlGenerated?.(html);
 
       // Cache ATS score in DB (fire-and-forget)
       if (atsResult.status === 'fulfilled') {
-        cacheAtsScore(rid || savedResumeId, atsResult.value as AtsScoreData);
+        cacheAtsScore(rid || savedResumeIdRef.current, atsResult.value as AtsScoreData);
       }
     } catch (_err) {
       showError(t('errors.generateFailed'));
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, savedResumeId, cacheAtsScore]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, cacheAtsScore]);
 
   /**
    * Refine the resume, then re-score ATS in background with the new HTML.
@@ -174,7 +177,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
 
       // Save to dashboard
-      const rid = await saveResumeToDashboard(html, profileData, savedResumeId);
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeIdRef.current);
 
       // Re-score in background with the new HTML (user sees old score meanwhile)
       setAtsScoreLoading(true);
@@ -188,7 +191,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
             const data = await res.json();
             setAtsScore(data as AtsScoreData);
             analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
-            cacheAtsScore(rid || savedResumeId, data as AtsScoreData);
+            cacheAtsScore(rid || savedResumeIdRef.current, data as AtsScoreData);
           }
         })
         .catch(() => { /* keep existing score */ })
@@ -198,7 +201,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, savedResumeId, cacheAtsScore]);
+  }, [profileData, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
 
   return {
     isGenerating,

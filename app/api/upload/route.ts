@@ -17,7 +17,26 @@ export async function POST(req: NextRequest) {
 
   const arrayBuffer = await file.arrayBuffer();
   const htmlContent = formData.get('html') as string | null;
-  const existingResumeId = formData.get('existingResumeId') as string | null;
+  let existingResumeId = formData.get('existingResumeId') as string | null;
+
+    // Server-side fallback: if client didn't provide an existing resume ID,
+    // look for the user's most recently auto-saved resume (has html_content
+    // but no storage_path yet). This prevents creating blank duplicates even
+    // when client-side state timing causes the ID to be missing.
+    if (!existingResumeId) {
+      const { data: candidate } = await supabaseAdmin
+        .from('resumes')
+        .select('id')
+        .eq('user_id', userId)
+        .is('storage_path', null)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .single();
+      if (candidate?.id) {
+        existingResumeId = candidate.id;
+        console.debug('Upload route: auto-resolved existing resume', existingResumeId);
+      }
+    }
 
     // If the client sent an existing resume ID, reuse it (avoids creating blank duplicates)
     const resumeId = existingResumeId || randomUUID();
