@@ -1,0 +1,141 @@
+<!--
+  EasyResume — Bilingual Sign-Up Confirmation Email Template
+  
+  Supabase Dashboard → Authentication → Email Templates → "Confirm signup"
+  
+  Subject line:
+    {{ if eq .Data.language "pt-br" }}Confirme seu cadastro no EasyResume{{ else }}Confirm your EasyResume account{{ end }}
+  
+  Paste the HTML below into the "Body" field.
+  
+  Available variables:
+    {{ .ConfirmationURL }}  — the magic link the user clicks
+    {{ .Data.language }}    — "pt-br" or "en-us" (set during signUp)
+    {{ .Email }}            — the user's email address
+-->
+
+<!DOCTYPE html>
+<html lang="{{ if eq .Data.language "pt-br" }}pt-BR{{ else }}en{{ end }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ if eq .Data.language "pt-br" }}Confirme seu email{{ else }}Confirm your email{{ end }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f5f7;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <!-- Card -->
+        <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);max-width:520px;width:100%;">
+          
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#0a66c2;padding:28px 32px;text-align:center;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td style="background-color:#ffffff;border-radius:6px;padding:6px 8px;vertical-align:middle;">
+                    <span style="font-size:18px;font-weight:700;color:#0a66c2;letter-spacing:-0.5px;">ER</span>
+                  </td>
+                  <td style="padding-left:12px;vertical-align:middle;">
+                    <span style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.3px;">EasyResume</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:36px 32px 24px;">
+              {{ if eq .Data.language "pt-br" }}
+
+              <!-- PT-BR -->
+              <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a2e;line-height:1.3;">
+                Bem-vindo ao EasyResume! 🎉
+              </h1>
+              <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
+                Estamos quase lá. Confirme seu endereço de e-mail clicando no botão abaixo para ativar sua conta e começar a criar currículos profissionais com IA.
+              </p>
+
+              <!-- CTA Button -->
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
+                <tr>
+                  <td style="background-color:#0a66c2;border-radius:8px;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 36px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;letter-spacing:0.2px;">
+                      Confirmar meu e-mail
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 6px;font-size:13px;color:#888;line-height:1.6;">
+                Se o botão não funcionar, copie e cole este link no seu navegador:
+              </p>
+              <p style="margin:0 0 24px;font-size:12px;color:#0a66c2;word-break:break-all;line-height:1.5;">
+                {{ .ConfirmationURL }}
+              </p>
+
+              <!-- Divider -->
+              <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
+
+              <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
+                Se você não criou uma conta no EasyResume, pode ignorar este e-mail com segurança.
+              </p>
+
+              {{ else }}
+
+              <!-- EN-US -->
+              <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a2e;line-height:1.3;">
+                Welcome to EasyResume! 🎉
+              </h1>
+              <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
+                You're almost there. Please confirm your email address by clicking the button below to activate your account and start building professional AI-powered resumes.
+              </p>
+
+              <!-- CTA Button -->
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
+                <tr>
+                  <td style="background-color:#0a66c2;border-radius:8px;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 36px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;letter-spacing:0.2px;">
+                      Confirm my email
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 6px;font-size:13px;color:#888;line-height:1.6;">
+                If the button doesn't work, copy and paste this link into your browser:
+              </p>
+              <p style="margin:0 0 24px;font-size:12px;color:#0a66c2;word-break:break-all;line-height:1.5;">
+                {{ .ConfirmationURL }}
+              </p>
+
+              <!-- Divider -->
+              <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
+
+              <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
+                If you didn't create an EasyResume account, you can safely ignore this email.
+              </p>
+
+              {{ end }}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f9fafb;padding:20px 32px;text-align:center;border-top:1px solid #eee;">
+              <p style="margin:0 0 4px;font-size:12px;color:#aaa;">
+                © 2026 EasyResume — easyresume.app
+              </p>
+              <p style="margin:0;font-size:11px;color:#bbb;">
+                {{ if eq .Data.language "pt-br" }}Este é um e-mail automático. Por favor, não responda.{{ else }}This is an automated email. Please do not reply.{{ end }}
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -8,7 +8,7 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string) => Promise<{ error?: string | null }>;
+  signUp: (email: string, password: string, language?: string) => Promise<{ error?: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error?: string | null }>;
   signInWithGoogle: () => Promise<{ error?: string | null }>;
   signOut: () => Promise<void>;
@@ -55,9 +55,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  const signUp = useCallback(async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string, language?: string) => {
     if (!supabase) return { error: 'Auth not configured' };
-    const { error } = await supabase.auth.signUp({ email, password });
+    const locale = language === 'pt' ? 'pt-br' : 'en-us';
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { language: locale },
+      },
+    });
     return { error: error?.message || null };
   }, [supabase]);
 

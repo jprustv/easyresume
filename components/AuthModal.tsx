@@ -11,7 +11,7 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { signUp, signIn, signInWithGoogle } = useAuth();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -31,7 +31,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
 
     try {
       if (mode === 'signup') {
-        const result = await signUp(email, password);
+        const result = await signUp(email, password, language);
         if (result.error) {
           setError(result.error);
         } else {
