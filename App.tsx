@@ -75,6 +75,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     savedResumeId,
   } = useResumeGeneration({
     profileData,
+    templateId: selectedTemplateId,
     onHtmlGenerated: () => {
       setShowPreviewModal(true);
       analytics.trackEvent('open_preview', { language });

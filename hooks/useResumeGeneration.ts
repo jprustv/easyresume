@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from 'react';
-import { ProfileData } from '../types';
+import { ProfileData, ResumeContent } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,6 +18,7 @@ export interface AtsScoreData {
 
 interface UseResumeGenerationOptions {
   profileData: ProfileData;
+  templateId?: string;
   onHtmlGenerated?: (html: string) => void;
 }
 
@@ -31,7 +32,7 @@ interface UseResumeGenerationOptions {
  * with the updated HTML so the user sees the old ATS score until
  * the new one arrives.
  */
-export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeGenerationOptions) {
+export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }: UseResumeGenerationOptions) {
   const { t, language } = useLanguage();
   const { showError } = useNotification();
   const { user } = useAuth();
@@ -43,6 +44,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [savedResumeId, setSavedResumeId] = useState<string | null>(null);
+  const [resumeContent, setResumeContent] = useState<ResumeContent | null>(null);
   // Ref mirrors state so closures always have the latest value
   const savedResumeIdRef = useRef<string | null>(null);
 
@@ -103,7 +105,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
         fetch('/api/generate-resume', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
+          body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed, templateId }),
         }).then(async (res) => {
           if (!res.ok) throw new Error('Failed to generate resume');
           return res.json();
@@ -124,8 +126,9 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
         throw resumeResult.reason;
       }
 
-      const { html } = resumeResult.value;
+      const { html, resumeContent: rc } = resumeResult.value;
       setGeneratedHtml(html);
+      if (rc) setResumeContent(rc);
       setRefinementPrompt('');
       analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
 
@@ -151,7 +154,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, cacheAtsScore]);
+  }, [profileData, templateId, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, cacheAtsScore]);
 
   /**
    * Refine the resume, then re-score ATS in background with the new HTML.
@@ -166,13 +169,14 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
       const response = await fetch('/api/generate-resume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed }),
+        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed, templateId }),
       });
 
       if (!response.ok) throw new Error('Failed to generate resume');
 
-      const { html } = await response.json();
+      const { html, resumeContent: rc } = await response.json();
       setGeneratedHtml(html);
+      if (rc) setResumeContent(rc);
       setRefinementPrompt('');
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
 
@@ -201,7 +205,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
+  }, [profileData, templateId, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
 
   return {
     isGenerating,
@@ -217,6 +221,7 @@ export function useResumeGeneration({ profileData, onHtmlGenerated }: UseResumeG
     atsScoreLoading,
     savedResumeId,
     setSavedResumeId,
+    resumeContent,
   };
 }
 
