@@ -2,9 +2,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ResumeContent, TemplateMetadata } from '../types';
 import ModernTemplate from './modern/ModernTemplate';
+import ClassicTemplate from './classic/ClassicTemplate';
+import CreativeTemplate from './creative/CreativeTemplate';
+import MinimalTemplate from './minimal/MinimalTemplate';
 
 // Re-export for convenience
-export { ModernTemplate };
+export { ModernTemplate, ClassicTemplate, CreativeTemplate, MinimalTemplate };
 export { SAMPLE_RESUME_CONTENT } from './sampleData';
 
 /**
@@ -22,6 +25,30 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.png',
     tier: 'free',
     component: ModernTemplate,
+  },
+  {
+    id: 'classic',
+    name: 'Classic',
+    description: 'Traditional resume style with serif headings, horizontal dividers, and conservative colors.',
+    thumbnail: '/images/templates/classic.png',
+    tier: 'free',
+    component: ClassicTemplate,
+  },
+  {
+    id: 'creative',
+    name: 'Creative',
+    description: 'Two-column layout with a colored sidebar, skill tags, and modern accent colors.',
+    thumbnail: '/images/templates/creative.png',
+    tier: 'pro',
+    component: CreativeTemplate,
+  },
+  {
+    id: 'minimal',
+    name: 'Minimal',
+    description: 'Maximum whitespace and typography-driven design. Grayscale, no decorations.',
+    thumbnail: '/images/templates/minimal.png',
+    tier: 'pro',
+    component: MinimalTemplate,
   },
 ];
 
