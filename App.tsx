@@ -57,6 +57,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [autoCheckout, setAutoCheckout] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('modern');
 
   // --------------- Resume generation (hook) ---------------
   const {
@@ -389,6 +390,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           document.getElementById('resume-upload')?.click();
           document.getElementById('analyzing-section')?.scrollIntoView({ behavior: 'smooth' });
         }}
+        onSelectTemplate={(id) => {
+          setSelectedTemplateId(id);
+          document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        selectedTemplateId={selectedTemplateId}
       />
 
       <main id="resume-builder" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
