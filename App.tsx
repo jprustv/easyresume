@@ -10,6 +10,7 @@ import RoleModal from './components/profile-editor/RoleModal';
 import ReadinessMeter from './components/profile-editor/ReadinessMeter';
 
 import LandingHero from './components/LandingHero';
+import TemplateGallery from './components/TemplateGallery';
 import UploadStep from './components/UploadStep';
 import SuccessView from './components/SuccessView';
 import PreviewModal from './components/PreviewModal';
@@ -391,12 +392,18 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           document.getElementById('resume-upload')?.click();
           document.getElementById('analyzing-section')?.scrollIntoView({ behavior: 'smooth' });
         }}
-        onSelectTemplate={(id) => {
-          setSelectedTemplateId(id);
-          document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        selectedTemplateId={selectedTemplateId}
       />
+
+      {/* Template gallery – rendered outside LandingHero so it's not clipped by overflow-hidden */}
+      {!hasData && !isSuccess && (
+        <TemplateGallery
+          onSelectTemplate={(id) => {
+            setSelectedTemplateId(id);
+            document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          selectedTemplateId={selectedTemplateId}
+        />
+      )}
 
       <main id="resume-builder" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Readiness bar */}

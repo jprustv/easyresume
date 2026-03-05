@@ -3,21 +3,18 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Mail, Phone, MapPin, Linkedin, Github, Briefcase, GraduationCap, CheckCircle2 } from 'lucide-react';
-import TemplateGallery from './TemplateGallery';
 
 interface LandingHeroProps {
   visible: boolean;
   onUploadClick: () => void;
   onCreateClick: () => void;
-  onSelectTemplate?: (id: string) => void;
-  selectedTemplateId?: string;
 }
 
 /**
  * Marketing hero section shown on the landing page before the user
  * uploads a resume or starts from scratch.
  */
-const LandingHero: React.FC<LandingHeroProps> = ({ visible, onUploadClick, onCreateClick, onSelectTemplate, selectedTemplateId }) => {
+const LandingHero: React.FC<LandingHeroProps> = ({ visible, onUploadClick, onCreateClick }) => {
   const { t } = useLanguage();
 
   return (
@@ -210,13 +207,6 @@ const LandingHero: React.FC<LandingHeroProps> = ({ visible, onUploadClick, onCre
         </div>
       </section>
 
-      {/* Template Gallery */}
-      {onSelectTemplate && (
-        <TemplateGallery
-          onSelectTemplate={onSelectTemplate}
-          selectedTemplateId={selectedTemplateId}
-        />
-      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
+import { ensureHttps } from '../urlHelper';
 
 /**
  * Classic Template — traditional resume style with serif-influenced headings,
@@ -34,8 +35,8 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {email && <span>{email}</span>}
           {phone && <span>{phone}</span>}
           {location && <span>{location}</span>}
-          {linkedinUrl && <span>{linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</span>}
-          {portfolioUrl && <span>{portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}</span>}
+          {linkedinUrl && <a href={ensureHttps(linkedinUrl)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-blue-700">{linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>}
+          {portfolioUrl && <a href={ensureHttps(portfolioUrl)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-blue-700">{portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>}
         </div>
       </header>
 

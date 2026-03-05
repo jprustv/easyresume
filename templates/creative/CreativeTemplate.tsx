@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
+import { ensureHttps } from '../urlHelper';
 
 /**
  * Creative Template — two-column layout with a colored left sidebar for
@@ -67,13 +68,13 @@ const CreativeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {linkedinUrl && (
             <div className="flex items-start gap-2">
               <i className="fa-brands fa-linkedin mt-0.5 text-indigo-400" />
-              <span className="break-all">{linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</span>
+              <a href={ensureHttps(linkedinUrl)} target="_blank" rel="noopener noreferrer" className="break-all text-white hover:text-indigo-200">{linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>
             </div>
           )}
           {portfolioUrl && (
             <div className="flex items-start gap-2">
               <i className="fa-solid fa-globe mt-0.5 text-indigo-400" />
-              <span className="break-all">{portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}</span>
+              <a href={ensureHttps(portfolioUrl)} target="_blank" rel="noopener noreferrer" className="break-all text-white hover:text-indigo-200">{portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>
             </div>
           )}
         </div>

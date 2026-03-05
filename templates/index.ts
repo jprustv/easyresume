@@ -3,9 +3,14 @@ import ModernTemplate from './modern/ModernTemplate';
 import ClassicTemplate from './classic/ClassicTemplate';
 import CreativeTemplate from './creative/CreativeTemplate';
 import MinimalTemplate from './minimal/MinimalTemplate';
+import ExecutiveTemplate from './executive/ExecutiveTemplate';
+import ProfessionalTemplate from './professional/ProfessionalTemplate';
+import ElegantTemplate from './elegant/ElegantTemplate';
+import BoldTemplate from './bold/BoldTemplate';
 
 // Re-export for convenience
 export { ModernTemplate, ClassicTemplate, CreativeTemplate, MinimalTemplate };
+export { ExecutiveTemplate, ProfessionalTemplate, ElegantTemplate, BoldTemplate };
 export { SAMPLE_RESUME_CONTENT } from './sampleData';
 
 /**
@@ -47,6 +52,38 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/minimal.svg',
     tier: 'pro',
     component: MinimalTemplate,
+  },
+  {
+    id: 'executive',
+    name: 'Executive',
+    description: 'Dark header with crimson accents. Two-column body ideal for senior professionals.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: ExecutiveTemplate,
+  },
+  {
+    id: 'professional',
+    name: 'Professional',
+    description: 'Structured sidebar with photo, skill bars, and timeline-style experience layout.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'free',
+    component: ProfessionalTemplate,
+  },
+  {
+    id: 'elegant',
+    name: 'Elegant',
+    description: 'Emerald banner header with refined two-column layout and decorative dividers.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: ElegantTemplate,
+  },
+  {
+    id: 'bold',
+    name: 'Bold',
+    description: 'High-contrast dark sidebar with amber accents, progress bars, and strong typography.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: BoldTemplate,
   },
 ];
 

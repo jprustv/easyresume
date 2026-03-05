@@ -31,6 +31,7 @@ export const SAMPLE_RESUME_CONTENT: ResumeContent = {
   location: 'San Francisco, CA',
   linkedinUrl: 'https://linkedin.com/in/emilycarter',
   portfolioUrl: 'https://emilycarter.dev',
+  avatarUrl: '/images/maya.png',
 
   // Experience
   experience: [

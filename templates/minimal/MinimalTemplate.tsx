@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
+import { ensureHttps } from '../urlHelper';
 
 /**
  * Minimal Template — maximum whitespace, grayscale only, typography-driven.
@@ -24,12 +25,16 @@ const MinimalTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     extraInformation,
   } = content;
 
-  const contactParts: string[] = [];
+  const contactParts: (string | React.ReactElement)[] = [];
   if (email) contactParts.push(email);
   if (phone) contactParts.push(phone);
   if (location) contactParts.push(location);
-  if (linkedinUrl) contactParts.push(linkedinUrl.replace(/^https?:\/\/(www\.)?/, ''));
-  if (portfolioUrl) contactParts.push(portfolioUrl.replace(/^https?:\/\/(www\.)?/, ''));
+  if (linkedinUrl) contactParts.push(
+    <a key="li" href={ensureHttps(linkedinUrl)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-gray-600">{linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>
+  );
+  if (portfolioUrl) contactParts.push(
+    <a key="pf" href={ensureHttps(portfolioUrl)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-gray-600">{portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}</a>
+  );
 
   return (
     <div className="bg-white text-gray-900 px-16 py-14 font-sans leading-relaxed">
@@ -40,7 +45,14 @@ const MinimalTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           <p className="text-sm text-gray-500 mt-2 tracking-wide">{headline}</p>
         )}
         {contactParts.length > 0 && (
-          <p className="text-xs text-gray-400 mt-3">{contactParts.join('  ·  ')}</p>
+          <p className="text-xs text-gray-400 mt-3">
+            {contactParts.map((part, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && '  ·  '}
+                {part}
+              </React.Fragment>
+            ))}
+          </p>
         )}
       </header>
 

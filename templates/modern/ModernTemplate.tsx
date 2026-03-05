@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
+import { ensureHttps } from '../urlHelper';
 
 /**
  * Modern Template — clean single-column layout with subtle accent colors.
@@ -74,16 +75,16 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
             </span>
           )}
           {linkedinUrl && (
-            <span>
+            <a href={ensureHttps(linkedinUrl)} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-blue-600">
               <i className="fa-brands fa-linkedin mr-1 text-slate-400" />
               {linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}
-            </span>
+            </a>
           )}
           {portfolioUrl && (
-            <span>
+            <a href={ensureHttps(portfolioUrl)} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-blue-600">
               <i className="fa-solid fa-globe mr-1 text-slate-400" />
               {portfolioUrl.replace(/^https?:\/\/(www\.)?/, '')}
-            </span>
+            </a>
           )}
         </div>
       </header>

@@ -568,8 +568,8 @@ Return a JSON object with these fields:
       phone: data.phone,
       location: data.location,
       avatarUrl: data.avatarUrl || undefined,
-      linkedinUrl: data.linkedinUrl || undefined,
-      portfolioUrl: data.portfolioUrl || undefined,
+      linkedinUrl: data.linkedinUrl ? (data.linkedinUrl.match(/^https?:\/\//i) ? data.linkedinUrl : `https://${data.linkedinUrl}`) : undefined,
+      portfolioUrl: data.portfolioUrl ? (data.portfolioUrl.match(/^https?:\/\//i) ? data.portfolioUrl : `https://${data.portfolioUrl}`) : undefined,
 
       // Sections from AI
       experience: Array.isArray(parsed.experience)
