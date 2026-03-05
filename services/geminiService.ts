@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import * as Sentry from '@sentry/nextjs';
-import { ProfileData, Certification } from "../types";
+import { ProfileData, Certification, ResumeContent } from "../types";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const aiModel = process.env.GEMINI_MODEL;
@@ -459,6 +459,181 @@ export const generateResumeHtml = async (
       console.error('Error capturing exception in Sentry:', sentryErr);
     }
     throw new Error("Failed to generate resume HTML.");
+  }
+};
+
+/**
+ * Generate structured ResumeContent JSON from profile data using Gemini.
+ * This is the new pipeline path: Gemini outputs JSON → React template renders HTML.
+ * Identity fields (name, email, etc.) are passed through from ProfileData, not from AI output.
+ */
+export const generateResumeContent = async (
+  data: ProfileData,
+  userInstructions: string = "",
+  seed: number = 42
+): Promise<ResumeContent> => {
+  const systemInstruction = `You are a world-class resume content writer.
+Output ONLY valid JSON matching the provided schema. No markdown, no code fences, no explanation.
+
+Content guidelines:
+- Rewrite experience bullets for maximum impact: quantify achievements, use strong action verbs, be concise.
+- Write a compelling professional summary (2–3 sentences) that highlights key strengths and career trajectory.
+- Generate a concise headline (e.g. "Senior Data Analyst · Business Intelligence · Machine Learning").
+- Prioritize and group skills by category when possible (skillGroups). Also keep a flat skills array with the top 6–10 skills.
+- If aboutBullets are provided, synthesize them into 2–4 aboutHighlights (short accomplishment statements).
+- Maintain the original language of the content. If the input is in Portuguese, output in Portuguese.
+- Do NOT invent facts, companies, degrees, or certifications not present in the input data.
+- If a field is empty or missing in the input, omit it or use an empty array in the output.`;
+
+  // Build a cleaned copy of the data for the prompt (strip avatar/badges to reduce token usage)
+  const dataForPrompt = {
+    ...data,
+    avatarUrl: undefined,
+    certifications: (data.certifications || []).map(c => ({ ...c, badgeUrl: undefined })),
+  };
+
+  const prompt = `Generate structured resume content from the following profile data.
+
+PROFILE DATA:
+${JSON.stringify(dataForPrompt, null, 2)}
+
+${userInstructions ? `USER INSTRUCTIONS: ${userInstructions}` : ''}
+
+Return a JSON object with these fields:
+{
+  "professionalSummary": "string (2-3 sentences)",
+  "headline": "string (concise role · specialty · specialty)",
+  "aboutHighlights": ["string", ...] (optional, 2-4 items),
+  "sectionOrder": ["professionalSummary", "experience", "education", "skills", ...],
+  "experience": [{ "title": "string", "company": "string", "duration": "string", "bullets": ["string", ...] }],
+  "education": [{ "school": "string", "degree": "string", "year": "string" }],
+  "skills": ["string", ...] (flat top 6-10),
+  "skillGroups": [{ "category": "string", "skills": ["string", ...] }] (optional),
+  "certifications": [{ "name": "string", "issuer": "string", "year": "string" }],
+  "courses": [{ "name": "string", "institution": "string", "year": "string" }],
+  "languages": ["string", ...],
+  "extraInformation": "string" (optional)
+}`;
+
+  try {
+    const response = await retryGeminiCall(
+      (modelOverride) =>
+        ai.models.generateContent({
+          model: modelOverride || aiModel,
+          contents: prompt,
+          config: {
+            systemInstruction,
+            temperature: 0.7,
+            seed,
+            responseMimeType: 'application/json',
+          },
+        }),
+      {
+        model: aiModel,
+        context: {
+          prompt: prompt ? String(prompt).slice(0, 2000) : undefined,
+        },
+      }
+    );
+
+    const rawText = (response.text || '').replace(/```json/g, '').replace(/```/g, '').trim();
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.error('Failed to parse Gemini JSON response:', rawText.slice(0, 500));
+      throw new Error('Gemini returned invalid JSON for resume content.');
+    }
+
+    // Validate required fields
+    if (!parsed.professionalSummary || !parsed.headline || !Array.isArray(parsed.experience)) {
+      throw new Error('Gemini JSON response missing required fields (professionalSummary, headline, experience).');
+    }
+
+    // Build ResumeContent with identity pass-through from ProfileData (not from AI)
+    const resumeContent: ResumeContent = {
+      // AI-generated fields
+      professionalSummary: String(parsed.professionalSummary),
+      headline: String(parsed.headline),
+      aboutHighlights: Array.isArray(parsed.aboutHighlights)
+        ? parsed.aboutHighlights.map(String)
+        : undefined,
+      sectionOrder: Array.isArray(parsed.sectionOrder)
+        ? parsed.sectionOrder.map(String)
+        : undefined,
+
+      // Identity pass-through from ProfileData
+      fullName: data.fullName,
+      email: data.email,
+      phone: data.phone,
+      location: data.location,
+      avatarUrl: data.avatarUrl || undefined,
+      linkedinUrl: data.linkedinUrl || undefined,
+      portfolioUrl: data.portfolioUrl || undefined,
+
+      // Sections from AI
+      experience: Array.isArray(parsed.experience)
+        ? parsed.experience.map((e: any) => ({
+            title: String(e.title || ''),
+            company: String(e.company || ''),
+            duration: String(e.duration || ''),
+            bullets: Array.isArray(e.bullets) ? e.bullets.map(String) : [],
+          }))
+        : [],
+      education: Array.isArray(parsed.education)
+        ? parsed.education.map((e: any) => ({
+            school: String(e.school || ''),
+            degree: String(e.degree || ''),
+            year: String(e.year || ''),
+          }))
+        : [],
+      skills: Array.isArray(parsed.skills) ? parsed.skills.map(String) : [],
+      skillGroups: Array.isArray(parsed.skillGroups)
+        ? parsed.skillGroups.map((g: any) => ({
+            category: String(g.category || ''),
+            skills: Array.isArray(g.skills) ? g.skills.map(String) : [],
+          }))
+        : undefined,
+      certifications: Array.isArray(parsed.certifications)
+        ? parsed.certifications.map((c: any) => ({
+            name: String(c.name || ''),
+            issuer: String(c.issuer || ''),
+            year: String(c.year || ''),
+          }))
+        : [],
+      courses: Array.isArray(parsed.courses)
+        ? parsed.courses.map((c: any) => ({
+            name: String(c.name || ''),
+            institution: String(c.institution || ''),
+            year: String(c.year || ''),
+          }))
+        : [],
+      languages: Array.isArray(parsed.languages) ? parsed.languages.map(String) : [],
+      extraInformation: parsed.extraInformation ? String(parsed.extraInformation) : undefined,
+
+      // Meta
+      templateId: 'modern', // default; caller overrides via route
+      detectedLanguage: data.detectedLanguage || undefined,
+    };
+
+    // Restore badge URLs from original ProfileData (not sent to AI)
+    resumeContent.certifications = resumeContent.certifications.map((cert, idx) => {
+      const original = data.certifications?.[idx];
+      if (original?.badgeUrl) {
+        return { ...cert, badgeUrl: original.badgeUrl };
+      }
+      return cert;
+    });
+
+    return resumeContent;
+  } catch (error) {
+    console.error('Resume Content Generation Error:', error);
+    try {
+      Sentry.captureException(error as unknown as Error);
+    } catch (sentryErr) {
+      console.error('Error capturing exception in Sentry:', sentryErr);
+    }
+    throw new Error('Failed to generate resume content.');
   }
 };
 
