@@ -77,3 +77,76 @@ export const INITIAL_PROFILE_DATA: ProfileData = {
 export interface GenerationConfig {
   seed: number;
 }
+
+// --- Resume Content (AI-enhanced output for template rendering) ---
+
+export interface ResumeExperience {
+  title: string;
+  company: string;
+  duration: string;
+  bullets: string[];
+}
+
+export interface ResumeEducation {
+  school: string;
+  degree: string;
+  year: string;
+}
+
+export interface ResumeCertification {
+  name: string;
+  issuer: string;
+  year: string;
+  badgeUrl?: string;
+}
+
+export interface ResumeCourse {
+  name: string;
+  institution: string;
+  year: string;
+}
+
+export interface SkillGroup {
+  category: string;
+  skills: string[];
+}
+
+export interface ResumeContent {
+  // AI-generated/enhanced
+  professionalSummary: string;
+  headline: string;
+  aboutHighlights?: string[];
+  sectionOrder?: string[];
+
+  // Identity (pass-through from ProfileData)
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  avatarUrl?: string;
+  linkedinUrl?: string;
+  portfolioUrl?: string;
+
+  // Sections
+  experience: ResumeExperience[];
+  education: ResumeEducation[];
+  skills: string[];
+  skillGroups?: SkillGroup[];
+  certifications: ResumeCertification[];
+  courses: ResumeCourse[];
+  languages: string[];
+  extraInformation?: string;
+
+  // Meta
+  templateId: string;
+  detectedLanguage?: string;
+}
+
+export interface TemplateMetadata {
+  id: string;
+  name: string;
+  description: string;
+  thumbnail: string;
+  tier: 'free' | 'pro';
+  component: React.FC<{ content: ResumeContent }>;
+}
