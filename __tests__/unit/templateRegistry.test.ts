@@ -1,4 +1,5 @@
-import { TEMPLATES, getTemplate, renderTemplateToHtml } from '../../templates';
+import { TEMPLATES, getTemplate } from '../../templates';
+import { renderTemplateToHtml } from '../../templates/render';
 import { SAMPLE_RESUME_CONTENT } from '../../templates/sampleData';
 
 describe('Template Registry', () => {

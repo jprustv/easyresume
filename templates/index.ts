@@ -1,6 +1,4 @@
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import type { ResumeContent, TemplateMetadata } from '../types';
+import type { TemplateMetadata } from '../types';
 import ModernTemplate from './modern/ModernTemplate';
 import ClassicTemplate from './classic/ClassicTemplate';
 import CreativeTemplate from './creative/CreativeTemplate';
@@ -55,21 +53,4 @@ export const TEMPLATES: TemplateMetadata[] = [
 /** Look up a template by ID. Returns undefined for unknown IDs. */
 export function getTemplate(id: string): TemplateMetadata | undefined {
   return TEMPLATES.find((t) => t.id === id);
-}
-
-/**
- * Render a template to a static HTML string using React SSR.
- * The returned HTML is ready to be injected into the Lambda PDF pipeline's
- * `#resume-root` container (which wraps it with Tailwind CDN + Font Awesome).
- *
- * @throws Error if the template ID is not found in the registry.
- */
-export function renderTemplateToHtml(templateId: string, content: ResumeContent): string {
-  const template = getTemplate(templateId);
-  if (!template) {
-    throw new Error(`Unknown template: "${templateId}". Available: ${TEMPLATES.map((t) => t.id).join(', ')}`);
-  }
-
-  const element = React.createElement(template.component, { content });
-  return renderToStaticMarkup(element);
 }

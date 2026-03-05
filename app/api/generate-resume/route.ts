@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateResumeHtml, generateProfileFieldText, generateResumeContent } from '../../../services/geminiService';
-import { getTemplate, renderTemplateToHtml } from '../../../templates';
+import { getTemplate } from '../../../templates';
+import { renderTemplateToHtml } from '../../../templates/render';
 import { ProfileData } from '../../../types';
 import * as Sentry from "@sentry/nextjs";
 

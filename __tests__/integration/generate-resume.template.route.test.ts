@@ -25,6 +25,9 @@ jest.mock('../../templates', () => ({
     if (id === 'modern') return { id: 'modern', name: 'Modern', tier: 'free' };
     return undefined;
   }),
+}));
+
+jest.mock('../../templates/render', () => ({
   renderTemplateToHtml: jest.fn(() => '<div class="modern-template">rendered</div>'),
 }));
 
@@ -37,7 +40,8 @@ jest.mock('next/server', () => ({
 import { POST } from '../../app/api/generate-resume/route';
 import { NextRequest } from 'next/server';
 import { generateResumeHtml, generateResumeContent } from '../../services/geminiService';
-import { renderTemplateToHtml, getTemplate } from '../../templates';
+import { getTemplate } from '../../templates';
+import { renderTemplateToHtml } from '../../templates/render';
 
 const FULL_PROFILE = {
   fullName: 'Test User',

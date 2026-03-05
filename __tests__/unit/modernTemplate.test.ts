@@ -1,4 +1,4 @@
-import { renderTemplateToHtml } from '../../templates';
+import { renderTemplateToHtml } from '../../templates/render';
 import { SAMPLE_RESUME_CONTENT } from '../../templates/sampleData';
 import type { ResumeContent } from '../../types';
 
