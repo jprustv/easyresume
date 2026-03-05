@@ -1,18 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateResumeHtml, generateProfileFieldText } from '../../../services/geminiService';
+import { generateResumeHtml, generateProfileFieldText, generateResumeContent } from '../../../services/geminiService';
+import { getTemplate, renderTemplateToHtml } from '../../../templates';
 import { ProfileData } from '../../../types';
 import * as Sentry from "@sentry/nextjs";
 
 export async function POST(req: NextRequest) {
   try {
-    const { data, userInstructions, seed } = await req.json() as {
+    const { data, userInstructions, seed, templateId } = await req.json() as {
       data: ProfileData;
       userInstructions?: string;
       seed?: number;
+      templateId?: string;
     };
 
     if (data.fullName?.trim() === '') {
       return NextResponse.json({ error: 'Full name is required in profile data' }, { status: 400 });
+    }
+
+    // Validate templateId if provided
+    if (templateId && !getTemplate(templateId)) {
+      return NextResponse.json(
+        { error: `Unknown template: "${templateId}"` },
+        { status: 400 }
+      );
     }
 
     // If headline is not provided (we no longer ask for it in the editor), generate one
@@ -28,6 +38,15 @@ export async function POST(req: NextRequest) {
       console.warn('Headline generation failed:', e);
     }
 
+    // New template-aware pipeline: Gemini → JSON → React template → HTML
+    if (templateId) {
+      const resumeContent = await generateResumeContent(finalData as any, userInstructions, seed ?? 42);
+      resumeContent.templateId = templateId;
+      const html = renderTemplateToHtml(templateId, resumeContent);
+      return NextResponse.json({ html, resumeContent });
+    }
+
+    // Legacy pipeline: Gemini → raw HTML (backward compatibility)
     const html = await generateResumeHtml(finalData as any, userInstructions, seed ?? 42);
 
     return NextResponse.json({ html });
