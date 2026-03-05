@@ -240,4 +240,9 @@ export const en = {
     ruleBased: "Rule-based estimate",
     refiningWithAI: "Refining with AI…",
   }
+  ,
+  templateGallery: {
+    title: "Choose a Template",
+    subtitle: "Pick a design that fits your style. You can always change it later.",
+  }
 };

@@ -241,4 +241,9 @@ export const pt = {
     ruleBased: "Estimativa baseada em regras",
     refiningWithAI: "Refinando com IA…",
   }
+  ,
+  templateGallery: {
+    title: "Escolha um Modelo",
+    subtitle: "Escolha um design que combine com seu estilo. Você pode trocar depois.",
+  }
 };

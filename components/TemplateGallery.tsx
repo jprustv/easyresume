@@ -22,14 +22,10 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     <section className="w-full max-w-5xl mx-auto px-4 py-12">
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bold text-slate-900">
-          {t('templateGallery.title') !== 'templateGallery.title'
-            ? t('templateGallery.title')
-            : 'Choose Your Template'}
+          {t('templateGallery.title')}
         </h2>
         <p className="text-slate-500 mt-2 text-sm">
-          {t('templateGallery.subtitle') !== 'templateGallery.subtitle'
-            ? t('templateGallery.subtitle')
-            : 'Pick a design, and our AI will craft your resume to match.'}
+          {t('templateGallery.subtitle')}
         </p>
       </div>
 
