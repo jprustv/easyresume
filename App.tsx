@@ -10,6 +10,9 @@ import RoleModal from './components/profile-editor/RoleModal';
 import ReadinessMeter from './components/profile-editor/ReadinessMeter';
 
 import LandingHero from './components/LandingHero';
+import SocialProof from './components/SocialProof';
+import BeforeAfter from './components/BeforeAfter';
+import ProcessSteps from './components/ProcessSteps';
 import TemplateGallery from './components/TemplateGallery';
 import UploadStep from './components/UploadStep';
 import SuccessView from './components/SuccessView';
@@ -393,6 +396,15 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
           document.getElementById('analyzing-section')?.scrollIntoView({ behavior: 'smooth' });
         }}
       />
+
+      {/* Social proof */}
+      <SocialProof visible={!hasData && !isSuccess} />
+
+      {/* Before → After transformation */}
+      <BeforeAfter visible={!hasData && !isSuccess} />
+
+      {/* 3-step process */}
+      <ProcessSteps visible={!hasData && !isSuccess} />
 
       {/* Template gallery – rendered outside LandingHero so it's not clipped by overflow-hidden */}
       {!hasData && !isSuccess && (
