@@ -88,7 +88,7 @@ const BeforeAfter: React.FC<BeforeAfterProps> = ({ visible }) => {
                     <p className="text-lg font-bold text-white tracking-tight">{t('landing.beforeAfter.afterName')}</p>
                     <p className="text-xs text-slate-300 mt-0.5">{t('landing.beforeAfter.afterRole')}</p>
                   </div>
-                  <div className="shrink-0 h-14 w-14 rounded-lg overflow-hidden shadow-md ring-2 ring-white/30">
+                  <div className="shrink-0 h-14 w-14 rounded-full overflow-hidden shadow-md ring-2 ring-white/30">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/images/john.png"
