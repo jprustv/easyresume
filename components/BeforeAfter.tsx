@@ -82,10 +82,20 @@ const BeforeAfter: React.FC<BeforeAfterProps> = ({ visible }) => {
                 {t('landing.beforeAfter.afterLabel')}
               </div>
               <div className="bg-white rounded-2xl border-2 border-emerald-200/60 shadow-lg p-0 overflow-hidden h-full">
-                {/* Polished header band */}
-                <div className="bg-gradient-to-r from-slate-800 to-slate-700 px-6 pt-6 pb-4">
-                  <p className="text-lg font-bold text-white tracking-tight">{t('landing.beforeAfter.afterName')}</p>
-                  <p className="text-xs text-slate-300 mt-0.5">{t('landing.beforeAfter.afterRole')}</p>
+                {/* Polished header band with photo */}
+                <div className="bg-gradient-to-r from-slate-800 to-slate-700 px-6 pt-6 pb-4 flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-lg font-bold text-white tracking-tight">{t('landing.beforeAfter.afterName')}</p>
+                    <p className="text-xs text-slate-300 mt-0.5">{t('landing.beforeAfter.afterRole')}</p>
+                  </div>
+                  <div className="shrink-0 h-14 w-14 rounded-lg overflow-hidden shadow-md ring-2 ring-white/30">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/john.png"
+                      alt="John profile"
+                      className="h-14 w-14 object-cover"
+                    />
+                  </div>
                 </div>
 
                 <div className="px-6 py-5 space-y-4">
