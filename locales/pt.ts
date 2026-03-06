@@ -256,7 +256,7 @@ export const pt = {
       stat: "2.500+ currículos criados",
       statSub: "e contando — junte-se a milhares que conseguiram entrevistas mais rápido",
       testimonial1: {
-        quote: "Eu estava enviando o mesmo currículo genérico há meses. O EasyResume adaptou minha experiência para cada vaga — recebi três retornos em uma semana.",
+        quote: "Eu estava enviando o mesmo currículo genérico há meses. Com o EasyResume conesgui adaptá-lo para as vagas que eu estava me candidatando — recebi três retornos em uma semana.",
         name: "Sarah M.",
         role: "Gerente de Marketing",
       },
