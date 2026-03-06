@@ -245,5 +245,58 @@ export const pt = {
   templateGallery: {
     title: "Escolha um Modelo",
     subtitle: "Escolha um design que combine com seu estilo. Você pode trocar depois.",
-  }
+  },
+  landing: {
+    trust: {
+      free: "Grátis — Sem cartão de crédito",
+      aiPowered: "Powered by IA",
+      atsOptimized: "Otimizado para ATS",
+    },
+    socialProof: {
+      stat: "2.500+ currículos criados",
+      statSub: "e contando — junte-se a milhares que conseguiram entrevistas mais rápido",
+      testimonial1: {
+        quote: "Eu estava enviando o mesmo currículo genérico há meses. O EasyResume adaptou minha experiência para cada vaga — recebi três retornos em uma semana.",
+        name: "Sarah M.",
+        role: "Gerente de Marketing",
+      },
+      testimonial2: {
+        quote: "A IA reescreveu meus pontos com métricas reais que eu tinha esquecido de incluir. Meu currículo finalmente mostrou o que eu realmente conquistei.",
+        name: "James K.",
+        role: "Engenheiro de Software",
+      },
+      testimonial3: {
+        quote: "Como alguém mudando de carreira, eu não sabia como apresentar minha experiência. O EasyResume transformou meu histórico de ensino em uma história convincente.",
+        name: "Priya R.",
+        role: "Analista de Produto",
+      },
+    },
+    beforeAfter: {
+      title: "Veja a transformação",
+      subtitle: "De texto simples a um currículo pronto para recrutadores em minutos",
+      beforeLabel: "Antes",
+      afterLabel: "Depois",
+      beforeName: "João Silva",
+      beforeRole: "Trabalhador",
+      beforeAbout: "Trabalhei com análise de dados por vários anos e sou bom em Excel e SQL. Estou procurando um novo emprego.",
+      beforeBullet1: "Fiz coisas de análise de dados",
+      beforeBullet2: "Usei Excel bastante",
+      beforeBullet3: "Fiz alguns relatórios para a equipe",
+      afterName: "João Silva",
+      afterRole: "Analista de Dados Sênior",
+      afterAbout: "Analista de Dados orientado a resultados com 6+ anos de experiência transformando conjuntos de dados complexos em insights estratégicos que impulsionam crescimento de receita e eficiência operacional.",
+      afterBullet1: "Criou dashboards automatizados reduzindo tempo de relatórios em 35%, economizando 20+ horas por semana.",
+      afterBullet2: "Liderou migração de Excel para BigQuery, processando 1,2M registros diários com 99,8% de precisão.",
+      afterBullet3: "Entregou insights trimestrais que informaram uma iniciativa de redução de custos de R$ 10M.",
+    },
+    process: {
+      title: "Três passos para seu currículo perfeito",
+      step1Title: "Importe seus dados",
+      step1Desc: "Carregue um currículo existente ou comece do zero — nosso editor guiado te acompanha.",
+      step2Title: "A IA escreve sua história",
+      step2Desc: "Nossa IA transforma sua experiência em pontos polidos e otimizados para ATS, adaptados à vaga.",
+      step3Title: "Baixe e candidate-se",
+      step3Desc: "Receba um PDF lindamente formatado pronto para enviar. Destaque-se da concorrência.",
+    },
+  },
 };

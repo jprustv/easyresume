@@ -244,5 +244,58 @@ export const en = {
   templateGallery: {
     title: "Choose a Template",
     subtitle: "Pick a design that fits your style. You can always change it later.",
-  }
+  },
+  landing: {
+    trust: {
+      free: "Free — No credit card required",
+      aiPowered: "AI-powered",
+      atsOptimized: "ATS-optimized",
+    },
+    socialProof: {
+      stat: "2,500+ resumes created",
+      statSub: "and counting — join thousands who landed interviews faster",
+      testimonial1: {
+        quote: "I was mass-applying with the same generic resume for months. EasyResume tailored my experience to each role — I got three callbacks in a week.",
+        name: "Sarah M.",
+        role: "Marketing Manager",
+      },
+      testimonial2: {
+        quote: "The AI rewrote my bullet points with real metrics I'd forgotten to include. My resume finally showed what I actually accomplished.",
+        name: "James K.",
+        role: "Software Engineer",
+      },
+      testimonial3: {
+        quote: "As a career changer, I didn't know how to frame my experience. EasyResume turned my teaching background into a compelling product story.",
+        name: "Priya R.",
+        role: "Product Analyst",
+      },
+    },
+    beforeAfter: {
+      title: "See the transformation",
+      subtitle: "From plain text to a recruiter-ready resume in minutes",
+      beforeLabel: "Before",
+      afterLabel: "After",
+      beforeName: "John Smith",
+      beforeRole: "Worker",
+      beforeAbout: "I have worked in data analysis for several years and I am good at Excel and SQL. I am looking for a new job.",
+      beforeBullet1: "Did data analysis stuff",
+      beforeBullet2: "Used Excel a lot",
+      beforeBullet3: "Made some reports for the team",
+      afterName: "John Smith",
+      afterRole: "Senior Data Analyst",
+      afterAbout: "Results-driven Data Analyst with 6+ years of experience transforming complex datasets into strategic insights that drive revenue growth and operational efficiency.",
+      afterBullet1: "Built automated dashboards reducing reporting time by 35%, saving 20+ hours per week across the analytics team.",
+      afterBullet2: "Led migration from Excel to BigQuery, processing 1.2M records daily with 99.8% accuracy.",
+      afterBullet3: "Delivered quarterly insights that informed a $2M cost-reduction initiative.",
+    },
+    process: {
+      title: "Three steps to your perfect resume",
+      step1Title: "Import your data",
+      step1Desc: "Upload an existing resume or start from scratch — our guided editor walks you through it.",
+      step2Title: "AI writes your story",
+      step2Desc: "Our AI transforms your experience into polished, ATS-friendly bullet points tailored to the role.",
+      step3Title: "Download & apply",
+      step3Desc: "Get a beautifully formatted PDF ready to submit. Stand out from the competition.",
+    },
+  },
 };
