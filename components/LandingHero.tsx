@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Mail, Phone, MapPin, Linkedin, Github, Briefcase, GraduationCap, CheckCircle2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Linkedin, Github, Briefcase, GraduationCap, CheckCircle2, Shield, Sparkles } from 'lucide-react';
 
 interface LandingHeroProps {
   visible: boolean;
@@ -48,15 +48,18 @@ const LandingHero: React.FC<LandingHeroProps> = ({ visible, onUploadClick, onCre
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-emerald-500" />
-                <span>{t('hero.trustedBy')}</span>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 size={15} className="text-emerald-500" />
+                <span>{t('landing.trust.free')}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 px-2 items-center justify-center rounded-full bg-sky-100 text-sky-700 text-[11px] font-semibold">
-                  {t('hero.realTimeFeedback')}
-                </span>
+              <div className="flex items-center gap-1.5">
+                <Sparkles size={15} className="text-primary" />
+                <span>{t('landing.trust.aiPowered')}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Shield size={15} className="text-indigo-500" />
+                <span>{t('landing.trust.atsOptimized')}</span>
               </div>
             </div>
           </div>
