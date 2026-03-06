@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Quote } from 'lucide-react';
+import { Quote, Star } from 'lucide-react';
 
 interface SocialProofProps {
   visible: boolean;
@@ -48,7 +48,13 @@ const SocialProof: React.FC<SocialProofProps> = ({ visible }) => {
                 <p className="text-gray-700 text-sm leading-relaxed flex-1">
                   {t(`landing.socialProof.${key}.quote`)}
                 </p>
-                <div className="mt-5 flex items-center gap-3">
+                <div className="mt-4 flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star key={s} size={16} className="fill-amber-400 text-amber-400" />
+                  ))}
+                  <span className="ml-1 text-sm font-semibold text-gray-700">5 / 5</span>
+                </div>
+                <div className="mt-4 flex items-center gap-3">
                   <div
                     className={`h-10 w-10 rounded-full bg-gradient-to-tr ${color} flex items-center justify-center text-white text-xs font-bold`}
                   >

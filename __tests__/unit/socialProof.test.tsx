@@ -43,6 +43,12 @@ describe('SocialProof', () => {
     expect(screen.getByText('landing.socialProof.statSub')).toBeTruthy();
   });
 
+  it('renders star ratings on each testimonial', () => {
+    render(<SocialProof visible={true} />);
+    // 3 testimonials × "5 / 5" text = 3 rating labels
+    expect(screen.getAllByText('5 / 5')).toHaveLength(3);
+  });
+
   it('is hidden when visible=false', () => {
     const { container } = render(<SocialProof visible={false} />);
     expect((container.firstChild as HTMLElement).className).toContain('max-h-0');
