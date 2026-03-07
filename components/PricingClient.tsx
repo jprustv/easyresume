@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import AuthModal from '../components/AuthModal';
 import { en } from '../locales/en';
 import { pt } from '../locales/pt';
 
@@ -26,6 +27,7 @@ export default function PricingClient() {
   const [prices, setPrices] = useState<PricesData | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const loc = language === 'pt' ? pt : en;
   const currency = language === 'pt' ? 'brl' : 'usd';
@@ -41,12 +43,8 @@ export default function PricingClient() {
 
   const proPrice = prices?.[interval]?.[currency];
 
-  const handleCheckout = async () => {
-    if (!user) {
-      // Redirect to home with auth prompt
-      window.location.href = '/?showAuth=true';
-      return;
-    }
+  /** Proceed to Stripe checkout (requires authenticated user). */
+  const startCheckout = useCallback(async () => {
     setCheckoutLoading(true);
     try {
       const res = await fetch('/api/checkout', {
@@ -63,6 +61,24 @@ export default function PricingClient() {
     } finally {
       setCheckoutLoading(false);
     }
+  }, [interval, language]);
+
+  // Resume checkout after Google OAuth redirect (user returns authenticated)
+  useEffect(() => {
+    if (!user) return;
+    const pending = globalThis.sessionStorage?.getItem('resumegen_pending_checkout');
+    if (pending) {
+      globalThis.sessionStorage.removeItem('resumegen_pending_checkout');
+      startCheckout();
+    }
+  }, [user, startCheckout]);
+
+  const handleCheckout = async () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    startCheckout();
   };
 
   return (
@@ -228,6 +244,20 @@ export default function PricingClient() {
       <footer className="text-center py-8 text-sm text-gray-400">
         © {new Date().getFullYear()} EasyResume
       </footer>
+
+      {/* Auth modal for unauthenticated checkout */}
+      <AuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        gatePrompt={t('auth.signInPrompt')}
+        onAuthenticated={() => {
+          setShowAuthModal(false);
+          startCheckout();
+        }}
+        onBeforeGoogleRedirect={() => {
+          globalThis.sessionStorage?.setItem('resumegen_pending_checkout', '1');
+        }}
+      />
     </div>
   );
 }
