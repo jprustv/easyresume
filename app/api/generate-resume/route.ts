@@ -1,9 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateResumeHtml, generateProfileFieldText, generateResumeContent } from '../../../services/geminiService';
 import { getTemplate } from '../../../templates';
+import { TEMPLATES } from '../../../templates';
 import { renderTemplateToHtml } from '../../../templates/render';
 import { ProfileData } from '../../../types';
+import { getServerUser } from '../../../lib/getServerUser';
+import { supabaseAdmin } from '../../../lib/supabase';
 import * as Sentry from "@sentry/nextjs";
+
+/** Returns 'pro' if the user has an active subscription, else 'free'. */
+async function getUserTier(userId: string): Promise<'free' | 'pro'> {
+  const { data: sub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('status, current_period_end')
+    .eq('user_id', userId)
+    .single();
+  if (sub?.status === 'active' && new Date(sub.current_period_end) > new Date()) {
+    return 'pro';
+  }
+  return 'free';
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +40,21 @@ export async function POST(req: NextRequest) {
         { error: `Unknown template: "${templateId}"` },
         { status: 400 }
       );
+    }
+
+    // Template tier gating — pro templates require an active subscription
+    if (templateId) {
+      const tmpl = TEMPLATES.find((t) => t.id === templateId);
+      if (tmpl?.tier === 'pro') {
+        const { user } = await getServerUser();
+        const tier = user ? await getUserTier(user.id) : 'free';
+        if (tier !== 'pro') {
+          return NextResponse.json(
+            { error: 'Pro subscription required for this template' },
+            { status: 403 },
+          );
+        }
+      }
     }
 
     // If headline is not provided (we no longer ask for it in the editor), generate one

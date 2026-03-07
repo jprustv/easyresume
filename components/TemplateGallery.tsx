@@ -1,11 +1,13 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { TEMPLATES, SAMPLE_RESUME_CONTENT } from '../templates';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import TemplateCard from './TemplateCard';
 
 interface TemplateGalleryProps {
   onSelectTemplate: (id: string) => void;
   selectedTemplateId?: string;
+  onUpgrade?: () => void;
 }
 
 /**
@@ -18,8 +20,10 @@ interface TemplateGalleryProps {
 const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   onSelectTemplate,
   selectedTemplateId,
+  onUpgrade,
 }) => {
   const { t } = useLanguage();
+  const { tier } = useAuth();
   const [page, setPage] = useState(0);
   const [zoomedTemplate, setZoomedTemplate] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -121,7 +125,9 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               template={template}
               onSelect={onSelectTemplate}
               onZoom={setZoomedTemplate}
+              onUpgrade={onUpgrade}
               selected={selectedTemplateId === template.id}
+              locked={tier === 'free' && template.tier === 'pro'}
             />
           ))}
         </div>
