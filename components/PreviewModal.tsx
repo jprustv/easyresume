@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
-import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock, CheckCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { FEATURE_QUICK_ACTIONS, FEATURE_JOB_TAILORING } from '../lib/featureFlags';
 import ResumePreview from './ResumePreview';
@@ -9,7 +9,7 @@ import AtsScoreBadge from './AtsScoreBadge';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import type { UserTier } from '../types';
 
-export type MobileTab = 'preview' | 'refine' | 'ats';
+export type MobileTab = 'preview' | 'refine' | 'ats' | 'tailor';
 
 interface PreviewModalProps {
   open: boolean;
@@ -64,6 +64,16 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
   const [tailorJobDescription, setTailorJobDescription] = useState('');
   const [showTailorInput, setShowTailorInput] = useState(false);
+  const [tailorSuccess, setTailorSuccess] = useState(false);
+  const tailorPendingRef = useRef(false);
+
+  // Detect when tailoring finishes (isGenerating goes false while tailor was pending)
+  useEffect(() => {
+    if (!isGenerating && tailorPendingRef.current) {
+      tailorPendingRef.current = false;
+      setTailorSuccess(true);
+    }
+  }, [isGenerating]);
 
   if (!open) return null;
 
@@ -99,7 +109,27 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
       {/* ── Job Tailoring Section (feature-gated, Pro-only) ── */}
       {FEATURE_JOB_TAILORING && (
       <div className="border-b">
-        {!showTailorInput ? (
+        {tailorSuccess ? (
+          <div className="p-4 space-y-3">
+            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+              <CheckCircle size={18} className="text-green-500" />
+              {t('preview.tailorButton')}
+            </h3>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <p className="text-sm text-green-800">{t('preview.tailorSuccess')}</p>
+            </div>
+            <button
+              onClick={() => {
+                setTailorSuccess(false);
+                setTailorJobDescription('');
+                setShowTailorInput(false);
+              }}
+              className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+            >
+              {t('preview.tailorAnother')}
+            </button>
+          </div>
+        ) : !showTailorInput ? (
           <button
             onClick={() => {
               if (userTier !== 'pro') return;
@@ -147,6 +177,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               <button
                 onClick={() => {
                   if (tailorJobDescription.trim() && onTailor) {
+                    tailorPendingRef.current = true;
                     onTailor(tailorJobDescription);
                   }
                 }}
@@ -246,55 +277,6 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   const mobileRefineContent = (
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4">
-        {/* Job Tailoring (mobile) */}
-        {FEATURE_JOB_TAILORING && (
-          <div className="pt-3 pb-3 border-b mb-3">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-2">
-              <Briefcase size={18} className="text-indigo-500" />
-              {t('preview.tailorButton')}
-              {userTier !== 'pro' && <Lock size={14} className="text-amber-500" />}
-            </h3>
-            {userTier !== 'pro' ? (
-              <div>
-                <p className="text-xs text-gray-500 mb-2">{t('preview.tailorUpgrade')}</p>
-                <button
-                  onClick={() => onUpgrade?.()}
-                  className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
-                >
-                  {t('preview.tailorUpgradeButton')}
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <textarea
-                  value={tailorJobDescription}
-                  onChange={(e) => setTailorJobDescription(e.target.value)}
-                  placeholder={t('preview.tailorPlaceholder')}
-                  className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                  disabled={isGenerating}
-                />
-                <button
-                  onClick={() => {
-                    if (tailorJobDescription.trim() && onTailor) {
-                      onTailor(tailorJobDescription);
-                    }
-                  }}
-                  disabled={isGenerating || !tailorJobDescription.trim()}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      {t('preview.tailorLoading')}
-                    </>
-                  ) : (
-                    t('preview.tailorSubmit')
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
         <div className="pt-3">
           <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-1">
             <Sparkles size={18} className="text-amber-500 fill-amber-500" />
@@ -326,6 +308,78 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           <p className="text-sm text-gray-500 text-center py-6">
             {t('preview.noSuggestions')}
           </p>
+        )}
+      </div>
+    </div>
+  );
+
+  /** Mobile-only: dedicated tailor tab content */
+  const mobileTailorContent = (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 overflow-y-auto px-4 pt-4">
+        <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-2">
+          <Briefcase size={18} className="text-indigo-500" />
+          {t('preview.tailorButton')}
+          {userTier !== 'pro' && <Lock size={14} className="text-amber-500" />}
+        </h3>
+        {tailorSuccess ? (
+          <div className="space-y-3">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <div className="flex items-start gap-2">
+                <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-green-800">{t('preview.tailorSuccess')}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setTailorSuccess(false);
+                setTailorJobDescription('');
+              }}
+              className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+            >
+              {t('preview.tailorAnother')}
+            </button>
+          </div>
+        ) : userTier !== 'pro' ? (
+          <div>
+            <p className="text-xs text-gray-500 mb-2">{t('preview.tailorUpgrade')}</p>
+            <button
+              onClick={() => onUpgrade?.()}
+              className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+            >
+              {t('preview.tailorUpgradeButton')}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs text-gray-500 mb-1">{t('preview.tailorDescription')}</p>
+            <textarea
+              value={tailorJobDescription}
+              onChange={(e) => setTailorJobDescription(e.target.value)}
+              placeholder={t('preview.tailorPlaceholder')}
+              className="w-full h-32 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              disabled={isGenerating}
+            />
+            <button
+              onClick={() => {
+                if (tailorJobDescription.trim() && onTailor) {
+                  tailorPendingRef.current = true;
+                  onTailor(tailorJobDescription);
+                }
+              }}
+              disabled={isGenerating || !tailorJobDescription.trim()}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  {t('preview.tailorLoading')}
+                </>
+              ) : (
+                t('preview.tailorSubmit')
+              )}
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -365,6 +419,10 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   <div className="flex-1 bg-white overflow-y-auto p-4">
                     <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} expanded />
                   </div>
+                ) : activeMobileTab === 'tailor' && FEATURE_JOB_TAILORING ? (
+                  <div className="flex-1 bg-white flex flex-col overflow-hidden">
+                    {mobileTailorContent}
+                  </div>
                 ) : FEATURE_QUICK_ACTIONS ? (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
                     {mobileRefineContent}
@@ -385,6 +443,14 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'refine' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                 >
                   <Sparkles size={18} /> {t('preview.mobileTabRefine')}
+                </button>
+                )}
+                {FEATURE_JOB_TAILORING && (
+                <button
+                  onClick={() => onMobileTabChange('tailor')}
+                  className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'tailor' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+                >
+                  <Briefcase size={18} /> {t('preview.mobileTabTailor')}
                 </button>
                 )}
                 <button

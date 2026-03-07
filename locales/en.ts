@@ -62,6 +62,10 @@ export const en = {
     tailorLoading: "Tailoring for this role...",
     tailorUpgrade: "Upgrade to Pro to tailor your resume for specific jobs",
     tailorUpgradeButton: "Upgrade to Pro",
+    tailorSuccess: "Your resume has been tailored to match the job description. The ATS score now reflects how well your resume aligns with this role.",
+    tailorAnother: "Tailor for a different job",
+    tailorDescription: "Paste a job description and our AI will rewrite your resume to match the role's requirements.",
+    mobileTabTailor: "Tailor",
   downloading: "Loading your resume...",
   },
   success: {

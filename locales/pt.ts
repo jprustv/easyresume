@@ -64,6 +64,10 @@ export const pt = {
     tailorLoading: "Adaptando para esta vaga...",
     tailorUpgrade: "Assine o Pro para adaptar seu currículo para vagas específicas",
     tailorUpgradeButton: "Assinar Pro",
+    tailorSuccess: "Seu currículo foi adaptado para a descrição da vaga. A nota ATS agora reflete o quão bem seu currículo se alinha com esta posição.",
+    tailorAnother: "Adaptar para outra vaga",
+    tailorDescription: "Cole a descrição da vaga e nossa IA vai reescrever seu currículo para atender aos requisitos do cargo.",
+    mobileTabTailor: "Adaptar",
   downloading: "Carregando seu currículo...",
   },
   success: {

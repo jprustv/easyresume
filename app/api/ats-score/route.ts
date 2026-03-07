@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     const html = body.html as string | undefined;
     const profile = body.profile as ProfileData | undefined;
     const language = (body.language as string) || 'en';
+    const jobDescription = body.jobDescription as string | undefined;
 
     if (!profile) {
       return NextResponse.json(
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     try {
       // Use HTML-based scorer when HTML is available, otherwise profile-only
       const aiResult = html
-        ? await scoreResumeWithAI(html, profile, language)
+        ? await scoreResumeWithAI(html, profile, language, jobDescription)
         : await scoreProfileWithAI(profile, language);
       return NextResponse.json({ source: 'ai', ...aiResult });
     } catch (aiErr) {

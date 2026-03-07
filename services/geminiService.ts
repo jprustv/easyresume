@@ -897,6 +897,7 @@ export async function scoreResumeWithAI(
   html: string,
   profile: ProfileData,
   language: string = 'en',
+  jobDescription?: string,
 ): Promise<AiAtsResult> {
   const model = aiModel!;
 
@@ -940,10 +941,13 @@ Scoring criteria:
 - contactInfo: name, email, phone, location, LinkedIn present and parseable
 - experience: job titles clear, dates present, quantified achievement bullets
 - education: degrees, institutions, years present
-- skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology
+- skills: relevant to the target role "${profile.targetJobTitle || profile.role || 'general'}", industry-standard terminology${jobDescription ? '. When a job description is provided, evaluate how well the resume skills match the SPECIFIC requirements listed in the job description.' : ''}
 - formatting: clean semantic HTML, single-column friendly, headings for sections. NOTE: base64-encoded images (e.g. profile photos, certification badges) are acceptable and should NOT be penalized — they do not break ATS parsers
 
-The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"
+The target job title is: "${profile.targetJobTitle || profile.role || 'Not specified'}"${jobDescription ? `
+
+=== JOB DESCRIPTION (use this to evaluate relevance and keyword matching) ===
+${jobDescription.slice(0, 3000)}` : ''}
 
 === RESUME HTML ===
 ${html.slice(0, 12000)}
