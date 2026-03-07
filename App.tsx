@@ -39,7 +39,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const { t, language } = useLanguage();
   const { showError } = useNotification();
   const isMobile = useMobileLayout();
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, signOut, tier } = useAuth();
 
   // --------------- Profile state ---------------
   const [profileData, setProfileData] = useState<ProfileData>(INITIAL_PROFILE_DATA);
@@ -352,6 +352,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 >
                   {t('dashboard.myResumes')}
                 </a>
+                {tier === 'pro' && (
+                  <a href="/subscription" className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-amber-900 shadow-sm hover:bg-amber-500 transition-colors">
+                    Pro
+                  </a>
+                )}
                 <span className="text-sm text-gray-600 hidden sm:inline">{user.email}</span>
                 <button
                   onClick={() => signOut()}
@@ -390,6 +395,30 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
 
       {/* 3-step process */}
       <ProcessSteps visible={!hasData && !isSuccess} />
+
+      {/* CTA banner */}
+      {!hasData && !isSuccess && (
+        <section className="py-16 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5">
+          <div className="max-w-4xl mx-auto px-4 text-center">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">{t('landing.cta.title')}</h2>
+            <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">{t('landing.cta.subtitle')}</p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <a
+                href="/pricing"
+                className="px-8 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark transition-colors shadow-md"
+              >
+                {t('landing.cta.seePlans')}
+              </a>
+              <button
+                onClick={() => document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' })}
+                className="px-8 py-3 border-2 border-primary text-primary font-semibold rounded-lg hover:bg-primary/5 transition-colors"
+              >
+                {t('landing.cta.tryFree')}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Template gallery – rendered outside LandingHero so it's not clipped by overflow-hidden */}
       {!hasData && !isSuccess && (
@@ -451,6 +480,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                       }}
                       initialStep={initialEditorStep ?? null}
                       onInitialStepConsumed={() => setInitialEditorStep(null)}
+                      selectedTemplateId={selectedTemplateId}
+                      onSelectTemplate={setSelectedTemplateId}
+                      onUpgrade={() => { window.location.href = '/pricing'; }}
                     />
                   </div>
                   <div className="p-4 border-t bg-gray-50 z-10 flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -123,7 +123,7 @@ export const en = {
       required: "Please enter a target job title to continue."
     },
     revamp: {
-      stepper: ["Basics","Experience","Education","Skills","Last step"],
+      stepper: ["Basics","Experience","Education","Skills","Extras","Template"],
       extraInformationLabel: "Extra information",
       extraInformationPlaceholder: "Anything else you'd like us to know?" ,
       dumpBanner: "Don't worry about grammar — just list facts, numbers, and tools. Our AI will craft the final narrative.",
@@ -298,6 +298,12 @@ export const en = {
       step3Title: "Download & apply",
       step3Desc: "Get a beautifully formatted PDF ready to submit. Stand out from the competition.",
     },
+    cta: {
+      title: "Ready to stand out?",
+      subtitle: "Unlock all 8 premium templates and priority AI generation with a Pro subscription.",
+      seePlans: "See Plans",
+      tryFree: "Start for Free",
+    },
   },
   pricing: {
     title: "Simple, transparent pricing",
@@ -339,5 +345,23 @@ export const en = {
       q3: "Is there a free trial?",
       a3: "No trial needed — the Free plan is fully functional with 3 templates and unlimited generation.",
     },
+  },
+  subscription: {
+    title: "Subscription",
+    subtitle: "Manage your plan, billing and payment details.",
+    currentPlan: "Current Plan",
+    status: "Status",
+    renewsOn: "Renews on",
+    expiresOn: "Expires on",
+    cancelSub: "Cancel Subscription",
+    cancelConfirm: "Are you sure you want to cancel? You'll keep Pro access until the end of your billing period.",
+    cancelSuccess: "Your subscription will end at the current billing period.",
+    cancelled: "Cancelled",
+    active: "Active",
+    manageBilling: "Manage Billing",
+    manageBillingDesc: "Update payment method, download invoices, or change billing details via Stripe.",
+    upgradeCta: "You're currently on the Free plan.",
+    upgradeButton: "Upgrade to Pro",
+    backToDashboard: "Back to Dashboard",
   },
 };

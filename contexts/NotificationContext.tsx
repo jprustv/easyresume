@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 
 type Notification = {
   id: string;
@@ -27,9 +27,9 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     }, 6000);
   };
 
-  const showError = (message: string) => push({ id: cryptoRandom(), message, type: 'error' });
-  const showInfo = (message: string) => push({ id: cryptoRandom(), message, type: 'info' });
-  const showSuccess = (message: string) => push({ id: cryptoRandom(), message, type: 'success' });
+  const showError = useCallback((message: string) => push({ id: cryptoRandom(), message, type: 'error' }), []);
+  const showInfo = useCallback((message: string) => push({ id: cryptoRandom(), message, type: 'info' }), []);
+  const showSuccess = useCallback((message: string) => push({ id: cryptoRandom(), message, type: 'success' }), []);
 
   return (
     <NotificationContext.Provider value={{ showError, showInfo, showSuccess }}>

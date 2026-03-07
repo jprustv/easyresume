@@ -154,6 +154,19 @@ export default function PricingClient() {
                   <span className="text-gray-500 ml-2">
                     / {interval === 'monthly' ? (language === 'pt' ? 'mês' : 'mo') : (language === 'pt' ? 'ano' : 'yr')}
                   </span>
+                  {interval === 'yearly' && (
+                    <div className="mt-1 text-sm text-gray-500">
+                      {(() => {
+                        const monthly = proPrice.amount / 12;
+                        const formatted = proPrice.currency === 'brl'
+                          ? `R$ ${(monthly / 100).toFixed(2).replace('.', ',')}`
+                          : `$${(monthly / 100).toFixed(2)}`;
+                        return language === 'pt'
+                          ? `≈ ${formatted} / mês`
+                          : `≈ ${formatted} / mo`;
+                      })()}
+                    </div>
+                  )}
                 </>
               ) : (
                 <span className="text-4xl font-bold text-gray-900">

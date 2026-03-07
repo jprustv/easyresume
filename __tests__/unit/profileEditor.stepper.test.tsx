@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import ProfileEditor from '../../components/ProfileEditor';
 import { ProfileData } from '../../types';
 import { LanguageProvider } from '../../contexts/LanguageContext';
+import { AuthProvider } from '../../contexts/AuthContext';
 
 test('Next button is disabled on last step', () => {
   const base: ProfileData = {
@@ -27,9 +28,21 @@ test('Next button is disabled on last step', () => {
     avatarUrl: '',
   } as unknown as ProfileData;
 
-  render(<LanguageProvider><ProfileEditor data={base} onChange={jest.fn()} initialStep={4} /></LanguageProvider>);
+  render(
+    <LanguageProvider>
+      <AuthProvider>
+        <ProfileEditor
+          data={base}
+          onChange={jest.fn()}
+          initialStep={5}
+          selectedTemplateId="modern"
+          onSelectTemplate={jest.fn()}
+        />
+      </AuthProvider>
+    </LanguageProvider>
+  );
 
-  const nextButton = screen.getByRole('button', { name: /next/i });
+  const nextButton = screen.getByRole('button', { name: /^next$/i });
   expect(nextButton).toBeTruthy();
   expect(nextButton.getAttribute('disabled')).not.toBeNull();
 });

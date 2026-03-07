@@ -1,9 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { createSupabaseBrowserClient } from '../lib/supabase-browser';
 import type { User, Session, SupabaseClient } from '@supabase/supabase-js';
 import type { UserTier } from '../types';
+
+export interface SubscriptionSnapshot {
+  tier: UserTier;
+  status?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean;
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -16,6 +23,8 @@ interface AuthContextValue {
   subscriptionEnd: string | null;
   cancelAtPeriodEnd: boolean;
   refreshSubscription: () => Promise<void>;
+  /** Apply already-fetched subscription data without making an API call */
+  applySubscriptionData: (data: SubscriptionSnapshot) => void;
   // Auth methods
   signUp: (email: string, password: string, language?: string) => Promise<{ error?: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error?: string | null }>;
@@ -33,6 +42,7 @@ const AuthContext = createContext<AuthContextValue>({
   subscriptionEnd: null,
   cancelAtPeriodEnd: false,
   refreshSubscription: async () => {},
+  applySubscriptionData: () => {},
   signUp: async () => ({ error: null }),
   signIn: async () => ({ error: null }),
   signInWithGoogle: async () => ({ error: null }),
@@ -54,7 +64,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [subscriptionEnd, setSubscriptionEnd] = useState<string | null>(null);
   const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState(false);
 
-  const fetchSubscription = useCallback(async () => {
+  // Track which user we already fetched subscription for — prevents duplicate calls
+  const lastFetchedUserIdRef = useRef<string | null>(null);
+  const subscriptionFetchedRef = useRef(false);
+
+  const fetchSubscription = useCallback(async (force = false) => {
+    if (!force && subscriptionFetchedRef.current) return;
+    subscriptionFetchedRef.current = true;
     setSubscriptionLoading(true);
     try {
       const res = await fetch('/api/subscription');
@@ -77,8 +93,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const refreshSubscription = useCallback(async () => {
-    await fetchSubscription();
+    await fetchSubscription(true);
   }, [fetchSubscription]);
+
+  /** Apply pre-fetched subscription data directly (no API call) */
+  const applySubscriptionData = useCallback((data: SubscriptionSnapshot) => {
+    subscriptionFetchedRef.current = true;
+    setTier(data.tier ?? 'free');
+    setSubscriptionStatus(data.status ?? null);
+    setSubscriptionEnd(data.currentPeriodEnd ?? null);
+    setCancelAtPeriodEnd(data.cancelAtPeriodEnd ?? false);
+    setSubscriptionLoading(false);
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -86,28 +112,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    let initialised = false;
+
     // Get initial session
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      setLoading(false);
+      if (!initialised) {
+        initialised = true;
+        setSession(s);
+        setUser(s?.user ?? null);
+        setLoading(false);
+      }
     });
 
-    // Listen for auth state changes (login, logout, token refresh)
+    // Listen for auth state changes — skip duplicates from INITIAL_SESSION
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (!initialised) {
+        initialised = true;
+        setSession(s);
+        setUser(s?.user ?? null);
+        setLoading(false);
+        return;
+      }
+      // Only update user ref if the actual user changed
       setSession(s);
-      setUser(s?.user ?? null);
+      const newUser = s?.user ?? null;
+      setUser((prev) => {
+        if (prev?.id === newUser?.id) return prev; // keep ref stable
+        return newUser;
+      });
       setLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  // Fetch subscription whenever user changes
+  // Fetch subscription once per unique user ID
+  // Skip the auto-fetch when returning from Stripe checkout — DashboardClient's
+  // verify effect will apply the subscription data directly via applySubscriptionData.
   useEffect(() => {
     if (user) {
-      fetchSubscription();
+      if (lastFetchedUserIdRef.current !== user.id) {
+        lastFetchedUserIdRef.current = user.id;
+        subscriptionFetchedRef.current = false;
+
+        // If we're on a checkout-success redirect, don't auto-fetch —
+        // the verify call will set subscription data without a race.
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('subscription_success') === 'true' && params.get('session_id')) {
+            subscriptionFetchedRef.current = true; // block auto-fetch
+            return;
+          }
+        }
+
+        fetchSubscription();
+      }
     } else {
+      lastFetchedUserIdRef.current = null;
+      subscriptionFetchedRef.current = false;
       setTier('free');
       setSubscriptionStatus(null);
       setSubscriptionEnd(null);
@@ -154,7 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider value={{
       user, session, loading,
       tier, subscriptionLoading, subscriptionStatus, subscriptionEnd, cancelAtPeriodEnd,
-      refreshSubscription,
+      refreshSubscription, applySubscriptionData,
       signUp, signIn, signInWithGoogle, signOut,
     }}>
       {children}

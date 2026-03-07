@@ -47,7 +47,7 @@ const FinalStep: React.FC<FinalStepProps> = ({ visible, data, onFieldChange, isL
       </div>
 
       {/* Extra information — free text area on the final step */}
-      <div className={`${!isLastStep ? 'hidden' : ''} mt-4`}>
+      <div className={`${!visible ? 'hidden' : ''} mt-4`}>
         <label htmlFor="revamp-extra-info" className="block text-sm font-medium text-gray-700 mb-1">{t('profileEditor.revamp.extraInformationLabel')}</label>
         <textarea
           id="revamp-extra-info"

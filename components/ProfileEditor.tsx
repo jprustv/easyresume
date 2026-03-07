@@ -7,6 +7,7 @@ import ExperienceStep from './profile-editor/ExperienceStep';
 import EducationStep from './profile-editor/EducationStep';
 import SkillsStep from './profile-editor/SkillsStep';
 import FinalStep from './profile-editor/FinalStep';
+import TemplateStep from './profile-editor/TemplateStep';
 import { useProfileSuggestions } from '../hooks/useProfileSuggestions';
 
 interface ProfileEditorProps {
@@ -15,9 +16,12 @@ interface ProfileEditorProps {
   initialStep?: number | null;
   onInitialStepConsumed?: () => void;
   suggestionDebounceMs?: number;
+  selectedTemplateId: string;
+  onSelectTemplate: (id: string) => void;
+  onUpgrade?: () => void;
 }
 
-const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialStep, onInitialStepConsumed, suggestionDebounceMs }) => {
+const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialStep, onInitialStepConsumed, suggestionDebounceMs, selectedTemplateId, onSelectTemplate, onUpgrade }) => {
   const { t } = useLanguage();
 
   // --- Guarded field change (prevents no-op re-renders) ---
@@ -89,7 +93,14 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ data, onChange, initialSt
         visible={activeStep === 4}
         data={data}
         onFieldChange={handleChange}
-        isLastStep={activeStep === steps.length - 1}
+        isLastStep={false}
+      />
+
+      <TemplateStep
+        visible={activeStep === 5}
+        selectedTemplateId={selectedTemplateId}
+        onSelectTemplate={onSelectTemplate}
+        onUpgrade={onUpgrade}
       />
 
       {/* Stepper (mobile-first) */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { FileText, Plus, Pencil, Trash2, Loader2, LogIn, ArrowLeft, Download } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -15,7 +15,7 @@ import type { ProfileData } from '../types';
 import { INITIAL_PROFILE_DATA } from '../types';
 
 export default function DashboardClient() {
-  const { user, loading: authLoading, tier, refreshSubscription } = useAuth();
+  const { user, loading: authLoading, tier, refreshSubscription, applySubscriptionData } = useAuth();
   const { t, language } = useLanguage();
   const { showError, showSuccess } = useNotification();
   const isMobile = useMobileLayout();
@@ -39,6 +39,10 @@ export default function DashboardClient() {
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
 
+  // ── Dedup guards ──────────────────────────────────────────────
+  const resumesFetchedRef = useRef(false);
+  const verifyRunRef = useRef(false);
+
   const fetchResumes = useCallback(async () => {
     if (!user) return;
     setLoading(true);
@@ -55,17 +59,24 @@ export default function DashboardClient() {
   }, [user, showError]);
 
   useEffect(() => {
-    if (!authLoading && user) fetchResumes();
+    if (!authLoading && user && !resumesFetchedRef.current) {
+      resumesFetchedRef.current = true;
+      fetchResumes();
+    }
     if (!authLoading && !user) setLoading(false);
   }, [authLoading, user, fetchResumes]);
 
   // ── Verify subscription after returning from Stripe Checkout ──
   useEffect(() => {
     if (authLoading || !user) return;
+    if (verifyRunRef.current) return;
+
     const params = new URLSearchParams(window.location.search);
     const success = params.get('subscription_success');
     const sessionId = params.get('session_id');
     if (success !== 'true' || !sessionId) return;
+
+    verifyRunRef.current = true;
 
     // Clean up URL immediately
     window.history.replaceState({}, '', window.location.pathname);
@@ -78,7 +89,9 @@ export default function DashboardClient() {
           body: JSON.stringify({ sessionId }),
         });
         if (res.ok) {
-          await refreshSubscription();
+          const data = await res.json();
+          // Apply the verify response directly — no extra /api/subscription call
+          applySubscriptionData(data);
           showSuccess(t('dashboard.subscriptionActivated'));
         } else {
           // Webhook may still process it — refresh after a short delay
@@ -88,7 +101,7 @@ export default function DashboardClient() {
         setTimeout(() => refreshSubscription(), 3000);
       }
     })();
-  }, [authLoading, user, refreshSubscription, showSuccess, t]);
+  }, [authLoading, user, applySubscriptionData, refreshSubscription, showSuccess, t]);
 
   const handleRename = async (resumeId: string) => {
     if (!editName.trim()) return;
@@ -294,9 +307,9 @@ export default function DashboardClient() {
               {t('dashboard.backToEditor')}
             </a>
             {tier === 'pro' && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-amber-900 shadow-sm">
+              <a href="/subscription" className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-amber-900 shadow-sm hover:bg-amber-500 transition-colors">
                 Pro
-              </span>
+              </a>
             )}
             <span className="text-sm text-gray-400 hidden sm:inline">{user?.email}</span>
           </div>

@@ -125,7 +125,7 @@ export const pt = {
       required: "Por favor, informe o título da vaga alvo para continuar."
     },
     revamp: {
-      stepper: ["Básico","Experiência","Educação","Habilidades","Última etapa"],
+      stepper: ["Básico","Experiência","Educação","Habilidades","Extras","Template"],
       extraInformationLabel: "Informações adicionais",
       extraInformationPlaceholder: "Algo mais que você acha relevante para o currículo?",
       dumpBanner: "Não se preocupe com gramática — apenas liste fatos, números e ferramentas. Nossa IA criará a narrativa final.",
@@ -299,6 +299,12 @@ export const pt = {
       step3Title: "Baixe e candidate-se",
       step3Desc: "Receba um PDF lindamente formatado pronto para enviar. Destaque-se da concorrência.",
     },
+    cta: {
+      title: "Pronto para se destacar?",
+      subtitle: "Desbloqueie todos os 8 templates premium e geração de IA prioritária com uma assinatura Pro.",
+      seePlans: "Ver Planos",
+      tryFree: "Comece Grátis",
+    },
   },
   pricing: {
     title: "Preços simples e transparentes",
@@ -340,5 +346,23 @@ export const pt = {
       q3: "Existe um período de teste?",
       a3: "Não precisa — o plano Grátis é totalmente funcional com 3 templates e geração ilimitada.",
     },
+  },
+  subscription: {
+    title: "Assinatura",
+    subtitle: "Gerencie seu plano, cobrança e dados de pagamento.",
+    currentPlan: "Plano Atual",
+    status: "Status",
+    renewsOn: "Renova em",
+    expiresOn: "Expira em",
+    cancelSub: "Cancelar Assinatura",
+    cancelConfirm: "Tem certeza que deseja cancelar? Você manterá o acesso Pro até o fim do período de cobrança.",
+    cancelSuccess: "Sua assinatura será encerrada ao final do período de cobrança.",
+    cancelled: "Cancelado",
+    active: "Ativo",
+    manageBilling: "Gerenciar Cobrança",
+    manageBillingDesc: "Atualize método de pagamento, baixe faturas ou altere dados de cobrança via Stripe.",
+    upgradeCta: "Você está no plano Grátis.",
+    upgradeButton: "Assinar Pro",
+    backToDashboard: "Voltar ao Painel",
   },
 };
