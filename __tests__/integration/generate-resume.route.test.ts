@@ -62,7 +62,7 @@ describe('generate-resume API route', () => {
 
     // Because the route will generate a headline when missing, assert the
     // generated headline is included in the data passed to generateResumeHtml.
-    expect(generateResumeHtml).toHaveBeenCalledWith({ name: 'Test', headline: 'Generated headline' }, undefined, 42);
+    expect(generateResumeHtml).toHaveBeenCalledWith({ name: 'Test', headline: 'Generated headline' }, undefined, 42, undefined);
     expect(res.status).toBe(200);
     expect(res.body.html).toBe('<div>INTEGRATION OK</div>');
   });
