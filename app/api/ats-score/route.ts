@@ -45,6 +45,7 @@ export async function POST(request: Request) {
           ...fallback.breakdown,
           formatting: 75,
         },
+        quickActions: [],
       });
     }
   } catch (err: any) {

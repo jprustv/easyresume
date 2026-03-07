@@ -12,6 +12,7 @@ export interface AtsScoreData {
   summary?: string;
   suggestions?: string[];
   keywordMatches?: string[];
+  quickActions?: string[];
   source: 'ai' | 'rule-based';
   breakdown?: Record<string, number>;
 }

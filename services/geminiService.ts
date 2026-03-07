@@ -864,6 +864,8 @@ export interface AiAtsResult {
   suggestions: string[];
   /** Keywords that the AI identified as matching the role */
   keywordMatches: string[];
+  /** Short imperative refinement instructions for quick-action chips (max 5) */
+  quickActions: string[];
 }
 
 /**
@@ -908,8 +910,16 @@ Return a JSON object matching exactly this schema — no extra keys, no markdown
   },
   "summary": "<1-2 sentence overall assessment>",
   "suggestions": ["<improvement 1>", …],  // max 5
-  "keywordMatches": ["<matched keyword 1>", …]
+  "keywordMatches": ["<matched keyword 1>", …],
+  "quickActions": ["<short imperative refinement instruction 1>", …]  // max 5
 }
+
+quickActions rules:
+- Each must be a short (3-8 word) imperative instruction that, when sent to a resume-generation AI, would improve a specific weakness identified in your analysis.
+- Focus on CONTENT improvements only (wording, metrics, tone, emphasis). NEVER suggest layout, font, or visual changes.
+- Be specific to THIS resume's weaknesses, not generic advice.
+- If the resume scores 95+, return an empty array.
+- Examples: "Add quantifiable metrics to achievements", "Use stronger action verbs", "Expand the skills section", "Make the summary more concise", "Emphasize leadership experience"
 
 Scoring criteria:
 - contactInfo: name, email, phone, location, LinkedIn present and parseable
@@ -960,6 +970,7 @@ Return ONLY the JSON object, no markdown, no explanation.`;
   }
   parsed.suggestions = (parsed.suggestions || []).slice(0, 5);
   parsed.keywordMatches = parsed.keywordMatches || [];
+  parsed.quickActions = (parsed.quickActions || []).slice(0, 5);
 
   return parsed;
 }
@@ -1004,8 +1015,16 @@ Return a JSON object matching exactly this schema — no extra keys, no markdown
   },
   "summary": "<1-2 sentence overall assessment>",
   "suggestions": ["<improvement 1>", …],  // max 5
-  "keywordMatches": ["<matched keyword 1>", …]
+  "keywordMatches": ["<matched keyword 1>", …],
+  "quickActions": ["<short imperative refinement instruction 1>", …]  // max 5
 }
+
+quickActions rules:
+- Each must be a short (3-8 word) imperative instruction that, when sent to a resume-generation AI, would improve a specific weakness identified in your analysis.
+- Focus on CONTENT improvements only (wording, metrics, tone, emphasis). NEVER suggest layout, font, or visual changes.
+- Be specific to THIS resume's weaknesses, not generic advice.
+- If the resume scores 95+, return an empty array.
+- Examples: "Add quantifiable metrics to achievements", "Use stronger action verbs", "Expand the skills section", "Make the summary more concise", "Emphasize leadership experience"
 
 Scoring criteria:
 - contactInfo: name, email, phone, location, LinkedIn present and parseable
@@ -1059,6 +1078,7 @@ Return ONLY the JSON object, no markdown, no explanation.`;
   }
   parsed.suggestions = (parsed.suggestions || []).slice(0, 5);
   parsed.keywordMatches = parsed.keywordMatches || [];
+  parsed.quickActions = (parsed.quickActions || []).slice(0, 5);
 
   return parsed;
 }
