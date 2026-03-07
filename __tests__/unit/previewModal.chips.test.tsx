@@ -4,6 +4,11 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
+
+// Mutable flag mock — lets us toggle per-test
+const featureFlagsMock = { FEATURE_QUICK_ACTIONS: true };
+jest.mock('../../lib/featureFlags', () => featureFlagsMock);
+
 import PreviewModal from '../../components/PreviewModal';
 import type { AtsScoreData } from '../../hooks/useResumeGeneration';
 
@@ -62,6 +67,7 @@ const baseProps = {
 describe('PreviewModal — Quick Action Chips', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    featureFlagsMock.FEATURE_QUICK_ACTIONS = true;
   });
 
   it('renders quick action chips from atsScore', () => {
@@ -92,5 +98,16 @@ describe('PreviewModal — Quick Action Chips', () => {
   it('returns null when open is false', () => {
     const { container } = render(<PreviewModal {...baseProps} open={false} atsScore={mockAtsScoreWithChips} />);
     expect(container.innerHTML).toBe('');
+  });
+
+  it('hides Improve tab on mobile when flag is off', () => {
+    featureFlagsMock.FEATURE_QUICK_ACTIONS = false;
+    render(
+      <PreviewModal {...baseProps} isMobile={true} activeMobileTab="preview" atsScore={mockAtsScoreWithChips} />
+    );
+    // "Improve" tab text should not appear
+    expect(screen.queryByText('preview.mobileTabRefine')).not.toBeInTheDocument();
+    // But ATS tab should still exist
+    expect(screen.getByText('preview.mobileTabAts')).toBeInTheDocument();
   });
 });

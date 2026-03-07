@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { FileText, Sparkles, X, ChevronDown, Shield, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { FEATURE_QUICK_ACTIONS } from '../lib/featureFlags';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
@@ -50,7 +51,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   savedResumeId,
 }) => {
   const { t } = useLanguage();
-  const [expandedSection, setExpandedSection] = useState<SidebarSection>('refine');
+  const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
 
   if (!open) return null;
 
@@ -83,7 +84,8 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
         )}
       </div>
 
-      {/* ── AI Suggestions Section ───────────────────────────── */}
+      {/* ── AI Suggestions Section (feature-gated) ──────────── */}
+      {FEATURE_QUICK_ACTIONS && (
       <div className={`transition-all ${expandedSection === 'refine' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
         {/* Suggestions Header — always visible */}
         <button
@@ -145,6 +147,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 
@@ -222,11 +225,11 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   <div className="flex-1 bg-white overflow-y-auto p-4">
                     <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} expanded />
                   </div>
-                ) : (
+                ) : FEATURE_QUICK_ACTIONS ? (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
                     {mobileRefineContent}
                   </div>
-                )}
+                ) : null}
               </div>
               {/* Mobile Tab Bar */}
               <div className="flex border-t bg-white shrink-0">
@@ -236,12 +239,14 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 >
                   <FileText size={18} /> {t('preview.mobileTabPreview')}
                 </button>
+                {FEATURE_QUICK_ACTIONS && (
                 <button
                   onClick={() => onMobileTabChange('refine')}
                   className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'refine' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                 >
                   <Sparkles size={18} /> {t('preview.mobileTabRefine')}
                 </button>
+                )}
                 <button
                   onClick={() => onMobileTabChange('ats')}
                   className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'ats' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
