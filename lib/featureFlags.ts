@@ -16,3 +16,6 @@ function envBool(key: string): boolean {
 
 /** ATS-driven quick-action chips in the preview sidebar. */
 export const FEATURE_QUICK_ACTIONS = envBool('NEXT_PUBLIC_ENABLE_QUICK_ACTIONS');
+
+/** Job tailoring: paste a job description to tailor resume (Pro-only). */
+export const FEATURE_JOB_TAILORING = envBool('NEXT_PUBLIC_ENABLE_JOB_TAILORING');

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from 'react';
-import { FileText, Sparkles, X, ChevronDown, Shield, Loader2 } from 'lucide-react';
+import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { FEATURE_QUICK_ACTIONS } from '../lib/featureFlags';
+import { FEATURE_QUICK_ACTIONS, FEATURE_JOB_TAILORING } from '../lib/featureFlags';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
+import type { UserTier } from '../types';
 
 export type MobileTab = 'preview' | 'refine' | 'ats';
 
@@ -25,6 +26,12 @@ interface PreviewModalProps {
   atsScoreLoading?: boolean;
   /** Existing resume ID in the database (used for checkout to avoid duplicate entries) */
   savedResumeId?: string | null;
+  /** Job tailoring callback (Pro-only) */
+  onTailor?: (jobDescription: string) => void;
+  /** Current user subscription tier */
+  userTier?: UserTier;
+  /** Callback to trigger upgrade flow */
+  onUpgrade?: () => void;
 }
 
 type SidebarSection = 'ats' | 'refine';
@@ -49,9 +56,14 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   atsScore,
   atsScoreLoading,
   savedResumeId,
+  onTailor,
+  userTier,
+  onUpgrade,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
+  const [tailorJobDescription, setTailorJobDescription] = useState('');
+  const [showTailorInput, setShowTailorInput] = useState(false);
 
   if (!open) return null;
 
@@ -83,6 +95,85 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* ── Job Tailoring Section (feature-gated, Pro-only) ── */}
+      {FEATURE_JOB_TAILORING && (
+      <div className="border-b">
+        {!showTailorInput ? (
+          <button
+            onClick={() => {
+              if (userTier !== 'pro') return;
+              setShowTailorInput(true);
+            }}
+            className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                  <Briefcase size={18} className="text-indigo-500" />
+                  {t('preview.tailorButton')}
+                </h3>
+              </div>
+              {userTier !== 'pro' && (
+                <Lock size={16} className="text-amber-500 flex-shrink-0" />
+              )}
+            </div>
+            {userTier !== 'pro' && (
+              <div className="mt-2">
+                <p className="text-xs text-gray-500">{t('preview.tailorUpgrade')}</p>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onUpgrade?.(); }}
+                  className="mt-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                >
+                  {t('preview.tailorUpgradeButton')}
+                </button>
+              </div>
+            )}
+          </button>
+        ) : (
+          <div className="p-4 space-y-3">
+            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+              <Briefcase size={18} className="text-indigo-500" />
+              {t('preview.tailorButton')}
+            </h3>
+            <textarea
+              value={tailorJobDescription}
+              onChange={(e) => setTailorJobDescription(e.target.value)}
+              placeholder={t('preview.tailorPlaceholder')}
+              className="w-full h-32 p-3 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              disabled={isGenerating}
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  if (tailorJobDescription.trim() && onTailor) {
+                    onTailor(tailorJobDescription);
+                  }
+                }}
+                disabled={isGenerating || !tailorJobDescription.trim()}
+                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    {t('preview.tailorLoading')}
+                  </>
+                ) : (
+                  t('preview.tailorSubmit')
+                )}
+              </button>
+              <button
+                onClick={() => setShowTailorInput(false)}
+                disabled={isGenerating}
+                className="px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      )}
 
       {/* ── AI Suggestions Section (feature-gated) ──────────── */}
       {FEATURE_QUICK_ACTIONS && (
@@ -155,6 +246,55 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   const mobileRefineContent = (
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4">
+        {/* Job Tailoring (mobile) */}
+        {FEATURE_JOB_TAILORING && (
+          <div className="pt-3 pb-3 border-b mb-3">
+            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-2">
+              <Briefcase size={18} className="text-indigo-500" />
+              {t('preview.tailorButton')}
+              {userTier !== 'pro' && <Lock size={14} className="text-amber-500" />}
+            </h3>
+            {userTier !== 'pro' ? (
+              <div>
+                <p className="text-xs text-gray-500 mb-2">{t('preview.tailorUpgrade')}</p>
+                <button
+                  onClick={() => onUpgrade?.()}
+                  className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                >
+                  {t('preview.tailorUpgradeButton')}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <textarea
+                  value={tailorJobDescription}
+                  onChange={(e) => setTailorJobDescription(e.target.value)}
+                  placeholder={t('preview.tailorPlaceholder')}
+                  className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  disabled={isGenerating}
+                />
+                <button
+                  onClick={() => {
+                    if (tailorJobDescription.trim() && onTailor) {
+                      onTailor(tailorJobDescription);
+                    }
+                  }}
+                  disabled={isGenerating || !tailorJobDescription.trim()}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      {t('preview.tailorLoading')}
+                    </>
+                  ) : (
+                    t('preview.tailorSubmit')
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
         <div className="pt-3">
           <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-1">
             <Sparkles size={18} className="text-amber-500 fill-amber-500" />

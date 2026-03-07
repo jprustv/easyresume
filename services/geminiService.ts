@@ -98,7 +98,8 @@ export async function retryGeminiCall<T>(fn: (modelOverride?: string) => Promise
 export const generateResumeHtml = async (
   data: ProfileData, 
   userInstructions: string = "",
-  seed: number = 42
+  seed: number = 42,
+  jobDescription?: string
 ): Promise<string> => {
   
   const AVATAR_PLACEHOLDER = "[[AVATAR_IMAGE_SOURCE_PLACEHOLDER]]";
@@ -470,9 +471,10 @@ export const generateResumeHtml = async (
 export const generateResumeContent = async (
   data: ProfileData,
   userInstructions: string = "",
-  seed: number = 42
+  seed: number = 42,
+  jobDescription?: string
 ): Promise<ResumeContent> => {
-  const systemInstruction = `You are a world-class resume content writer.
+  let systemInstruction = `You are a world-class resume content writer.
 Output ONLY valid JSON matching the provided schema. No markdown, no code fences, no explanation.
 
 Content guidelines:
@@ -484,6 +486,18 @@ Content guidelines:
 - Maintain the original language of the content. If the input is in Portuguese, output in Portuguese.
 - Do NOT invent facts, companies, degrees, or certifications not present in the input data.
 - If a field is empty or missing in the input, omit it or use an empty array in the output.`;
+
+  // Augment system instruction with job tailoring context
+  if (jobDescription?.trim()) {
+    systemInstruction += `\n\nJOB TAILORING MODE:
+A job description is provided below. Your task is to tailor the resume specifically for this role:
+- Rewrite experience bullets to emphasize achievements relevant to this job's requirements
+- Adjust the professional summary to address the role's key needs
+- Prioritize skills that match the job description; add relevant skills the candidate likely has based on their experience
+- Use keywords and terminology from the job description naturally
+- Do NOT invent experiences, companies, degrees, or facts not present in the input data
+- Do NOT remove sections — only reframe existing content for relevance`;
+  }
 
   // Build a cleaned copy of the data for the prompt (strip avatar/badges to reduce token usage)
   const dataForPrompt = {
@@ -498,6 +512,7 @@ PROFILE DATA:
 ${JSON.stringify(dataForPrompt, null, 2)}
 
 ${userInstructions ? `USER INSTRUCTIONS: ${userInstructions}` : ''}
+${jobDescription?.trim() ? `\nJOB DESCRIPTION:\n${jobDescription.trim()}` : ''}
 
 Return a JSON object with these fields:
 {

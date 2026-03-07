@@ -205,6 +205,56 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
     }
   }, [profileData, templateId, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
 
+  /**
+   * Tailor the resume for a specific job description, then re-score ATS with job context.
+   * Pro-only — the API route enforces the gate server-side.
+   */
+  const handleTailor = useCallback(async (jobDescription: string) => {
+    if (!jobDescription.trim()) return;
+    setIsGenerating(true);
+    analytics.trackEvent('tailor_resume_start', { language });
+
+    try {
+      const response = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: profileData, jobDescription, seed, templateId }),
+      });
+
+      if (!response.ok) throw new Error('Failed to tailor resume');
+
+      const { html, resumeContent: rc } = await response.json();
+      setGeneratedHtml(html);
+      if (rc) setResumeContent(rc);
+      analytics.trackEvent('tailor_resume_complete', { language, htmlLength: html?.length || 0 });
+
+      // Save to dashboard
+      const rid = await saveResumeToDashboard(html, profileData, savedResumeIdRef.current);
+
+      // Re-score ATS in background with job description context
+      setAtsScoreLoading(true);
+      fetch('/api/ats-score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, profile: profileData, language, jobDescription }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            const data = await res.json();
+            setAtsScore(data as AtsScoreData);
+            analytics.trackEvent('ats_score_received', { score: data.score, source: data.source });
+            cacheAtsScore(rid || savedResumeIdRef.current, data as AtsScoreData);
+          }
+        })
+        .catch(() => { /* keep existing score */ })
+        .finally(() => setAtsScoreLoading(false));
+    } catch (_err) {
+      showError(t('errors.tailorFailed'));
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [profileData, templateId, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
+
   return {
     isGenerating,
     generatedHtml,
@@ -212,6 +262,7 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
     seed,
     handleGenerate,
     handleRefine,
+    handleTailor,
     atsScore,
     setAtsScore,
     atsScoreLoading,

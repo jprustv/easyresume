@@ -56,6 +56,12 @@ export const en = {
     noSuggestions: "Your resume looks great! No improvements needed.",
     applying: "Improving...",
     seed: "Seed:",
+    tailorButton: "Tailor for a Job",
+    tailorPlaceholder: "Paste the job description here...",
+    tailorSubmit: "Tailor Resume",
+    tailorLoading: "Tailoring for this role...",
+    tailorUpgrade: "Upgrade to Pro to tailor your resume for specific jobs",
+    tailorUpgradeButton: "Upgrade to Pro",
   downloading: "Loading your resume...",
   },
   success: {
@@ -88,6 +94,7 @@ export const en = {
     downloadFailed: "We couldn't download your resume. Please try again or contact support if the problem persists.",
     generateFailed: "Failed to generate resume. Please try again.",
     refineFailed: "Failed to refine resume. Please try again.",
+    tailorFailed: "Failed to tailor resume. Please try again.",
     checkoutFailed: "Checkout failed. Please try again.",
   }
   ,

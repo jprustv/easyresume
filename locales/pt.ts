@@ -58,6 +58,12 @@ export const pt = {
     noSuggestions: "Seu currículo está ótimo! Nenhuma melhoria necessária.",
     applying: "Melhorando...",
     seed: "Seed:",
+    tailorButton: "Adaptar para uma Vaga",
+    tailorPlaceholder: "Cole a descrição da vaga aqui...",
+    tailorSubmit: "Adaptar Currículo",
+    tailorLoading: "Adaptando para esta vaga...",
+    tailorUpgrade: "Assine o Pro para adaptar seu currículo para vagas específicas",
+    tailorUpgradeButton: "Assinar Pro",
   downloading: "Carregando seu currículo...",
   },
   success: {
@@ -90,6 +96,7 @@ export const pt = {
     downloadFailed: "Não foi possível baixar seu currículo. Tente novamente ou entre em contato com o suporte se o problema persistir.",
     generateFailed: "Falha ao gerar currículo. Por favor, tente novamente.",
     refineFailed: "Falha ao refinar currículo. Por favor, tente novamente.",
+    tailorFailed: "Falha ao adaptar currículo. Por favor, tente novamente.",
     checkoutFailed: "Falha no checkout. Por favor, tente novamente.",
   }
   ,

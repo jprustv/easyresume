@@ -70,6 +70,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     seed,
     handleGenerate: rawGenerate,
     handleRefine: rawRefine,
+    handleTailor: rawTailor,
     atsScore,
     setAtsScore,
     atsScoreLoading,
@@ -88,6 +89,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     if (isMobile) setActiveMobileTab('preview');
     analytics.trackEvent('open_preview', { language });
   }, [rawRefine, isMobile, language]);
+
+  const handleTailor = useCallback(async (jobDescription: string) => {
+    await rawTailor(jobDescription);
+    if (isMobile) setActiveMobileTab('preview');
+  }, [rawTailor, isMobile]);
 
   // --------------- Loading messages for generate button ---------------
   const loadingMessages = React.useMemo(
@@ -548,6 +554,9 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
         savedResumeId={savedResumeId}
+        onTailor={handleTailor}
+        userTier={tier}
+        onUpgrade={() => { /* navigate to pricing or open auth modal */ }}
       />
 
       {/* Role Modal for 'Start from scratch' */}

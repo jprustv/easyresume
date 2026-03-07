@@ -235,6 +235,44 @@ export default function DashboardClient() {
     }
   }, [openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
 
+  const handleTailorInDashboard = useCallback(async (jobDescription: string) => {
+    if (!jobDescription.trim() || !openResumeId) return;
+    setIsRefining(true);
+    try {
+      const res = await fetch('/api/generate-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data: previewProfile,
+          jobDescription,
+          seed: 42,
+        }),
+      });
+      if (!res.ok) throw new Error('Tailoring failed');
+      const { html } = await res.json();
+      setPreviewHtml(html);
+      if (isMobile) setActiveMobileTab('preview');
+
+      // Save updated HTML
+      await fetch('/api/resumes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resumeId: openResumeId,
+          htmlContent: html,
+          profileData: previewProfile,
+        }),
+      });
+
+      // Re-score with AI in background with job description context
+      triggerAiScoring(previewProfile, openResumeId, html);
+    } catch (err: any) {
+      showError(err.message || 'Tailoring failed');
+    } finally {
+      setIsRefining(false);
+    }
+  }, [openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
+
   const handleClosePreview = useCallback(() => {
     setShowPreview(false);
     setOpenResumeId(null);
@@ -431,6 +469,9 @@ export default function DashboardClient() {
         onMobileTabChange={setActiveMobileTab}
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
+        onTailor={handleTailorInDashboard}
+        userTier={tier}
+        onUpgrade={() => { window.location.href = '/pricing'; }}
       />
     </div>
   );

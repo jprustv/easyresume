@@ -23,11 +23,12 @@ async function getUserTier(userId: string): Promise<'free' | 'pro'> {
 
 export async function POST(req: NextRequest) {
   try {
-    const { data, userInstructions, seed, templateId } = await req.json() as {
+    const { data, userInstructions, seed, templateId, jobDescription } = await req.json() as {
       data: ProfileData;
       userInstructions?: string;
       seed?: number;
       templateId?: string;
+      jobDescription?: string;
     };
 
     if (data.fullName?.trim() === '') {
@@ -57,6 +58,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Job tailoring requires Pro subscription
+    if (jobDescription?.trim()) {
+      const { user } = await getServerUser();
+      const tier = user ? await getUserTier(user.id) : 'free';
+      if (tier !== 'pro') {
+        return NextResponse.json(
+          { error: 'Pro subscription required for job tailoring' },
+          { status: 403 },
+        );
+      }
+    }
+
     // If headline is not provided (we no longer ask for it in the editor), generate one
     let finalData: any = { ...data };
     try {
@@ -70,16 +83,19 @@ export async function POST(req: NextRequest) {
       console.warn('Headline generation failed:', e);
     }
 
+    // Truncate job description to avoid exceeding token limits
+    const trimmedJobDescription = jobDescription?.trim() ? jobDescription.trim().slice(0, 3000) : undefined;
+
     // New template-aware pipeline: Gemini → JSON → React template → HTML
     if (templateId) {
-      const resumeContent = await generateResumeContent(finalData as any, userInstructions, seed ?? 42);
+      const resumeContent = await generateResumeContent(finalData as any, userInstructions, seed ?? 42, trimmedJobDescription);
       resumeContent.templateId = templateId;
       const html = renderTemplateToHtml(templateId, resumeContent);
       return NextResponse.json({ html, resumeContent });
     }
 
     // Legacy pipeline: Gemini → raw HTML (backward compatibility)
-    const html = await generateResumeHtml(finalData as any, userInstructions, seed ?? 42);
+    const html = await generateResumeHtml(finalData as any, userInstructions, seed ?? 42, trimmedJobDescription);
 
     return NextResponse.json({ html });
   } catch (error) {
