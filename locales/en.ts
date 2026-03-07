@@ -229,6 +229,7 @@ export const en = {
     myResumes: "My Resumes",
     download: "Download",
     paidBadge: "Paid",
+    subscriptionActivated: "Welcome to Pro! All templates are now unlocked.",
   }
   ,
   ats: {

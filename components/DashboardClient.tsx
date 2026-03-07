@@ -15,9 +15,9 @@ import type { ProfileData } from '../types';
 import { INITIAL_PROFILE_DATA } from '../types';
 
 export default function DashboardClient() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, tier, refreshSubscription } = useAuth();
   const { t, language } = useLanguage();
-  const { showError } = useNotification();
+  const { showError, showSuccess } = useNotification();
   const isMobile = useMobileLayout();
 
   const [resumes, setResumes] = useState<ResumeEntry[]>([]);
@@ -58,6 +58,37 @@ export default function DashboardClient() {
     if (!authLoading && user) fetchResumes();
     if (!authLoading && !user) setLoading(false);
   }, [authLoading, user, fetchResumes]);
+
+  // ── Verify subscription after returning from Stripe Checkout ──
+  useEffect(() => {
+    if (authLoading || !user) return;
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get('subscription_success');
+    const sessionId = params.get('session_id');
+    if (success !== 'true' || !sessionId) return;
+
+    // Clean up URL immediately
+    window.history.replaceState({}, '', window.location.pathname);
+
+    (async () => {
+      try {
+        const res = await fetch('/api/subscription/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+        });
+        if (res.ok) {
+          await refreshSubscription();
+          showSuccess(t('dashboard.subscriptionActivated'));
+        } else {
+          // Webhook may still process it — refresh after a short delay
+          setTimeout(() => refreshSubscription(), 3000);
+        }
+      } catch {
+        setTimeout(() => refreshSubscription(), 3000);
+      }
+    })();
+  }, [authLoading, user, refreshSubscription, showSuccess, t]);
 
   const handleRename = async (resumeId: string) => {
     if (!editName.trim()) return;
@@ -262,6 +293,11 @@ export default function DashboardClient() {
               <ArrowLeft size={14} />
               {t('dashboard.backToEditor')}
             </a>
+            {tier === 'pro' && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-amber-900 shadow-sm">
+                Pro
+              </span>
+            )}
             <span className="text-sm text-gray-400 hidden sm:inline">{user?.email}</span>
           </div>
         </div>

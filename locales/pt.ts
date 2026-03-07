@@ -230,6 +230,7 @@ export const pt = {
     myResumes: "Meus Currículos",
     download: "Baixar",
     paidBadge: "Pago",
+    subscriptionActivated: "Bem-vindo ao Pro! Todos os templates estão desbloqueados.",
   }
   ,
   ats: {
