@@ -27,18 +27,21 @@ Project Overview (quick glance)
 - Backend/API: Next.js App Router (app/), API routes in `app/api/*`.
 - Localized strings: `locales/en.ts`, `locales/pt.ts`.
 - Storage & DB: Supabase (admin client in `lib/supabase.ts`, uses `SUPABASE_SERVICE_ROLE_KEY`).
-- Payments: Stripe (server signed webhooks in `app/api/webhook/route.ts`), checkout in `app/api/checkout/route.ts`.
-- Email: Resend (sent from webhook handler after a successful payment).
-- PDF generation: `lib/download.ts` handles client-side fetch->blob downloads; server-side PDF generation handled by a Lambda or Next endpoint.
+- Subscriptions: Stripe subscription model (Free + Pro tiers). Checkout in `app/api/checkout/route.ts`, webhook lifecycle in `app/api/webhook/route.ts`, status/cancel/portal in `app/api/subscription/*`.
+- Pricing: `app/pricing/page.tsx` + `components/PricingClient.tsx` — displays Free vs Pro comparison with interval toggle and checkout flow.
+- Template gating: Pro templates (creative, minimal, executive, elegant, bold) are locked for free-tier users. Free templates (modern, classic, professional) available to all.
+- Auth context: `contexts/AuthContext.tsx` exposes `tier` ('free' | 'pro'), `subscriptionStatus`, `subscriptionEnd`, `cancelAtPeriodEnd`, and `refreshSubscription()`.
+- PDF generation: `lib/download.ts` handles client-side fetch→blob downloads; server-side PDF generation handled by a Lambda or Next endpoint.
 
 Important Checks before PR creation
 -----------------------------------
 1. Does the change affect a user-facing string? If yes:
    - Add keys to `locales/en.ts` and `locales/pt.ts`.
    - Use the `t('...')` function when rendering text.
-2. If you change server logic that affects payments or downloads:
-   - Confirm webhook records a payment using `supabaseAdmin.from('payments').upsert(...)` or `insert` + `unique` constraint. Use `upsert` carefully.
-   - Make sure the email link points to the intended route: prefer `/success?resumeId=...` for the dedicated success page.
+2. If you change server logic that affects subscriptions or downloads:
+   - Confirm webhook correctly upserts into `supabaseAdmin.from('subscriptions')` for lifecycle events.
+   - Verify checkout creates a subscription session (not payment session).
+   - Template tier gating: pro templates require `tier === 'pro'` (active subscription with valid `current_period_end`).
 3. If you change authentication/proxy/middleware (preview security):
    - Ensure webhooks and automated server calls are exempted from Basic Auth / Vercel SSO protection (or use Vercel bypass token for testing).
 4. If adding a new API route or changing response type: add tests and confirm it returns correct Content-Type headers.
@@ -48,7 +51,7 @@ Testing guidance
 - Local testing:
   - Run vite dev for UI: `npm run dev`.
   - Run Next dev (API routes): `npm run next-dev` (port 3001 default in this repo setup).
-  - Use `stripe listen --forward-to` to test checkout sessions and webhooks locally.
+  - Use `stripe listen --forward-to` to test checkout sessions and webhooks locally. Forward all subscription events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`.
 - Integration tests: add small test scripts or Postman collections for webhooks and download routes.
 
 Docs & Comments
@@ -59,7 +62,8 @@ Docs & Comments
 When in doubt
 ------------
 - If adding user-visible changes, ask the product owner or developer for the copy and translations.
-- If making changes that affect payments or downloading, confirm with logs and small manual tests (Stripe test mode and Supabase storage checks).
+- If making changes that affect subscriptions or downloading, confirm with logs and small manual tests (Stripe test mode and Supabase storage checks).
+- If changing template tier assignments (free vs pro), update both `templates/index.ts` and the corresponding tests.
 
 Done — keep this file updated when new significant conventions or tools are introduced in the repo.
 

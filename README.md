@@ -4,14 +4,14 @@
 
 # EasyResume
 
-AI-powered resume generator with Stripe payments, Supabase storage, and a hybrid Vite + Next.js setup.
+AI-powered resume generator with Stripe subscriptions (Free + Pro tiers), Supabase storage, and a hybrid Vite + Next.js setup.
 
 ## Tech Stack
 
 - **Frontend:** React + Tailwind via CDN (Vite for local dev, Next.js App Router in production)
 - **Backend / API:** Next.js (app router) deployed on Vercel
 - **Database & Storage:** Supabase (Postgres + Storage)
-- **Payments:** Stripe Checkout + Webhooks
+- **Subscriptions:** Stripe Checkout (subscription mode) + Webhooks (Free + Pro tiers)
 - **AI:** Google Gemini (via server-side API routes)
 
 ---
@@ -37,18 +37,20 @@ Create a `.env.local` file in the project root with at least:
 # Supabase
 SUPABASE_URL=your_supabase_url
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 
-# Stripe
+# Stripe (subscription model)
 STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...            # used for local Stripe CLI webhooks and production
-STRIPE_PRICE_ID=price_...                  # the price used in Checkout sessions
+STRIPE_WEBHOOK_SECRET=whsec_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_PRICE_ID_MONTHLY_USD=price_...      # Monthly Pro plan (USD)
+STRIPE_PRICE_ID_YEARLY_USD=price_...       # Yearly Pro plan (USD)
+STRIPE_PRICE_ID_MONTHLY_BRL=price_...      # Monthly Pro plan (BRL)
+STRIPE_PRICE_ID_YEARLY_BRL=price_...       # Yearly Pro plan (BRL)
 
 # Gemini
 GEMINI_API_KEY=your_gemini_api_key
-
-# Misc
-NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
 > Update variable names/values to match your actual Supabase and Stripe setup.
@@ -117,7 +119,11 @@ In your Vercel project settings, under **Environment Variables**, configure at l
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET` (from Stripe Dashboard → Webhooks → your endpoint)
-- `STRIPE_PRICE_ID`
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- `STRIPE_PRICE_ID_MONTHLY_USD`
+- `STRIPE_PRICE_ID_YEARLY_USD`
+- `STRIPE_PRICE_ID_MONTHLY_BRL`
+- `STRIPE_PRICE_ID_YEARLY_BRL`
 - `GEMINI_API_KEY`
 
 Redeploy after any env var changes.
@@ -129,11 +135,14 @@ In Stripe Dashboard:
 1. Go to **Developers → Webhooks**.
 2. Create an endpoint with URL:
    - `https://www.easyresume.app/api/webhook` (or your canonical Vercel domain).
-3. Select at least the event:
-   - `checkout.session.completed`.
+3. Select the following events:
+   - `checkout.session.completed`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
 4. Copy the **Signing secret** (`whsec_...`) and paste it into Vercel as `STRIPE_WEBHOOK_SECRET`.
 
-On successful `checkout.session.completed`, the Next.js route at `app/api/webhook/route.ts` will record the payment in Supabase.
+The webhook handler at `app/api/webhook/route.ts` manages the full subscription lifecycle — creating, updating, and cancelling subscriptions in the `subscriptions` table.
 
 ---
 
@@ -174,8 +183,8 @@ In another terminal, log in and start listening:
 # Log in (one-time)
 stripe login
 
-# Forward only checkout.session.completed events to your local webhook
-stripe listen --events checkout.session.completed --forward-to localhost:3000/api/webhook
+# Forward subscription events to your local webhook
+stripe listen --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed --forward-to localhost:3000/api/webhook
 ```
 
 When you run a test Checkout (in test mode), Stripe will send events to the CLI, which forwards them to your local `POST /api/webhook` route.
@@ -196,7 +205,7 @@ You can also trigger a test event directly via the CLI while listening:
 stripe trigger checkout.session.completed
 ```
 
-This should result in a 200 response from `http://localhost:3000/api/webhook` and a new row in your Supabase `payments` table (when connected to the same database).
+This should result in a 200 response from `http://localhost:3000/api/webhook` and a new row in your Supabase `subscriptions` table (when connected to the same database).
 
 ---
 
@@ -224,8 +233,8 @@ If this succeeds locally, your Vercel build should also succeed, assuming env va
 - `app/` – Next.js App Router entrypoints:
   - `app/layout.tsx` – Global layout, Tailwind CDN setup, and global styles.
   - `app/page.tsx` – Renders the `App` component.
-  - `app/success/page.tsx` – Payment success page.
-  - `app/api/*/route.ts` – API routes (upload, checkout, webhook, download, Gemini helpers, etc.).
+  - `app/pricing/page.tsx` – Pricing page (Free vs Pro comparison + checkout).
+  - `app/api/*/route.ts` – API routes (upload, checkout, webhook, download, subscription, prices, Gemini helpers, etc.).
 - `components/` – UI components like `ProfileEditor` and `ResumePreview`.
   - `ProfileEditor` – Badge uploads are manual only; uploaded badge images are resized to 256x256 on the client and stored as small Data URL strings (the app does not automatically lookup badges).
 - `services/` – Client and server helpers (Gemini, resume parsing, LinkedIn integration).
@@ -249,13 +258,11 @@ Here is a reference list of the events we currently track, along with their loca
 | `refine_resume_start` / `refine_resume_complete` | Refinement start/completion | `App.tsx` (handleRefine) | `{ language, htmlLength }` |
 | `open_preview` | When preview modal is opened | `App.tsx` (setShowPreviewModal) | `{ language }` |
 | `download_final_started` / `download_final_completed` | Final PDF download actions | `App.tsx` (handleDownloadFinal) | `{ resumeId }` |
-| `checkout_started` | When the user initiates the paid checkout flow | `components/ResumePreview.tsx` (handleCheckout) | `{ userId, language }` |
-| `resume_uploaded` `->` `server` | When upload to server finishes before checkout | `components/ResumePreview.tsx` (after upload) | `{ resumeId, htmlUploaded }` |
-| `stripe_checkout_redirect` | Redirect to Stripe checkout session | `components/ResumePreview.tsx` (after session created) | `{ resumeId }` |
-| `checkout_failed` | Checkout related failure | `components/ResumePreview.tsx` (catch) | `{ resumeId, error }` |
+| `checkout_started` | When the user begins a Pro subscription checkout | `components/PricingClient.tsx` (handleCheckout) | `{ planInterval, currency }` |
+| `stripe_checkout_redirect` | Redirect to Stripe subscription checkout | `components/PricingClient.tsx` (after session created) | `{ planInterval }` |
 | `ai_generate_field_start` / `ai_generate_field_complete` | When user clicks AI wand on fields (headline/about/experience) | `components/ProfileEditor.tsx` | `{ field, success, length, index? }` |
 | `review_modal_open` / `review_submitted` | Feedback modal open and submit | `components/FeedbackModal.tsx` | `{ resumeId, rating, comment_length }` |
-| `conversion` (Google Ads) | Google Ads conversion tracking (value, transaction id) | `App.tsx` (on `?payment_success=true`) | `{ send_to, value, currency, transaction_id }` |
+| `conversion` (Google Ads) | Google Ads conversion tracking (value, transaction id) | `App.tsx` (on `?subscription_success=true`) | `{ send_to, value, currency, transaction_id }` |
 
 Recommendations
 - Use the `lib/analytics.ts` helper so all events funnel through a single place (it handles gtag/dataLayer fallback). This keeps instrumentation consistent and easy to update.
