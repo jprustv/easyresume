@@ -950,7 +950,7 @@ The target job title is: "${profile.targetJobTitle || profile.role || 'Not speci
 ${jobDescription.slice(0, 3000)}` : ''}
 
 === RESUME HTML ===
-${html.slice(0, 12000)}
+${html.replace(/src="data:[^"]{100,}"/g, 'src="[base64-image-removed]"').slice(0, 15000)}
 
 === PROFILE DATA (JSON) ===
 ${JSON.stringify({
