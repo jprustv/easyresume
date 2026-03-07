@@ -59,6 +59,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [isFetchingPreview, setIsFetchingPreview] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackResumeId, setFeedbackResumeId] = useState<string | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('modern');
 
@@ -563,10 +564,11 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         onTailor={handleTailor}
         userTier={tier}
         onUpgrade={() => { /* navigate to pricing or open auth modal */ }}
-        onDownloadComplete={() => {
+        onDownloadComplete={(resumeId) => {
           try {
             if (!localStorage.getItem('feedbackShown')) {
               localStorage.setItem('feedbackShown', 'true');
+              setFeedbackResumeId(resumeId);
               setShowFeedbackModal(true);
             }
           } catch { /* localStorage unavailable */ }
@@ -589,8 +591,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       <FeedbackModal
         visible={showFeedbackModal}
         onClose={() => setShowFeedbackModal(false)}
-        resumeId={successResumeId}
-        userId={successUserId}
+        resumeId={feedbackResumeId ?? successResumeId}
+        userId={user?.id ?? successUserId}
       />
 
       {/* Auth Modal */}

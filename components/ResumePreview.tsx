@@ -12,8 +12,8 @@ interface ResumePreviewProps {
   hideHeader?: boolean;
   isPreviewLoading?: boolean;
   savedResumeId?: string | null;
-  /** Called after a successful PDF download completes */
-  onDownloadComplete?: () => void;
+  /** Called after a successful PDF download completes, with the resumeId */
+  onDownloadComplete?: (resumeId: string) => void;
 }
 
 const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId, onDownloadComplete }) => {
@@ -150,7 +150,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       // 3. Download via API (ownership-checked)
       await downloadFromApi(`/api/download?resumeId=${resumeId}`, 'Resume_Final.pdf');
       analytics.trackEvent('download_completed', { resumeId });
-      onDownloadComplete?.();
+      onDownloadComplete?.(resumeId);
     } catch (e) {
       console.error(e);
       showError(t('errors.downloadFailed'));

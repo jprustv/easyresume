@@ -32,8 +32,8 @@ interface PreviewModalProps {
   userTier?: UserTier;
   /** Callback to trigger upgrade flow */
   onUpgrade?: () => void;
-  /** Called after a successful PDF download inside the preview */
-  onDownloadComplete?: () => void;
+  /** Called after a successful PDF download inside the preview, with the resumeId */
+  onDownloadComplete?: (resumeId: string) => void;
 }
 
 type SidebarSection = 'ats' | 'refine';

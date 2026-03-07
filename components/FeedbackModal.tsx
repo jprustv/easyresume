@@ -97,7 +97,7 @@ export default function FeedbackModal({ visible, onClose, resumeId, userId }: Fe
                         }}
                       className={`p-1 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-colors`}
                     >
-                      <Star size={22} className={`${filled ? 'text-amber-400' : 'text-gray-300'} transition-colors`} />
+                      <Star size={22} fill={filled ? 'currentColor' : 'none'} className={`${filled ? 'text-amber-400' : 'text-gray-300'} transition-colors`} />
                     </button>
                   );
                 })}

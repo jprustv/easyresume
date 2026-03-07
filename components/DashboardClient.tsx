@@ -39,6 +39,7 @@ export default function DashboardClient() {
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackResumeId, setFeedbackResumeId] = useState<string | null>(null);
 
   // ── Dedup guards ──────────────────────────────────────────────
   const resumesFetchedRef = useRef(false);
@@ -474,10 +475,11 @@ export default function DashboardClient() {
         onTailor={handleTailorInDashboard}
         userTier={tier}
         onUpgrade={() => { window.location.href = '/pricing'; }}
-        onDownloadComplete={() => {
+        onDownloadComplete={(resumeId) => {
           try {
             if (!localStorage.getItem('feedbackShown')) {
               localStorage.setItem('feedbackShown', 'true');
+              setFeedbackResumeId(resumeId);
               setShowFeedbackModal(true);
             }
           } catch { /* localStorage unavailable */ }
@@ -487,7 +489,7 @@ export default function DashboardClient() {
       <FeedbackModal
         visible={showFeedbackModal}
         onClose={() => setShowFeedbackModal(false)}
-        resumeId={openResumeId}
+        resumeId={feedbackResumeId ?? openResumeId}
         userId={user?.id ?? null}
       />
     </div>
