@@ -45,6 +45,15 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     setPage((p) => Math.min(p, totalPages - 1));
   }, [totalPages]);
 
+  // Jump to the page that contains the selected template
+  useEffect(() => {
+    if (!selectedTemplateId) return;
+    const idx = TEMPLATES.findIndex((t) => t.id === selectedTemplateId);
+    if (idx >= 0) {
+      setPage(Math.floor(idx / perPage));
+    }
+  }, [selectedTemplateId, perPage]);
+
   const goNext = useCallback(() => {
     setPage((p) => Math.min(p + 1, totalPages - 1));
   }, [totalPages]);
