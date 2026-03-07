@@ -130,12 +130,21 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
             </button>
           </div>
         ) : !showTailorInput ? (
-          <button
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               if (userTier !== 'pro') return;
               setShowTailorInput(true);
             }}
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (userTier !== 'pro') return;
+                setShowTailorInput(true);
+              }
+            }}
+            className="w-full text-left p-4 hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -159,7 +168,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 </button>
               </div>
             )}
-          </button>
+          </div>
         ) : (
           <div className="p-4 space-y-3">
             <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">

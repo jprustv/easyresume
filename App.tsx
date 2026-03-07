@@ -291,7 +291,13 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     try {
       analytics.trackEvent('download_final_started', { resumeId: successResumeId });
       await downloadFromApi(`/api/download?resumeId=${successResumeId}`, 'Resume_Final.pdf');
-      setShowFeedbackModal(true);
+      // Show feedback modal only on first-ever download
+      try {
+        if (!localStorage.getItem('feedbackShown')) {
+          localStorage.setItem('feedbackShown', 'true');
+          setShowFeedbackModal(true);
+        }
+      } catch { /* localStorage unavailable */ }
       analytics.trackEvent('download_final_completed', { resumeId: successResumeId });
     } catch (err: any) {
       console.error(err);
