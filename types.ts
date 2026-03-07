@@ -142,6 +142,8 @@ export interface ResumeContent {
   detectedLanguage?: string;
 }
 
+export type UserTier = 'free' | 'pro';
+
 export interface TemplateMetadata {
   id: string;
   name: string;

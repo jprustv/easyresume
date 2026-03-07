@@ -140,6 +140,106 @@ export const SAMPLE_CHECKOUT_COMPLETED_EVENT = {
   },
 };
 
+// --------------- Subscription Fixtures ---------------
+
+export const SAMPLE_SUBSCRIPTION = {
+  id: 'sub-uuid-123',
+  user_id: SAMPLE_USER_ID,
+  stripe_customer_id: 'cus_test123',
+  stripe_subscription_id: 'sub_test123',
+  status: 'active',
+  plan_interval: 'monthly',
+  price_currency: 'usd',
+  current_period_start: '2026-03-01T00:00:00Z',
+  current_period_end: '2026-04-01T00:00:00Z',
+  cancel_at_period_end: false,
+  created_at: '2026-03-01T00:00:00Z',
+  updated_at: '2026-03-01T00:00:00Z',
+};
+
+export const CANCELLED_SUBSCRIPTION = {
+  ...SAMPLE_SUBSCRIPTION,
+  status: 'cancelled',
+  cancel_at_period_end: true,
+};
+
+export const EXPIRED_SUBSCRIPTION = {
+  ...SAMPLE_SUBSCRIPTION,
+  current_period_end: '2025-01-01T00:00:00Z',
+};
+
+// --------------- Stripe Subscription Fixtures ---------------
+
+export const SAMPLE_STRIPE_SUBSCRIPTION_PRICE_MONTHLY_USD = {
+  id: 'price_monthly_usd',
+  unit_amount: 999,
+  currency: 'usd',
+  recurring: { interval: 'month' },
+};
+
+export const SAMPLE_STRIPE_SUBSCRIPTION_PRICE_YEARLY_USD = {
+  id: 'price_yearly_usd',
+  unit_amount: 5999,
+  currency: 'usd',
+  recurring: { interval: 'year' },
+};
+
+export const SAMPLE_STRIPE_SUBSCRIPTION_PRICE_MONTHLY_BRL = {
+  id: 'price_monthly_brl',
+  unit_amount: 4990,
+  currency: 'brl',
+  recurring: { interval: 'month' },
+};
+
+export const SAMPLE_STRIPE_SUBSCRIPTION_PRICE_YEARLY_BRL = {
+  id: 'price_yearly_brl',
+  unit_amount: 29990,
+  currency: 'brl',
+  recurring: { interval: 'year' },
+};
+
+export const SAMPLE_SUBSCRIPTION_CREATED_EVENT = {
+  type: 'customer.subscription.created',
+  data: {
+    object: {
+      id: 'sub_test123',
+      customer: 'cus_test123',
+      status: 'active',
+      items: { data: [{ price: { id: 'price_monthly_usd', recurring: { interval: 'month' }, currency: 'usd' } }] },
+      current_period_start: 1709251200,
+      current_period_end: 1711929600,
+      cancel_at_period_end: false,
+      metadata: { userId: SAMPLE_USER_ID },
+    },
+  },
+};
+
+export const SAMPLE_SUBSCRIPTION_DELETED_EVENT = {
+  type: 'customer.subscription.deleted',
+  data: {
+    object: {
+      id: 'sub_test123',
+      customer: 'cus_test123',
+      status: 'canceled',
+      items: { data: [{ price: { id: 'price_monthly_usd', recurring: { interval: 'month' }, currency: 'usd' } }] },
+      current_period_start: 1709251200,
+      current_period_end: 1711929600,
+      cancel_at_period_end: false,
+      metadata: { userId: SAMPLE_USER_ID },
+    },
+  },
+};
+
+export const SAMPLE_INVOICE_PAYMENT_FAILED_EVENT = {
+  type: 'invoice.payment_failed',
+  data: {
+    object: {
+      subscription: 'sub_test123',
+      customer: 'cus_test123',
+    },
+  },
+};
+
 // --------------- HTML Fixtures ---------------
 
 export const SAMPLE_GENERATED_HTML = `
