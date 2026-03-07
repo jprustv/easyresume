@@ -1,8 +1,8 @@
 /**
- * Spec: GET /api/prices
+ * Spec: GET /api/prices (subscription pricing)
  *
- * Tests the Stripe price retrieval route.
- * Verifies: env var validation, Stripe price fetching, formatting, error handling.
+ * Tests 4-price subscription retrieval grouped by interval (monthly/yearly) × currency (usd/brl).
+ * Verifies: env var validation, Stripe price fetching, formatting, grouping, error handling.
  */
 
 jest.mock('next/server', () => ({
@@ -28,72 +28,74 @@ beforeEach(() => {
   jest.clearAllMocks();
   process.env = {
     ...ORIGINAL_ENV,
-    STRIPE_PRICE_ID_USD: 'price_usd_test',
-    STRIPE_PRICE_ID_BRL: 'price_brl_test',
+    STRIPE_PRICE_ID_MONTHLY_USD: 'price_mo_usd',
+    STRIPE_PRICE_ID_YEARLY_USD: 'price_yr_usd',
+    STRIPE_PRICE_ID_MONTHLY_BRL: 'price_mo_brl',
+    STRIPE_PRICE_ID_YEARLY_BRL: 'price_yr_brl',
   };
+
+  const priceMap: Record<string, any> = {
+    price_mo_usd: { id: 'price_mo_usd', unit_amount: 999, currency: 'usd', recurring: { interval: 'month' } },
+    price_yr_usd: { id: 'price_yr_usd', unit_amount: 5999, currency: 'usd', recurring: { interval: 'year' } },
+    price_mo_brl: { id: 'price_mo_brl', unit_amount: 4990, currency: 'brl', recurring: { interval: 'month' } },
+    price_yr_brl: { id: 'price_yr_brl', unit_amount: 29990, currency: 'brl', recurring: { interval: 'year' } },
+  };
+  mockPricesRetrieve.mockImplementation(async (id: string) => priceMap[id]);
 });
 
 afterAll(() => {
   process.env = ORIGINAL_ENV;
 });
 
-describe('GET /api/prices', () => {
-  it('returns 500 when price IDs are not configured', async () => {
-    delete process.env.STRIPE_PRICE_ID_USD;
-    delete process.env.STRIPE_PRICE_ID_BRL;
-
+describe('GET /api/prices (subscription)', () => {
+  it('returns 500 when any price ID is missing', async () => {
+    delete process.env.STRIPE_PRICE_ID_MONTHLY_USD;
     const res = (await GET()) as any;
     expect(res.status).toBe(500);
     expect(res.body.error).toMatch(/not configured/i);
   });
 
-  it('returns formatted USD and BRL prices', async () => {
-    mockPricesRetrieve.mockImplementation(async (priceId: string) => {
-      if (priceId === 'price_usd_test') {
-        return { unit_amount: 499, currency: 'usd' };
-      }
-      if (priceId === 'price_brl_test') {
-        return { unit_amount: 2499, currency: 'brl' };
-      }
-    });
-
+  it('returns prices grouped by monthly/yearly with usd/brl', async () => {
     const res = (await GET()) as any;
     expect(res.status).toBe(200);
 
-    // USD price
-    expect(res.body.usd).toEqual(
-      expect.objectContaining({
-        amount: 499,
-        currency: 'usd',
-        display: expect.any(String),
-      }),
+    // monthly.usd
+    expect(res.body.monthly.usd).toEqual(
+      expect.objectContaining({ id: 'price_mo_usd', amount: 999, currency: 'usd', interval: 'month' }),
     );
+    // monthly.brl
+    expect(res.body.monthly.brl).toEqual(
+      expect.objectContaining({ id: 'price_mo_brl', amount: 4990, currency: 'brl', interval: 'month' }),
+    );
+    // yearly.usd
+    expect(res.body.yearly.usd).toEqual(
+      expect.objectContaining({ id: 'price_yr_usd', amount: 5999, currency: 'usd', interval: 'year' }),
+    );
+    // yearly.brl
+    expect(res.body.yearly.brl).toEqual(
+      expect.objectContaining({ id: 'price_yr_brl', amount: 29990, currency: 'brl', interval: 'year' }),
+    );
+  });
 
-    // BRL price
-    expect(res.body.brl).toEqual(
-      expect.objectContaining({
-        amount: 2499,
-        currency: 'brl',
-        display: expect.any(String),
-      }),
-    );
+  it('includes display strings', async () => {
+    const res = (await GET()) as any;
+    expect(res.body.monthly.usd.display).toBeTruthy();
+    expect(res.body.yearly.brl.display).toBeTruthy();
+  });
+
+  it('fetches all 4 prices in parallel', async () => {
+    await GET();
+    expect(mockPricesRetrieve).toHaveBeenCalledTimes(4);
+    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_mo_usd');
+    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_yr_usd');
+    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_mo_brl');
+    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_yr_brl');
   });
 
   it('returns 500 when Stripe API throws', async () => {
     mockPricesRetrieve.mockRejectedValue(new Error('Stripe unavailable'));
-
     const res = (await GET()) as any;
     expect(res.status).toBe(500);
     expect(res.body.error).toBeTruthy();
-  });
-
-  it('calls Stripe with both price IDs in parallel', async () => {
-    mockPricesRetrieve.mockResolvedValue({ unit_amount: 499, currency: 'usd' });
-
-    await GET();
-
-    expect(mockPricesRetrieve).toHaveBeenCalledTimes(2);
-    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_usd_test');
-    expect(mockPricesRetrieve).toHaveBeenCalledWith('price_brl_test');
   });
 });
