@@ -563,6 +563,14 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         onTailor={handleTailor}
         userTier={tier}
         onUpgrade={() => { /* navigate to pricing or open auth modal */ }}
+        onDownloadComplete={() => {
+          try {
+            if (!localStorage.getItem('feedbackShown')) {
+              localStorage.setItem('feedbackShown', 'true');
+              setShowFeedbackModal(true);
+            }
+          } catch { /* localStorage unavailable */ }
+        }}
       />
 
       {/* Role Modal for 'Start from scratch' */}

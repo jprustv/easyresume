@@ -32,6 +32,8 @@ interface PreviewModalProps {
   userTier?: UserTier;
   /** Callback to trigger upgrade flow */
   onUpgrade?: () => void;
+  /** Called after a successful PDF download inside the preview */
+  onDownloadComplete?: () => void;
 }
 
 type SidebarSection = 'ats' | 'refine';
@@ -59,6 +61,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   onTailor,
   userTier,
   onUpgrade,
+  onDownloadComplete,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
@@ -421,7 +424,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 {activeMobileTab === 'preview' ? (
                   <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                     <div className="w-full max-w-[640px] flex flex-col">
-                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
+                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} onDownloadComplete={onDownloadComplete} />
                     </div>
                   </div>
                 ) : activeMobileTab === 'ats' ? (
@@ -475,7 +478,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               {/* Desktop: Preview Pane */}
               <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                 <div className="w-full flex flex-col">
-                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} />
+                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} onDownloadComplete={onDownloadComplete} />
                 </div>
               </div>
               {/* Desktop: Sidebar */}

@@ -8,6 +8,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import AuthModal from '../components/AuthModal';
 import PreviewModal from '../components/PreviewModal';
 import type { MobileTab } from '../components/PreviewModal';
+import FeedbackModal from '../components/FeedbackModal';
 import { useMobileLayout } from '../hooks/useMobileLayout';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import type { ResumeEntry } from '../lib/resumeManager';
@@ -37,6 +38,7 @@ export default function DashboardClient() {
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   // ── Dedup guards ──────────────────────────────────────────────
   const resumesFetchedRef = useRef(false);
@@ -472,6 +474,21 @@ export default function DashboardClient() {
         onTailor={handleTailorInDashboard}
         userTier={tier}
         onUpgrade={() => { window.location.href = '/pricing'; }}
+        onDownloadComplete={() => {
+          try {
+            if (!localStorage.getItem('feedbackShown')) {
+              localStorage.setItem('feedbackShown', 'true');
+              setShowFeedbackModal(true);
+            }
+          } catch { /* localStorage unavailable */ }
+        }}
+      />
+
+      <FeedbackModal
+        visible={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
+        resumeId={openResumeId}
+        userId={user?.id ?? null}
       />
     </div>
   );
