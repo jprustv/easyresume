@@ -335,7 +335,7 @@ export default function DashboardClient() {
                 <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   {r.status === 'paid' ? (
                     <a
-                      href={`/?payment_success=true&resumeId=${r.id}`}
+                      href={`/?resumeId=${r.id}`}
                       className="text-green-600 text-sm font-medium hover:underline flex items-center gap-1"
                     >
                       <Download size={14} />

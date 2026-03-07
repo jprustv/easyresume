@@ -38,9 +38,10 @@ describe('TemplateGallery', () => {
     const onSelect = jest.fn();
     renderWithProviders(<TemplateGallery onSelectTemplate={onSelect} />);
 
-    // 4 card select buttons + 4 zoom buttons + 2 nav arrows + 2 page dots = 12
-    const selectButtons = screen.getAllByLabelText(/Select .* template/);
-    expect(selectButtons).toHaveLength(4);
+    // Default tier is 'free', so free templates show "Select X template"
+    // and pro templates show "Upgrade to use X template"
+    const allCardButtons = screen.getAllByLabelText(/(Select|Upgrade to use) .* template/);
+    expect(allCardButtons).toHaveLength(4);
   });
 
   it('calls onSelectTemplate with correct ID when card clicked', () => {

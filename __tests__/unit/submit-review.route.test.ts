@@ -5,16 +5,16 @@ jest.mock('next/server', () => ({
   }
 }));
 jest.mock('../../lib/supabase', () => {
-  const paymentsResponse = { data: [{ has_paid: true, resume_id: 'res123' }], error: null };
+  const resumeResponse = { data: { id: 'res123' }, error: null };
   const insertResponse = { error: null };
 
   return {
     supabaseAdmin: {
       from: jest.fn((table: string) => {
-        if (table === 'payments') {
+        if (table === 'resumes') {
           return {
             select: jest.fn(() => ({
-              eq: jest.fn(() => ({ eq: jest.fn(() => ({ order: jest.fn(() => ({ limit: jest.fn(async () => paymentsResponse) })) })) }))
+              eq: jest.fn(() => ({ single: jest.fn(async () => resumeResponse) }))
             }))
           };
         }
@@ -40,33 +40,28 @@ describe('submit-review API', () => {
     expect(res.body.error).toBe('Missing resumeId');
   });
 
-  it('returns 403 when payment not found', async () => {
-    // Override mock to return no payments (only for this test)
+  it('returns 404 when resume not found', async () => {
+    // Override mock to return no resume (only for this test)
     const supabase = require('../../lib/supabase').supabaseAdmin;
     const originalFrom = supabase.from;
     supabase.from = jest.fn(() => ({
       select: jest.fn(() => ({
         eq: jest.fn(() => ({
-          eq: jest.fn(() => ({
-            order: jest.fn(() => ({
-              limit: jest.fn(async () => ({ data: [], error: null }))
-            }))
-          }))
+          single: jest.fn(async () => ({ data: null, error: { message: 'Not found' } }))
         }))
       }))
     }));
 
     const req = { json: async () => ({ resumeId: 'notfound', rating: 5 }) } as unknown as NextRequest;
     const res = (await POST(req)) as any;
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe('Payment not found or not completed');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('Resume not found');
 
     // Restore original so other tests are unaffected
     supabase.from = originalFrom;
   });
 
   it('inserts review and returns success', async () => {
-    // Use default mocked responses (where payment exists)
     const req = { json: async () => ({ resumeId: 'res123', rating: 5, comment: 'Nice!' }) } as unknown as NextRequest;
     const res = (await POST(req)) as any;
     expect(res.status).toBe(200);

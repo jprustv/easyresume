@@ -11,24 +11,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Rating must be an integer between 1 and 5' }, { status: 400 });
     }
 
-    // Verify payment status for this resumeId
-    const { data: payments, error: paymentsError } = await supabaseAdmin
-      .from('payments')
-      .select('has_paid, resume_id')
-      .eq('resume_id', resumeId)
-      .eq('has_paid', true)
-      .order('created_at', { ascending: false })
-      .limit(1);
+    // Verify the resume exists
+    const { data: resume, error: resumeError } = await supabaseAdmin
+      .from('resumes')
+      .select('id')
+      .eq('id', resumeId)
+      .single();
 
-    if (paymentsError) {
-      console.error('Payments lookup error:', paymentsError);
-      return NextResponse.json({ error: 'Payment verification failed' }, { status: 403 });
-    }
-
-    const payment = Array.isArray(payments) && payments.length > 0 ? payments[0] : null;
-
-    if (!payment || !payment.has_paid || !payment.resume_id) {
-      return NextResponse.json({ error: 'Payment not found or not completed' }, { status: 403 });
+    if (resumeError || !resume) {
+      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
     }
 
     // Insert review

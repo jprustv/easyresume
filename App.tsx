@@ -60,7 +60,6 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [autoCheckout, setAutoCheckout] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('modern');
 
   // --------------- Resume generation (hook) ---------------
@@ -110,7 +109,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     const gclid = params.get('gclid');
     try { if (gclid && typeof window !== 'undefined') localStorage.setItem('gclid', gclid); } catch (_e) { /* ignore */ }
 
-    const paymentSuccess = params.get('payment_success');
+    const paymentSuccess = params.get('subscription_success');
     const resumeId = params.get('resumeId');
     const userId = params.get('userId');
 
@@ -172,10 +171,10 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const resumeId = params.get('resumeId');
-    const paymentSuccess = params.get('payment_success');
+    const subscriptionSuccess = params.get('subscription_success');
 
-    // Only handle dashboard reopen (not payment success which is handled above)
-    if (resumeId && paymentSuccess !== 'true') {
+    // Only handle dashboard reopen (not subscription success which is handled above)
+    if (resumeId && subscriptionSuccess !== 'true') {
       window.history.replaceState({}, '', window.location.pathname);
       (async () => {
         setIsFetchingPreview(true);
@@ -204,20 +203,6 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       })();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // --------------- Google OAuth return: resume pending checkout ---------------
-  React.useEffect(() => {
-    if (authLoading) return;
-    const pending = localStorage.getItem('resumegen_pending_checkout_google');
-    if (!pending || !user) return;
-    const savedHtml = localStorage.getItem('resumegen_html');
-    localStorage.removeItem('resumegen_pending_checkout_google');
-    if (!savedHtml) return;
-    // Restore the resume preview and flag auto-checkout
-    setGeneratedHtml(savedHtml);
-    setShowPreviewModal(true);
-    setAutoCheckout(true);
-  }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track site visit once
   React.useEffect(() => {
@@ -534,7 +519,6 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
         savedResumeId={savedResumeId}
-        autoCheckout={autoCheckout}
       />
 
       {/* Role Modal for 'Start from scratch' */}

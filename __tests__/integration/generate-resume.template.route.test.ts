@@ -25,6 +25,9 @@ jest.mock('../../templates', () => ({
     if (id === 'modern') return { id: 'modern', name: 'Modern', tier: 'free' };
     return undefined;
   }),
+  TEMPLATES: [
+    { id: 'modern', name: 'Modern', tier: 'free' },
+  ],
 }));
 
 jest.mock('../../templates/render', () => ({
@@ -34,6 +37,26 @@ jest.mock('../../templates/render', () => ({
 jest.mock('next/server', () => ({
   NextResponse: {
     json: jest.fn((body: any, opts?: any) => ({ body, status: opts?.status ?? 200 })),
+  },
+}));
+
+// Mock getServerUser — return a fake user by default (auth succeeds)
+jest.mock('../../lib/getServerUser', () => ({
+  getServerUser: jest.fn(async () => ({ id: 'user-123' })),
+}));
+
+// Mock supabaseAdmin — getUserTier returns 'free' by default
+jest.mock('../../lib/supabase', () => ({
+  supabaseAdmin: {
+    from: jest.fn(() => ({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn(async () => ({ data: null, error: null })),
+        })),
+      })),
+      insert: jest.fn(async () => ({ error: null })),
+      upsert: jest.fn(async () => ({ error: null })),
+    })),
   },
 }));
 
