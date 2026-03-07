@@ -67,8 +67,6 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     isGenerating,
     generatedHtml,
     setGeneratedHtml,
-    refinementPrompt,
-    setRefinementPrompt,
     seed,
     handleGenerate: rawGenerate,
     handleRefine: rawRefine,
@@ -85,8 +83,8 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
     },
   });
 
-  const handleRefine = useCallback(async () => {
-    await rawRefine();
+  const handleRefine = useCallback(async (instruction: string) => {
+    await rawRefine(instruction);
     if (isMobile) setActiveMobileTab('preview');
     analytics.trackEvent('open_preview', { language });
   }, [rawRefine, isMobile, language]);
@@ -542,8 +540,6 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         generatedHtml={generatedHtml}
         isFetchingPreview={isFetchingPreview}
         isGenerating={isGenerating}
-        refinementPrompt={refinementPrompt}
-        onRefinementPromptChange={(v) => setRefinementPrompt(v)}
         onRefine={handleRefine}
         seed={seed}
         isMobile={isMobile}

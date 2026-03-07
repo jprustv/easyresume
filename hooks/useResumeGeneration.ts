@@ -40,7 +40,6 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedHtml, setGeneratedHtml] = useState('');
-  const [refinementPrompt, setRefinementPrompt] = useState('');
   const [seed] = useState(42);
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
@@ -106,7 +105,7 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
         fetch('/api/generate-resume', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed, templateId }),
+          body: JSON.stringify({ data: profileData, seed, templateId }),
         }).then(async (res) => {
           if (!res.ok) throw new Error('Failed to generate resume');
           return res.json();
@@ -130,7 +129,6 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
       const { html, resumeContent: rc } = resumeResult.value;
       setGeneratedHtml(html);
       if (rc) setResumeContent(rc);
-      setRefinementPrompt('');
       analytics.trackEvent('generate_resume_complete', { language, htmlLength: html?.length || 0 });
 
       // ATS score is nice-to-have — use it if available
@@ -155,14 +153,14 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, templateId, refinementPrompt, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, cacheAtsScore]);
+  }, [profileData, templateId, seed, language, t, showError, onHtmlGenerated, saveResumeToDashboard, cacheAtsScore]);
 
   /**
-   * Refine the resume, then re-score ATS in background with the new HTML.
+   * Refine the resume with a specific instruction, then re-score ATS in background.
    * The old ATS score stays visible until the new one arrives.
    */
-  const handleRefine = useCallback(async () => {
-    if (!refinementPrompt.trim()) return;
+  const handleRefine = useCallback(async (instruction: string) => {
+    if (!instruction.trim()) return;
     setIsGenerating(true);
     analytics.trackEvent('refine_resume_start', { language });
 
@@ -170,7 +168,7 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
       const response = await fetch('/api/generate-resume', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: profileData, userInstructions: refinementPrompt, seed, templateId }),
+        body: JSON.stringify({ data: profileData, userInstructions: instruction, seed, templateId }),
       });
 
       if (!response.ok) throw new Error('Failed to generate resume');
@@ -178,7 +176,6 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
       const { html, resumeContent: rc } = await response.json();
       setGeneratedHtml(html);
       if (rc) setResumeContent(rc);
-      setRefinementPrompt('');
       analytics.trackEvent('refine_resume_complete', { language, htmlLength: html?.length || 0 });
 
       // Save to dashboard
@@ -206,14 +203,12 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
     } finally {
       setIsGenerating(false);
     }
-  }, [profileData, templateId, refinementPrompt, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
+  }, [profileData, templateId, seed, language, t, showError, saveResumeToDashboard, cacheAtsScore]);
 
   return {
     isGenerating,
     generatedHtml,
     setGeneratedHtml,
-    refinementPrompt,
-    setRefinementPrompt,
     seed,
     handleGenerate,
     handleRefine,

@@ -33,7 +33,6 @@ export default function DashboardClient() {
   const [previewHtml, setPreviewHtml] = useState('');
   const [previewProfile, setPreviewProfile] = useState<ProfileData>(INITIAL_PROFILE_DATA);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [refinementPrompt, setRefinementPrompt] = useState('');
   const [isRefining, setIsRefining] = useState(false);
   const [atsScore, setAtsScore] = useState<AtsScoreData | null>(null);
   const [atsScoreLoading, setAtsScoreLoading] = useState(false);
@@ -171,7 +170,6 @@ export default function DashboardClient() {
     setShowPreview(true);
     setPreviewLoading(true);
     setActiveMobileTab('preview');
-    setRefinementPrompt('');
     setOpenResumeId(resume.id);
     setAtsScore(null);
     setAtsScoreLoading(false);
@@ -199,8 +197,8 @@ export default function DashboardClient() {
     }
   }, [showError, triggerAiScoring]);
 
-  const handleRefineInDashboard = useCallback(async () => {
-    if (!refinementPrompt.trim() || !openResumeId) return;
+  const handleRefineInDashboard = useCallback(async (instruction: string) => {
+    if (!instruction.trim() || !openResumeId) return;
     setIsRefining(true);
     try {
       const res = await fetch('/api/generate-resume', {
@@ -208,14 +206,13 @@ export default function DashboardClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           data: previewProfile,
-          userInstructions: refinementPrompt,
+          userInstructions: instruction,
           seed: 42,
         }),
       });
       if (!res.ok) throw new Error('Refinement failed');
       const { html } = await res.json();
       setPreviewHtml(html);
-      setRefinementPrompt('');
       if (isMobile) setActiveMobileTab('preview');
 
       // Save updated HTML
@@ -236,7 +233,7 @@ export default function DashboardClient() {
     } finally {
       setIsRefining(false);
     }
-  }, [refinementPrompt, openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
+  }, [openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
 
   const handleClosePreview = useCallback(() => {
     setShowPreview(false);
@@ -427,8 +424,6 @@ export default function DashboardClient() {
         generatedHtml={previewHtml}
         isFetchingPreview={previewLoading}
         isGenerating={isRefining}
-        refinementPrompt={refinementPrompt}
-        onRefinementPromptChange={setRefinementPrompt}
         onRefine={handleRefineInDashboard}
         seed={42}
         isMobile={isMobile}
