@@ -25,11 +25,11 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onSelect, onZoom,
   const Component = template.component;
 
   const handleClick = () => {
-    if (locked && onUpgrade) {
-      onUpgrade();
-    } else {
-      onSelect(template.id);
+    if (locked) {
+      onUpgrade?.();
+      return;
     }
+    onSelect(template.id);
   };
 
   return (

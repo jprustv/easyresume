@@ -399,6 +399,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
             document.getElementById('resume-builder')?.scrollIntoView({ behavior: 'smooth' });
           }}
           selectedTemplateId={selectedTemplateId}
+          onUpgrade={() => { window.location.href = '/pricing'; }}
         />
       )}
 
