@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { FileText, Send, Sparkles, X, ChevronDown, Shield } from 'lucide-react';
+import { FileText, Sparkles, X, ChevronDown, Shield, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
@@ -15,9 +15,7 @@ interface PreviewModalProps {
   generatedHtml: string;
   isFetchingPreview: boolean;
   isGenerating: boolean;
-  refinementPrompt: string;
-  onRefinementPromptChange: (value: string) => void;
-  onRefine: () => void;
+  onRefine: (instruction: string) => void;
   seed: number;
   isMobile: boolean;
   activeMobileTab: MobileTab;
@@ -33,7 +31,8 @@ type SidebarSection = 'ats' | 'refine';
 /**
  * Full-screen preview modal with embedded refinement sidebar.
  * Supports mobile tab layout and desktop split-pane layout.
- * Sidebar uses an accordion: ATS Score (collapsed) | Refinement (expanded).
+ * Sidebar uses an accordion: ATS Score (collapsed) | AI Suggestions (expanded).
+ * Suggestions are quick-action chips derived from ATS analysis.
  */
 const PreviewModal: React.FC<PreviewModalProps> = ({
   open,
@@ -41,8 +40,6 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   generatedHtml,
   isFetchingPreview,
   isGenerating,
-  refinementPrompt,
-  onRefinementPromptChange,
   onRefine,
   seed,
   isMobile,
@@ -86,9 +83,9 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
         )}
       </div>
 
-      {/* ── Refinement Section ────────────────────────────────── */}
+      {/* ── AI Suggestions Section ───────────────────────────── */}
       <div className={`transition-all ${expandedSection === 'refine' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
-        {/* Refine Header — always visible */}
+        {/* Suggestions Header — always visible */}
         <button
           onClick={() => toggleSection('refine')}
           className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
@@ -110,59 +107,48 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           </div>
         </button>
 
-        {/* Refine Expanded content */}
+        {/* Suggestions Expanded content */}
         {expandedSection === 'refine' && (
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className={`flex-1 overflow-y-auto ${isMobile ? 'px-4' : 'px-4'}`}>
-              <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-blue-800 mb-3">
-                <strong>{t('preview.tip')}</strong> {t('preview.tipText')}{' '}
-                <em>{isMobile ? t('preview.tipExample') : t('preview.tipExampleDesktop')}</em>.
-              </div>
-            </div>
-            <div className="p-4 border-t bg-white mt-auto">
-              <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">
-                {t('preview.refinementPrompt')}
-              </label>
-              <div className="relative">
-                <textarea
-                  value={refinementPrompt}
-                  onChange={(e) => onRefinementPromptChange(e.target.value)}
-                  placeholder={isMobile ? t('preview.placeholder') : t('preview.placeholderDesktop')}
-                  className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-28 border outline-none transition-all"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      onRefine();
-                    }
-                  }}
-                />
-                <button
-                  onClick={onRefine}
-                  disabled={isGenerating || !refinementPrompt}
-                  className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
-                >
-                  {isGenerating ? (
-                    <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
-                  ) : (
-                    <Send size={18} />
-                  )}
-                </button>
-              </div>
-              {!isMobile && (
-                <div className="text-center mt-2">
-                  <span className="text-xs text-gray-400 font-mono">
-                    {t('preview.seed')} {seed}
-                  </span>
+            <div className="flex-1 overflow-y-auto px-4 pb-4">
+              {atsScoreLoading ? (
+                <div className="flex items-center justify-center py-8 text-gray-400">
+                  <Loader2 size={20} className="animate-spin mr-2" />
+                  <span className="text-sm">{t('preview.applying')}</span>
                 </div>
+              ) : atsScore?.quickActions?.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {atsScore.quickActions.map((action) => (
+                    <button
+                      key={action}
+                      onClick={() => onRefine(action)}
+                      disabled={isGenerating}
+                      className="bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-full px-4 py-2 text-sm font-medium border border-blue-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {action}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 text-center py-6">
+                  {t('preview.noSuggestions')}
+                </p>
               )}
             </div>
+            {!isMobile && (
+              <div className="px-4 pb-3">
+                <span className="text-xs text-gray-400 font-mono">
+                  {t('preview.seed')} {seed}
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 
-  /** Mobile-only: refinement section without ATS accordion (ATS has its own tab) */
+  /** Mobile-only: suggestions section without ATS accordion (ATS has its own tab) */
   const mobileRefineContent = (
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4">
@@ -175,40 +161,29 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
             {t('preview.aiRefinementSubtitle')}
           </p>
         </div>
-        <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-blue-800 mb-3">
-          <strong>{t('preview.tip')}</strong> {t('preview.tipText')}{' '}
-          <em>{t('preview.tipExample')}</em>.
-        </div>
-      </div>
-      <div className="p-4 border-t bg-white mt-auto">
-        <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">
-          {t('preview.refinementPrompt')}
-        </label>
-        <div className="relative">
-          <textarea
-            value={refinementPrompt}
-            onChange={(e) => onRefinementPromptChange(e.target.value)}
-            placeholder={t('preview.placeholder')}
-            className="w-full border-gray-300 rounded-xl p-3 pr-12 text-sm focus:ring-2 focus:ring-linkedin focus:border-linkedin shadow-sm resize-none h-28 border outline-none transition-all"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                onRefine();
-              }
-            }}
-          />
-          <button
-            onClick={onRefine}
-            disabled={isGenerating || !refinementPrompt}
-            className="absolute bottom-3 right-3 bg-primary text-white p-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors shadow-sm"
-          >
-            {isGenerating ? (
-              <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
-            ) : (
-              <Send size={18} />
-            )}
-          </button>
-        </div>
+        {atsScoreLoading ? (
+          <div className="flex items-center justify-center py-8 text-gray-400">
+            <Loader2 size={20} className="animate-spin mr-2" />
+            <span className="text-sm">{t('preview.applying')}</span>
+          </div>
+        ) : atsScore?.quickActions?.length ? (
+          <div className="flex flex-wrap gap-2">
+            {atsScore.quickActions.map((action) => (
+              <button
+                key={action}
+                onClick={() => onRefine(action)}
+                disabled={isGenerating}
+                className="bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-full px-4 py-2 text-sm font-medium border border-blue-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-500 text-center py-6">
+            {t('preview.noSuggestions')}
+          </p>
+        )}
       </div>
     </div>
   );
