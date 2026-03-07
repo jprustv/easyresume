@@ -1,8 +1,8 @@
 /**
- * Spec: GET /api/download
- * 
+ * Spec: GET /api/download (subscription model)
+ *
  * Tests the resume PDF download route.
- * Verifies: input validation, payment verification, file retrieval, streaming, error handling.
+ * Verifies: input validation, authentication, ownership check, file retrieval, streaming, error handling.
  */
 
 jest.mock('next/server', () => {
@@ -25,11 +25,17 @@ jest.mock('../../lib/supabase', () => ({
   },
 }));
 
+const mockGetServerUser = jest.fn();
+jest.mock('../../lib/getServerUser', () => ({
+  getServerUser: (...args: any[]) => mockGetServerUser(...args),
+}));
+
 import { GET } from '../../app/api/download/route';
 import { NextRequest } from 'next/server';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGetServerUser.mockResolvedValue({ user: { id: 'user1' }, error: null });
 });
 
 function makeRequest(params: Record<string, string> = {}) {
@@ -47,80 +53,20 @@ describe('GET /api/download', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 403 when no payment exists', async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'payments') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                order: jest.fn(() => ({
-                  limit: jest.fn(async () => ({ data: [], error: null })),
-                })),
-              })),
-            })),
-          })),
-        };
-      }
-    });
-
-    const req = makeRequest({ resumeId: 'no-payment-id' });
+  it('returns 401 when not authenticated', async () => {
+    mockGetServerUser.mockResolvedValue({ user: null, error: 'Not authenticated' });
+    const req = makeRequest({ resumeId: 'res123' });
     const res = await GET(req);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 
-  it('returns 403 when payment query errors', async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'payments') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                order: jest.fn(() => ({
-                  limit: jest.fn(async () => ({ data: null, error: { message: 'DB error' } })),
-                })),
-              })),
-            })),
-          })),
-        };
-      }
-    });
-
-    const req = makeRequest({ resumeId: 'error-id' });
-    const res = await GET(req);
-    expect(res.status).toBe(403);
-  });
-
-  it('returns 404 when resume record not found', async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'payments') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                order: jest.fn(() => ({
-                  limit: jest.fn(async () => ({
-                    data: [{ has_paid: true, resume_id: 'res123' }],
-                    error: null,
-                  })),
-                })),
-              })),
-            })),
-          })),
-        };
-      }
-      if (table === 'resumes') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              single: jest.fn(async () => ({
-                data: null,
-                error: { message: 'Not found' },
-              })),
-            })),
-          })),
-        };
-      }
+  it('returns 404 when resume not found', async () => {
+    mockFrom.mockReturnValue({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn(async () => ({ data: null, error: { message: 'Not found' } })),
+        })),
+      })),
     });
 
     const req = makeRequest({ resumeId: 'res123' });
@@ -128,39 +74,36 @@ describe('GET /api/download', () => {
     expect(res.status).toBe(404);
   });
 
+  it('returns 403 when resume belongs to different user', async () => {
+    mockFrom.mockReturnValue({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn(async () => ({
+            data: { storage_path: 'other/resume.pdf', user_id: 'other-user' },
+            error: null,
+          })),
+        })),
+      })),
+    });
+
+    const req = makeRequest({ resumeId: 'res123' });
+    const res = await GET(req);
+    expect(res.status).toBe(403);
+  });
+
   it('returns PDF with correct headers on successful download', async () => {
     const mockPdfContent = new Uint8Array([37, 80, 68, 70]); // %PDF header bytes
     const mockBlob = new Blob([mockPdfContent], { type: 'application/pdf' });
 
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'payments') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                order: jest.fn(() => ({
-                  limit: jest.fn(async () => ({
-                    data: [{ has_paid: true, resume_id: 'res123' }],
-                    error: null,
-                  })),
-                })),
-              })),
-            })),
+    mockFrom.mockReturnValue({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn(async () => ({
+            data: { storage_path: 'user1/resumes/res123.pdf', user_id: 'user1' },
+            error: null,
           })),
-        };
-      }
-      if (table === 'resumes') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              single: jest.fn(async () => ({
-                data: { storage_path: 'user1/resumes/res123.pdf' },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }
+        })),
+      })),
     });
 
     mockStorageFrom.mockReturnValue({
@@ -179,35 +122,15 @@ describe('GET /api/download', () => {
   });
 
   it('returns 404 when file not found in storage', async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'payments') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                order: jest.fn(() => ({
-                  limit: jest.fn(async () => ({
-                    data: [{ has_paid: true, resume_id: 'res123' }],
-                    error: null,
-                  })),
-                })),
-              })),
-            })),
+    mockFrom.mockReturnValue({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          single: jest.fn(async () => ({
+            data: { storage_path: 'user1/resumes/res123.pdf', user_id: 'user1' },
+            error: null,
           })),
-        };
-      }
-      if (table === 'resumes') {
-        return {
-          select: jest.fn(() => ({
-            eq: jest.fn(() => ({
-              single: jest.fn(async () => ({
-                data: { storage_path: 'user1/resumes/res123.pdf' },
-                error: null,
-              })),
-            })),
-          })),
-        };
-      }
+        })),
+      })),
     });
 
     mockStorageFrom.mockReturnValue({

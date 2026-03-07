@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { getServerUser } from '@/lib/getServerUser';
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
@@ -10,30 +11,17 @@ export async function GET(req: NextRequest) {
     return new NextResponse('Missing Resume ID', { status: 400 });
   }
 
-  // 1. Verify Payment Status and fetch resume storage path
-  // Use ordered query to pick the most recent payment for this resumeId
-  const { data: payments, error: paymentsError } = await supabaseAdmin
-    .from('payments')
-    .select('has_paid, resume_id, created_at')
-    .eq('resume_id', resumeId)
-    .eq('has_paid', true)
-    .order('created_at', { ascending: false })
-    .limit(1);
-
-  if (paymentsError) {
-    return new NextResponse('Payment Required', { status: 403 });
+  // 1. Authenticate user
+  const { user, error: authError } = await getServerUser();
+  if (!user) {
+    return new NextResponse(authError || 'Not authenticated', { status: 401 });
   }
 
-  const payment = Array.isArray(payments) && payments.length > 0 ? payments[0] : null;
-
-  if (!payment || !payment.has_paid || !payment.resume_id) {
-    return new NextResponse('Payment Required', { status: 403 });
-  }
-
+  // 2. Verify resume belongs to user and get storage path
   const { data: resumeRow, error: resumeError } = await supabaseAdmin
     .from('resumes')
-    .select('storage_path')
-    .eq('id', payment.resume_id)
+    .select('storage_path, user_id')
+    .eq('id', resumeId)
     .single();
 
   if (resumeError || !resumeRow?.storage_path) {
@@ -41,7 +29,11 @@ export async function GET(req: NextRequest) {
     return new NextResponse('Resume not found', { status: 404 });
   }
 
-  // 2. Download File from Supabase Storage
+  if (resumeRow.user_id !== user.id) {
+    return new NextResponse('Forbidden', { status: 403 });
+  }
+
+  // 3. Download File from Supabase Storage
   const { data: fileData, error: fileError } = await supabaseAdmin.storage
     .from('resumes')
     .download(resumeRow.storage_path);
@@ -51,7 +43,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse('File not found', { status: 404 });
   }
 
-  // 3. Stream File to User
+  // 4. Stream File to User
   const buffer = await fileData.arrayBuffer();
 
   return new NextResponse(buffer, {
