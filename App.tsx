@@ -363,6 +363,12 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
                 >
                   {t('dashboard.myResumes')}
                 </a>
+                <a
+                  href="/subscription"
+                  className="text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors hidden sm:inline"
+                >
+                  {t('subscription.title')}
+                </a>
                 {tier === 'pro' && (
                   <a href="/subscription" className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-400 text-amber-900 shadow-sm hover:bg-amber-500 transition-colors">
                     Pro

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Horizon Template — gradient header (indigo → violet), modern sans-serif,
@@ -11,7 +12,12 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed min-h-[297mm]">
@@ -46,7 +52,7 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Experience — timeline */}
         {experience.length > 0 && (
           <section className="mb-7">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-4">Experience</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-4">{labels.experience}</h2>
             <div className="relative pl-6">
               <div className="absolute left-1.5 top-1 bottom-0 w-0.5 bg-indigo-200" />
               {experience.map((exp, i) => (
@@ -74,7 +80,7 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         <div className="flex gap-8 mb-7">
           {education.length > 0 && (
             <section className="flex-1">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-3">Education</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-3">{labels.education}</h2>
               {education.map((edu, i) => (
                 <div key={i} className={i > 0 ? 'mt-2' : ''}>
                   <p className="text-sm font-semibold text-gray-900">{edu.degree}</p>
@@ -85,7 +91,7 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           )}
           {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
             <section className="flex-1">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-3">Skills</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-3">{labels.skills}</h2>
               {skillGroups && skillGroups.length > 0 ? (
                 skillGroups.map((g, i) => (
                   <div key={i} className="mb-2">
@@ -107,25 +113,25 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Remaining sections */}
         {certifications.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">Certifications</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">{labels.certifications}</h2>
             {certifications.map((c, i) => <p key={i} className="text-xs text-gray-700"><span className="font-semibold">{c.name}</span> — {c.issuer}, {c.year}</p>)}
           </section>
         )}
         {courses.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">Courses</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">{labels.courses}</h2>
             {courses.map((c, i) => <p key={i} className="text-[10px] text-gray-700"><span className="font-semibold">{c.name}</span> — {c.institution}, {c.year}</p>)}
           </section>
         )}
         {languages.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">Languages</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">{labels.languages}</h2>
             <p className="text-xs text-gray-600">{languages.join(' · ')}</p>
           </section>
         )}
         {extraInformation && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-1">Additional</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-1">{labels.additional}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Tech Template — developer/engineer focused with a terminal-inspired header,
@@ -11,7 +12,12 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed min-h-[297mm]">
@@ -56,7 +62,7 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Summary */}
         {professionalSummary && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{'/* About */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{`/* ${labels.about} */`}</h2>
             <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
           </section>
         )}
@@ -64,7 +70,7 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Experience */}
         {experience.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-4 font-mono">{'/* Experience */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-4 font-mono">{`/* ${labels.experience} */`}</h2>
             {experience.map((exp, i) => (
               <div key={i} className={i > 0 ? 'mt-5' : ''}>
                 <div className="flex justify-between items-start">
@@ -87,7 +93,7 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Education */}
         {education.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-3 font-mono">{'/* Education */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-3 font-mono">{`/* ${labels.education} */`}</h2>
             {education.map((edu, i) => (
               <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
                 <div>
@@ -103,7 +109,7 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Certs & Courses */}
         {certifications.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{'/* Certifications */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{`/* ${labels.certifications} */`}</h2>
             <div className="grid grid-cols-2 gap-2">
               {certifications.map((c, i) => (
                 <div key={i} className="bg-gray-50 rounded p-2 border border-gray-100">
@@ -116,19 +122,19 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         )}
         {courses.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{'/* Courses */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{`/* ${labels.courses} */`}</h2>
             {courses.map((c, i) => <p key={i} className="text-xs text-gray-700"><span className="font-semibold">{c.name}</span> — {c.institution}, {c.year}</p>)}
           </section>
         )}
         {languages.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{'/* Languages */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{`/* ${labels.languages} */`}</h2>
             <p className="text-xs text-gray-600 font-mono">[{languages.map((l, i) => `"${l}"`).join(', ')}]</p>
           </section>
         )}
         {extraInformation && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-1 font-mono">{'/* Additional */'}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-1 font-mono">{`/* ${labels.additional} */`}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}

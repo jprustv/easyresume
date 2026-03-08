@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Modern Template — clean single-column layout with subtle accent colors.
@@ -32,7 +33,12 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     courses,
     languages,
     extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-slate-900 px-12 py-10 font-sans leading-relaxed">
@@ -92,9 +98,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Professional Summary ── */}
       {professionalSummary && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-            Professional Summary
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">{labels.summary}</h2>
           <p className="text-sm text-slate-700 border-l-4 border-blue-500 pl-4">
             {professionalSummary}
           </p>
@@ -106,9 +110,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Experience ── */}
       {experience.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Experience
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.experience}</h2>
           {experience.map((exp, i) => (
             <div key={i} className={i > 0 ? 'mt-4' : ''}>
               <div className="flex justify-between items-baseline">
@@ -131,9 +133,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Education ── */}
       {education.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Education
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.education}</h2>
           {education.map((edu, i) => (
             <div key={i} className={i > 0 ? 'mt-2' : ''}>
               <div className="flex justify-between items-baseline">
@@ -149,9 +149,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Skills ── */}
       {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Skills
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.skills}</h2>
           {skillGroups && skillGroups.length > 0 ? (
             <div className="space-y-2">
               {skillGroups.map((group, i) => (
@@ -179,9 +177,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Certifications ── */}
       {certifications.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Certifications
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.certifications}</h2>
           {certifications.map((cert, i) => (
             <div key={i} className={`text-sm ${i > 0 ? 'mt-1' : ''}`}>
               <span className="font-semibold text-slate-800">{cert.name}</span>
@@ -194,9 +190,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Courses ── */}
       {courses.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Courses
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.courses}</h2>
           {courses.map((course, i) => (
             <div key={i} className={`text-sm ${i > 0 ? 'mt-1' : ''}`}>
               <span className="font-semibold text-slate-800">{course.name}</span>
@@ -209,9 +203,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Languages ── */}
       {languages.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Languages
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.languages}</h2>
           <p className="text-sm text-slate-700">{languages.join(' · ')}</p>
         </section>
       )}
@@ -219,9 +211,7 @@ const ModernTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Extra Information ── */}
       {extraInformation && (
         <section className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Additional Information
-          </h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">{labels.additionalInfo}</h2>
           <p className="text-sm text-slate-700">{extraInformation}</p>
         </section>
       )}

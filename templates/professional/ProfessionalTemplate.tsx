@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Professional Template — left sidebar with blue accent bar, photo, contact,
@@ -26,7 +27,12 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
     courses,
     languages,
     extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed flex min-h-[297mm]">
@@ -51,7 +57,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
 
         {/* Contact */}
         <div className="mt-6 space-y-2.5">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1">Contact</h3>
+          <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1">{labels.contact}</h3>
           {email && (
             <div className="flex items-center gap-2 text-xs text-gray-700">
               <div className="w-6 h-6 rounded bg-blue-500 flex items-center justify-center flex-shrink-0">
@@ -101,7 +107,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {/* Skills */}
         {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
           <div className="mt-6">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1 mb-3">Skills</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1 mb-3">{labels.skills}</h3>
             {skillGroups && skillGroups.length > 0 ? (
               <div className="space-y-3">
                 {skillGroups.map((group, i) => (
@@ -138,7 +144,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {/* Languages */}
         {languages.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1 mb-2">Languages</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 border-b border-blue-200 pb-1 mb-2">{labels.languages}</h3>
             <ul className="text-xs text-gray-700 space-y-1">
               {languages.map((lang, i) => <li key={i}>{lang}</li>)}
             </ul>
@@ -152,9 +158,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {professionalSummary && (
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-2">
-              <i className="fa-solid fa-user text-blue-500" />
-              Profile
-            </h2>
+              <i className="fa-solid fa-user text-blue-500" />{labels.profile}</h2>
             <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
           </section>
         )}
@@ -163,9 +167,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {experience.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-3">
-              <i className="fa-solid fa-briefcase text-blue-500" />
-              Work Experience
-            </h2>
+              <i className="fa-solid fa-briefcase text-blue-500" />{labels.workExperience}</h2>
             {experience.map((exp, i) => (
               <div key={i} className={`relative pl-5 ${i > 0 ? 'mt-4 pt-4 border-t border-gray-100' : ''}`}>
                 <div className="absolute left-0 top-1 w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white shadow" />
@@ -188,9 +190,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {education.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-3">
-              <i className="fa-solid fa-graduation-cap text-blue-500" />
-              Education
-            </h2>
+              <i className="fa-solid fa-graduation-cap text-blue-500" />{labels.education}</h2>
             {education.map((edu, i) => (
               <div key={i} className={`relative pl-5 ${i > 0 ? 'mt-3' : ''}`}>
                 <div className="absolute left-0 top-1 w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white shadow" />
@@ -208,9 +208,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {certifications.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-2">
-              <i className="fa-solid fa-certificate text-blue-500" />
-              Certifications
-            </h2>
+              <i className="fa-solid fa-certificate text-blue-500" />{labels.certifications}</h2>
             {certifications.map((cert, i) => (
               <div key={i} className="text-xs mt-1">
                 <span className="font-semibold text-gray-800">{cert.name}</span>
@@ -224,9 +222,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {courses.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-2">
-              <i className="fa-solid fa-book text-blue-500" />
-              Courses
-            </h2>
+              <i className="fa-solid fa-book text-blue-500" />{labels.courses}</h2>
             {courses.map((course, i) => (
               <div key={i} className="text-xs mt-1">
                 <span className="font-semibold text-gray-800">{course.name}</span>
@@ -239,7 +235,7 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
         {/* Extra Information */}
         {extraInformation && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 mb-2">Additional</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 mb-2">{labels.additional}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}

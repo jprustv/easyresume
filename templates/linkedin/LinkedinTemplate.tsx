@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * LinkedIn Template — professional blue tones inspired by LinkedIn's palette,
@@ -11,7 +12,12 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   const hasSkills = (skillGroups && skillGroups.length > 0) || skills.length > 0;
 
@@ -73,7 +79,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Summary */}
           {professionalSummary && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">About</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">{labels.about}</h2>
               <p className="text-[11px] text-gray-700 leading-relaxed">{professionalSummary}</p>
             </section>
           )}
@@ -81,7 +87,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Experience */}
           {experience.length > 0 && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">Experience</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">{labels.experience}</h2>
               {experience.map((exp, i) => (
                 <div key={i} className={i > 0 ? 'mt-4' : ''}>
                   <div className="flex items-start gap-3">
@@ -111,7 +117,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Education */}
           {education.length > 0 && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">Education</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">{labels.education}</h2>
               {education.map((edu, i) => (
                 <div key={i} className={`flex items-start gap-3 ${i > 0 ? 'mt-3' : ''}`}>
                   <div className="mt-1 w-8 h-8 rounded bg-blue-50 flex items-center justify-center flex-shrink-0">
@@ -132,7 +138,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Certifications */}
           {certifications.length > 0 && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">Certifications</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">{labels.certifications}</h2>
               <div className="space-y-2">
                 {certifications.map((c, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -148,7 +154,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Courses */}
           {courses.length > 0 && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">Courses</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-3">{labels.courses}</h2>
               {courses.map((c, i) => (
                 <p key={i} className="text-[11px] text-gray-700">
                   <span className="font-medium">{c.name}</span> — {c.institution}, {c.year}
@@ -159,7 +165,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
 
           {extraInformation && (
             <section>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-2">Additional</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] border-b-2 border-[#0077B5] pb-1 mb-2">{labels.additional}</h2>
               <p className="text-[11px] text-gray-600">{extraInformation}</p>
             </section>
           )}
@@ -170,7 +176,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Skills — grouped */}
           {hasSkills && (
             <section className="mb-5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] mb-3">Skills</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] mb-3">{labels.skills}</h2>
               {skillGroups && skillGroups.length > 0 ? (
                 <div className="space-y-3">
                   {skillGroups.map((group, i) => (
@@ -201,7 +207,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           {/* Languages */}
           {languages.length > 0 && (
             <section>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] mb-3">Languages</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-[#0077B5] mb-3">{labels.languages}</h2>
               <div className="space-y-1.5">
                 {languages.map((lang, i) => (
                   <div key={i} className="flex items-center gap-2">

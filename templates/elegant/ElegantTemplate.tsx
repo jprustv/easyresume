@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Elegant Template — centered name in a teal/emerald banner header with
@@ -26,7 +27,12 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     courses,
     languages,
     extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed">
@@ -88,9 +94,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {experience.length > 0 && (
             <section className="mb-6">
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-3">
-                <i className="fa-solid fa-briefcase mr-1" />
-                Experience
-              </h2>
+                <i className="fa-solid fa-briefcase mr-1" />{labels.experience}</h2>
               {experience.map((exp, i) => (
                 <div key={i} className={i > 0 ? 'mt-4' : ''}>
                   <div className="flex justify-between items-baseline">
@@ -116,9 +120,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {courses.length > 0 && (
             <section className="mb-6">
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-2">
-                <i className="fa-solid fa-book mr-1" />
-                Courses
-              </h2>
+                <i className="fa-solid fa-book mr-1" />{labels.courses}</h2>
               {courses.map((course, i) => (
                 <div key={i} className="text-xs mt-1">
                   <span className="font-semibold text-gray-800">{course.name}</span>
@@ -131,9 +133,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {/* Extra Information */}
           {extraInformation && (
             <section>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-2">
-                Additional
-              </h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-2">{labels.additional}</h2>
               <p className="text-xs text-gray-700">{extraInformation}</p>
             </section>
           )}
@@ -145,9 +145,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {education.length > 0 && (
             <section className="mb-6">
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-3">
-                <i className="fa-solid fa-graduation-cap mr-1" />
-                Education
-              </h2>
+                <i className="fa-solid fa-graduation-cap mr-1" />{labels.education}</h2>
               {education.map((edu, i) => (
                 <div key={i} className={`bg-emerald-50 rounded-lg p-3 ${i > 0 ? 'mt-2' : ''}`}>
                   <p className="text-xs font-bold text-gray-900">{edu.degree}</p>
@@ -162,9 +160,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
             <section className="mb-6">
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-3">
-                <i className="fa-solid fa-code mr-1" />
-                Skills
-              </h2>
+                <i className="fa-solid fa-code mr-1" />{labels.skills}</h2>
               {skillGroups && skillGroups.length > 0 ? (
                 <div className="space-y-2">
                   {skillGroups.map((group, i) => (
@@ -196,9 +192,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {certifications.length > 0 && (
             <section className="mb-6">
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-2">
-                <i className="fa-solid fa-certificate mr-1" />
-                Certifications
-              </h2>
+                <i className="fa-solid fa-certificate mr-1" />{labels.certifications}</h2>
               {certifications.map((cert, i) => (
                 <div key={i} className={`text-xs ${i > 0 ? 'mt-2' : ''}`}>
                   <p className="font-semibold text-gray-800">{cert.name}</p>
@@ -212,9 +206,7 @@ const ElegantTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {languages.length > 0 && (
             <section>
               <h2 className="text-xs font-bold uppercase tracking-widest text-emerald-700 border-b-2 border-emerald-200 pb-1 mb-2">
-                <i className="fa-solid fa-language mr-1" />
-                Languages
-              </h2>
+                <i className="fa-solid fa-language mr-1" />{labels.languages}</h2>
               <ul className="text-xs text-gray-700 space-y-1">
                 {languages.map((lang, i) => <li key={i}>{lang}</li>)}
               </ul>

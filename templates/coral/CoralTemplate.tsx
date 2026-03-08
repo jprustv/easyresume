@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Coral Template — warm coral/salmon accent with a soft, approachable aesthetic.
@@ -11,7 +12,12 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   const accent = 'text-rose-600';
   const accentBg = 'bg-rose-50';
@@ -45,7 +51,7 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* Experience */}
       {experience.length > 0 && (
         <section className="mb-6">
-          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-4`}>Experience</h2>
+          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-4`}>{labels.experience}</h2>
           {experience.map((exp, i) => (
             <div key={i} className={`${i > 0 ? 'mt-4 pt-4 border-t border-gray-100' : ''}`}>
               <div className="flex justify-between items-start">
@@ -69,7 +75,7 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       <div className="flex gap-8 mb-6">
         {education.length > 0 && (
           <section className="flex-1">
-            <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-3`}>Education</h2>
+            <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-3`}>{labels.education}</h2>
             {education.map((edu, i) => (
               <div key={i} className={i > 0 ? 'mt-2' : ''}>
                 <p className="text-sm font-semibold text-gray-900">{edu.degree}</p>
@@ -80,7 +86,7 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         )}
         {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
           <section className="flex-1">
-            <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-3`}>Skills</h2>
+            <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-3`}>{labels.skills}</h2>
             {skillGroups && skillGroups.length > 0 ? (
               skillGroups.map((g, i) => (
                 <div key={i} className="mb-2">
@@ -102,7 +108,7 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* Certifications, Courses, Languages */}
       {certifications.length > 0 && (
         <section className="mb-4">
-          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>Certifications</h2>
+          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>{labels.certifications}</h2>
           <div className="flex flex-wrap gap-2">
             {certifications.map((c, i) => <span key={i} className="text-[10px] bg-gray-50 text-gray-700 px-2 py-1 rounded border border-gray-100">{c.name} — {c.issuer}</span>)}
           </div>
@@ -110,19 +116,19 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       )}
       {courses.length > 0 && (
         <section className="mb-4">
-          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>Courses</h2>
+          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>{labels.courses}</h2>
           {courses.map((c, i) => <p key={i} className="text-[10px] text-gray-700"><span className="font-semibold">{c.name}</span> — {c.institution}, {c.year}</p>)}
         </section>
       )}
       {languages.length > 0 && (
         <section className="mb-4">
-          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>Languages</h2>
+          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>{labels.languages}</h2>
           <p className="text-xs text-gray-600">{languages.join(' · ')}</p>
         </section>
       )}
       {extraInformation && (
         <section>
-          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>Additional</h2>
+          <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>{labels.additional}</h2>
           <p className="text-xs text-gray-700">{extraInformation}</p>
         </section>
       )}

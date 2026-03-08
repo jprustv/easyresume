@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Midnight Template — dark-mode inspired with a near-black background
@@ -11,7 +12,12 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-gray-900 text-gray-100 font-sans leading-relaxed min-h-[297mm] px-10 py-10">
@@ -39,7 +45,7 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
       {/* Summary */}
       {professionalSummary && (
         <section className="mb-7">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">About</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">{labels.about}</h2>
           <p className="text-sm text-gray-300 leading-relaxed">{professionalSummary}</p>
         </section>
       )}
@@ -47,7 +53,7 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
       {/* Experience */}
       {experience.length > 0 && (
         <section className="mb-7">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">Experience</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">{labels.experience}</h2>
           {experience.map((exp, i) => (
             <div key={i} className={i > 0 ? 'mt-5 pt-5 border-t border-gray-800' : ''}>
               <div className="flex justify-between items-start">
@@ -70,7 +76,7 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
       {/* Skills */}
       {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
         <section className="mb-7">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Skills</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">{labels.skills}</h2>
           {skillGroups && skillGroups.length > 0 ? (
             skillGroups.map((g, i) => (
               <div key={i} className="mb-2">
@@ -89,7 +95,7 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
       {/* Education */}
       {education.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Education</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">{labels.education}</h2>
           {education.map((edu, i) => (
             <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
               <div>
@@ -106,13 +112,13 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
       <div className="flex gap-8 mb-4">
         {certifications.length > 0 && (
           <section className="flex-1">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">Certifications</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">{labels.certifications}</h2>
             {certifications.map((c, i) => <p key={i} className="text-xs text-gray-300"><span className="font-semibold text-white">{c.name}</span> — {c.issuer}</p>)}
           </section>
         )}
         {courses.length > 0 && (
           <section className="flex-1">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">Courses</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">{labels.courses}</h2>
             {courses.map((c, i) => <p key={i} className="text-xs text-gray-300"><span className="font-semibold text-white">{c.name}</span> — {c.institution}</p>)}
           </section>
         )}
@@ -120,14 +126,14 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
 
       {languages.length > 0 && (
         <section className="mb-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">Languages</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">{labels.languages}</h2>
           <p className="text-xs text-gray-400">{languages.join(' · ')}</p>
         </section>
       )}
 
       {extraInformation && (
         <section>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-1">Additional</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-1">{labels.additional}</h2>
           <p className="text-xs text-gray-400">{extraInformation}</p>
         </section>
       )}

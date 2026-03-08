@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Monochrome Template — strictly black, white, and gray.
@@ -12,7 +13,12 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed min-h-[297mm] px-12 py-10">
@@ -39,7 +45,7 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Summary */}
       {professionalSummary && (
         <section className="mb-6">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">Professional Summary</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">{labels.summary}</h2>
           <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
         </section>
       )}
@@ -47,7 +53,7 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Experience */}
       {experience.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-3">Experience</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-3">{labels.experience}</h2>
           {experience.map((exp, i) => (
             <div key={i} className={i > 0 ? 'mt-4 pt-4 border-t border-gray-300' : ''}>
               <div className="flex justify-between items-start">
@@ -70,7 +76,7 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Education */}
       {education.length > 0 && (
         <section className="mb-6">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-3">Education</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-3">{labels.education}</h2>
           {education.map((edu, i) => (
             <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
               <div>
@@ -86,7 +92,7 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Skills */}
       {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
         <section className="mb-6">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">Skills</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">{labels.skills}</h2>
           {skillGroups && skillGroups.length > 0 ? (
             skillGroups.map((g, i) => (
               <div key={i} className="mb-1">
@@ -103,13 +109,13 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Certifications & Courses */}
       {certifications.length > 0 && (
         <section className="mb-4">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">Certifications</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">{labels.certifications}</h2>
           {certifications.map((c, i) => <p key={i} className="text-xs text-gray-700">{c.name} — {c.issuer}, {c.year}</p>)}
         </section>
       )}
       {courses.length > 0 && (
         <section className="mb-4">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">Courses</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">{labels.courses}</h2>
           {courses.map((c, i) => <p key={i} className="text-xs text-gray-700">{c.name} — {c.institution}, {c.year}</p>)}
         </section>
       )}
@@ -117,13 +123,13 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {/* Footer row */}
       {languages.length > 0 && (
         <section className="mb-4">
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-1">Languages</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-1">{labels.languages}</h2>
           <p className="text-xs text-gray-600">{languages.join(' | ')}</p>
         </section>
       )}
       {extraInformation && (
         <section>
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-1">Additional Information</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-1">{labels.additionalInfo}</h2>
           <p className="text-xs text-gray-700">{extraInformation}</p>
         </section>
       )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Classic Template — traditional resume style with serif-influenced headings,
@@ -23,7 +24,12 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     courses,
     languages,
     extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 px-12 py-10 font-serif leading-relaxed">
@@ -45,9 +51,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Professional Summary ── */}
       {professionalSummary && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Professional Summary
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.summary}</h2>
           <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
         </section>
       )}
@@ -55,9 +59,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Experience ── */}
       {experience.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">
-            Professional Experience
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">{labels.professionalExperience}</h2>
           {experience.map((exp, i) => (
             <div key={i} className={i > 0 ? 'mt-4' : ''}>
               <div className="flex justify-between items-baseline">
@@ -82,9 +84,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Education ── */}
       {education.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">
-            Education
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-3">{labels.education}</h2>
           {education.map((edu, i) => (
             <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
               <div>
@@ -100,9 +100,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Skills ── */}
       {skills.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Skills
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.skills}</h2>
           <p className="text-sm text-gray-700">{skills.join(' · ')}</p>
         </section>
       )}
@@ -110,9 +108,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Certifications ── */}
       {certifications.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Certifications
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.certifications}</h2>
           {certifications.map((cert, i) => (
             <p key={i} className="text-sm text-gray-700">
               <span className="font-semibold">{cert.name}</span> — {cert.issuer}, {cert.year}
@@ -124,9 +120,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Courses ── */}
       {courses.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Courses
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.courses}</h2>
           {courses.map((course, i) => (
             <p key={i} className="text-sm text-gray-700">
               <span className="font-semibold">{course.name}</span> — {course.institution}, {course.year}
@@ -138,9 +132,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Languages ── */}
       {languages.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Languages
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.languages}</h2>
           <p className="text-sm text-gray-700">{languages.join(' · ')}</p>
         </section>
       )}
@@ -148,9 +140,7 @@ const ClassicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
       {/* ── Extra Information ── */}
       {extraInformation && (
         <section className="mb-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">
-            Additional Information
-          </h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-800 border-b border-gray-300 pb-1 mb-2">{labels.additionalInfo}</h2>
           <p className="text-sm text-gray-700">{extraInformation}</p>
         </section>
       )}

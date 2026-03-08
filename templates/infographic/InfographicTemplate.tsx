@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Infographic Template — data-visualization inspired with colored bars,
@@ -11,7 +12,12 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed flex min-h-[297mm]">
@@ -27,7 +33,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
 
         {/* Contact */}
         <div className="mt-6 space-y-2">
-          <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">Contact</h3>
+          <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">{labels.contact}</h3>
           {email && <p className="text-[10px] text-cyan-100"><i className="fa-solid fa-envelope mr-2 text-cyan-300" />{email}</p>}
           {phone && <p className="text-[10px] text-cyan-100"><i className="fa-solid fa-phone mr-2 text-cyan-300" />{phone}</p>}
           {location && <p className="text-[10px] text-cyan-100"><i className="fa-solid fa-location-dot mr-2 text-cyan-300" />{location}</p>}
@@ -38,7 +44,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {/* Skills with bars */}
         {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
           <div className="mt-6">
-            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-3">Skills</h3>
+            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-3">{labels.skills}</h3>
             {skillGroups && skillGroups.length > 0 ? (
               skillGroups.map((g, i) => (
                 <div key={i} className="mb-3">
@@ -75,7 +81,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {/* Languages */}
         {languages.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">Languages</h3>
+            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">{labels.languages}</h3>
             <ul className="text-[10px] text-cyan-100 space-y-1">
               {languages.map((l, i) => <li key={i} className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-cyan-300" />{l}</li>)}
             </ul>
@@ -85,7 +91,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {/* Certifications */}
         {certifications.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">Certifications</h3>
+            <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">{labels.certifications}</h3>
             {certifications.map((c, i) => (
               <div key={i} className="text-[10px] text-cyan-100 mb-1">
                 <p className="font-semibold">{c.name}</p>
@@ -101,8 +107,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {professionalSummary && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-cyan-700 flex items-center gap-2 mb-2">
-              <span className="w-6 h-1 bg-cyan-500 rounded" /> Profile
-            </h2>
+              <span className="w-6 h-1 bg-cyan-500 rounded" />{labels.profile}</h2>
             <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
           </section>
         )}
@@ -110,8 +115,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {experience.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-cyan-700 flex items-center gap-2 mb-4">
-              <span className="w-6 h-1 bg-cyan-500 rounded" /> Experience
-            </h2>
+              <span className="w-6 h-1 bg-cyan-500 rounded" />{labels.experience}</h2>
             {experience.map((exp, i) => (
               <div key={i} className={i > 0 ? 'mt-5' : ''}>
                 <div className="flex justify-between items-start">
@@ -134,8 +138,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {education.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-cyan-700 flex items-center gap-2 mb-3">
-              <span className="w-6 h-1 bg-cyan-500 rounded" /> Education
-            </h2>
+              <span className="w-6 h-1 bg-cyan-500 rounded" />{labels.education}</h2>
             {education.map((edu, i) => (
               <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
                 <div><p className="text-sm font-semibold text-gray-900">{edu.degree}</p><p className="text-xs text-gray-500">{edu.school}</p></div>
@@ -148,8 +151,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {courses.length > 0 && (
           <section className="mb-4">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-cyan-700 flex items-center gap-2 mb-2">
-              <span className="w-6 h-1 bg-cyan-500 rounded" /> Courses
-            </h2>
+              <span className="w-6 h-1 bg-cyan-500 rounded" />{labels.courses}</h2>
             {courses.map((c, i) => <p key={i} className="text-xs text-gray-700"><span className="font-semibold">{c.name}</span> — {c.institution}, {c.year}</p>)}
           </section>
         )}
@@ -157,8 +159,7 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
         {extraInformation && (
           <section>
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-cyan-700 flex items-center gap-2 mb-1">
-              <span className="w-6 h-1 bg-cyan-500 rounded" /> Additional
-            </h2>
+              <span className="w-6 h-1 bg-cyan-500 rounded" />{labels.additional}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}

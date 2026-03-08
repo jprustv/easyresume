@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Bold Template — high-contrast dark sidebar with orange/amber accents.
@@ -26,7 +27,12 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     courses,
     languages,
     extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed flex min-h-[297mm]">
@@ -48,7 +54,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
 
         {/* Contact */}
         <div className="mt-6 space-y-3">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-1">Contact</h3>
+          <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-1">{labels.contact}</h3>
           {email && (
             <div className="flex items-center gap-3 text-xs">
               <div className="w-7 h-7 rounded-full bg-amber-400 flex items-center justify-center flex-shrink-0">
@@ -98,7 +104,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Skills with progress bars */}
         {(skillGroups && skillGroups.length > 0 ? true : skills.length > 0) && (
           <div className="mt-6">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-3">Skills</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-3">{labels.skills}</h3>
             {skillGroups && skillGroups.length > 0 ? (
               <div className="space-y-3">
                 {skillGroups.map((group, i) => (
@@ -137,7 +143,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {/* Languages */}
         {languages.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2">Languages</h3>
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2">{labels.languages}</h3>
             <ul className="text-xs text-gray-300 space-y-1">
               {languages.map((lang, i) => <li key={i}>{lang}</li>)}
             </ul>
@@ -151,9 +157,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {professionalSummary && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-2">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              About Me
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.aboutMe}</h2>
             <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
           </section>
         )}
@@ -162,9 +166,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {experience.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-4">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              Work Experience
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.workExperience}</h2>
             {experience.map((exp, i) => (
               <div key={i} className={i > 0 ? 'mt-5' : ''}>
                 <div className="flex justify-between items-start">
@@ -192,9 +194,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {education.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-3">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              Education
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.education}</h2>
             {education.map((edu, i) => (
               <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
                 <div>
@@ -211,9 +211,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {certifications.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-2">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              Certifications
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.certifications}</h2>
             <div className="grid grid-cols-2 gap-2">
               {certifications.map((cert, i) => (
                 <div key={i} className="bg-gray-50 rounded p-2.5 border border-gray-100">
@@ -229,9 +227,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {courses.length > 0 && (
           <section className="mb-6">
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-2">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              Courses
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.courses}</h2>
             {courses.map((course, i) => (
               <div key={i} className="text-xs mt-1">
                 <span className="font-semibold text-gray-800">{course.name}</span>
@@ -245,9 +241,7 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {extraInformation && (
           <section>
             <h2 className="text-xs font-extrabold uppercase tracking-widest text-gray-800 flex items-center gap-2 mb-2">
-              <span className="w-8 h-0.5 bg-amber-400 inline-block" />
-              Additional
-            </h2>
+              <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.additional}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}

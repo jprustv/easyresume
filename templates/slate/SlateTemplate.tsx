@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Slate Template — tones of gray with a creative twist: diagonal header accent,
@@ -12,7 +13,12 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   const hasSkills = (skillGroups && skillGroups.length > 0) || skills.length > 0;
 
@@ -78,8 +84,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {hasSkills && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Skills
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.skills}</h2>
               {skillGroups && skillGroups.length > 0 ? (
                 <div className="space-y-3">
                   {skillGroups.map((group, i) => (
@@ -119,8 +124,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {languages.length > 0 && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Languages
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.languages}</h2>
               <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-200 space-y-1.5">
                 {languages.map((lang, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -136,8 +140,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {certifications.length > 0 && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Certifications
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.certifications}</h2>
               <div className="space-y-2">
                 {certifications.map((c, i) => (
                   <div key={i} className="bg-white rounded-lg p-2.5 shadow-sm border border-gray-200">
@@ -156,8 +159,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {professionalSummary && (
             <section className="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-2 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />About
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.about}</h2>
               <p className="text-[11px] text-gray-600 leading-relaxed">{professionalSummary}</p>
             </section>
           )}
@@ -166,8 +168,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {experience.length > 0 && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Experience
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.experience}</h2>
               <div className="space-y-3">
                 {experience.map((exp, i) => (
                   <div key={i} className="bg-white rounded-lg p-4 shadow-sm border border-gray-200 relative">
@@ -200,8 +201,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {education.length > 0 && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Education
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.education}</h2>
               <div className="grid grid-cols-2 gap-3">
                 {education.map((edu, i) => (
                   <div key={i} className="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
@@ -218,8 +218,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {courses.length > 0 && (
             <section>
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-3 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Courses
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.courses}</h2>
               <div className="flex flex-wrap gap-2">
                 {courses.map((c, i) => (
                   <div key={i} className="bg-white rounded-lg px-3 py-2 shadow-sm border border-gray-200">
@@ -235,8 +234,7 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
           {extraInformation && (
             <section className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 mb-2 flex items-center gap-2">
-                <span className="w-4 h-px bg-gray-400" />Additional
-              </h2>
+                <span className="w-4 h-px bg-gray-400" />{labels.additional}</h2>
               <p className="text-[11px] text-gray-600">{extraInformation}</p>
             </section>
           )}

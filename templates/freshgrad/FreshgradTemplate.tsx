@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ResumeContent } from '../../types';
 import { ensureHttps } from '../urlHelper';
+import { getSectionLabels } from '../sectionLabels';
 
 /**
  * Freshgrad Template — optimized for entry-level / recent graduates.
@@ -12,7 +13,12 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
     fullName, headline, email, phone, location, linkedinUrl, portfolioUrl,
     avatarUrl, professionalSummary, experience, education, skills, skillGroups,
     certifications, courses, languages, extraInformation,
+    detectedLanguage,
+
   } = content;
+
+
+  const labels = getSectionLabels(detectedLanguage);
 
   return (
     <div className="bg-white text-gray-900 font-sans leading-relaxed min-h-[297mm]">
@@ -51,7 +57,7 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Summary */}
         {professionalSummary && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">About Me</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">{labels.aboutMe}</h2>
             <p className="text-sm text-gray-700 leading-relaxed">{professionalSummary}</p>
           </section>
         )}
@@ -59,7 +65,7 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Education — displayed first for fresh grads */}
         {education.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-3">Education</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-3">{labels.education}</h2>
             {education.map((edu, i) => (
               <div key={i} className={`flex justify-between items-baseline ${i > 0 ? 'mt-2' : ''}`}>
                 <div>
@@ -75,7 +81,7 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Experience */}
         {experience.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-3">Experience</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-3">{labels.experience}</h2>
             {experience.map((exp, i) => (
               <div key={i} className={i > 0 ? 'mt-4' : ''}>
                 <div className="flex justify-between items-start">
@@ -98,7 +104,7 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Courses */}
         {courses.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">Courses & Training</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">{labels.coursesTraining}</h2>
             <div className="grid grid-cols-2 gap-2">
               {courses.map((c, i) => (
                 <div key={i} className="bg-gray-50 rounded p-2 border border-gray-100">
@@ -113,7 +119,7 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Certifications */}
         {certifications.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">Certifications</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">{labels.certifications}</h2>
             <div className="flex flex-wrap gap-2">
               {certifications.map((c, i) => <span key={i} className="text-[10px] bg-teal-50 text-teal-700 px-2 py-1 rounded border border-teal-100">{c.name} — {c.issuer}</span>)}
             </div>
@@ -123,14 +129,14 @@ const FreshgradTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         {/* Languages */}
         {languages.length > 0 && (
           <section className="mb-4">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">Languages</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-2">{labels.languages}</h2>
             <p className="text-xs text-gray-600">{languages.join(' · ')}</p>
           </section>
         )}
 
         {extraInformation && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-1">Additional</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-1">{labels.additional}</h2>
             <p className="text-xs text-gray-700">{extraInformation}</p>
           </section>
         )}
