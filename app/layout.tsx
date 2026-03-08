@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Google Ads + GA4 gtag (global site tag) - only load in production */}
         {process.env.NODE_ENV === 'production' && (process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) ? (
           <>
-            <script async src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || process.env.NEXT_PUBLIC_GOOGLE_ADS_ID}`} />
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}`} />
             <script dangerouslySetInnerHTML={{ __html: [
               `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());`,
               process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? `gtag('config', '${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');` : '',
