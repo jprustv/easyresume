@@ -306,7 +306,7 @@ export const en = {
     },
     cta: {
       title: "Ready to stand out?",
-      subtitle: "Unlock all 20 premium templates and priority AI generation with a Pro subscription.",
+      subtitle: "Unlock all 22 premium templates and priority AI generation with a Pro subscription.",
       seePlans: "See Plans",
       tryFree: "Start for Free",
     },
@@ -335,7 +335,7 @@ export const en = {
       cta: "Upgrade to Pro",
       ctaActive: "Current Plan",
       features: [
-        "All 20 premium templates",
+        "All 22 premium templates",
         "Everything in Free",
         "Priority AI generation",
         "Cover letters (coming soon)",

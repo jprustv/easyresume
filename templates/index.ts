@@ -19,6 +19,8 @@ import NatureTemplate from './nature/NatureTemplate';
 import LuxeTemplate from './luxe/LuxeTemplate';
 import NordicTemplate from './nordic/NordicTemplate';
 import TechTemplate from './tech/TechTemplate';
+import LinkedinTemplate from './linkedin/LinkedinTemplate';
+import SlateTemplate from './slate/SlateTemplate';
 
 // Re-export for convenience
 export { ModernTemplate, ClassicTemplate, CreativeTemplate, MinimalTemplate };
@@ -26,6 +28,7 @@ export { ExecutiveTemplate, ProfessionalTemplate, ElegantTemplate, BoldTemplate 
 export { CompactTemplate, CoralTemplate, CorporateTemplate, FreshgradTemplate };
 export { HorizonTemplate, InfographicTemplate, MidnightTemplate, MonochromeTemplate };
 export { NatureTemplate, LuxeTemplate, NordicTemplate, TechTemplate };
+export { LinkedinTemplate, SlateTemplate };
 export { SAMPLE_RESUME_CONTENT } from './sampleData';
 
 /**
@@ -195,6 +198,22 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: TechTemplate,
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    description: 'Professional blue tones inspired by LinkedIn, rounded avatar, and grouped skill badges.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: LinkedinTemplate,
+  },
+  {
+    id: 'slate',
+    name: 'Slate',
+    description: 'Gray-toned creative layout with diagonal header, card sections, and grouped skill clouds.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: SlateTemplate,
   },
 ];
 

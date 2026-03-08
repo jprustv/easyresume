@@ -307,7 +307,7 @@ export const pt = {
     },
     cta: {
       title: "Pronto para se destacar?",
-      subtitle: "Desbloqueie todos os 20 templates premium e geração de IA prioritária com uma assinatura Pro.",
+      subtitle: "Desbloqueie todos os 22 templates premium e geração de IA prioritária com uma assinatura Pro.",
       seePlans: "Ver Planos",
       tryFree: "Comece Grátis",
     },
@@ -336,7 +336,7 @@ export const pt = {
       cta: "Assinar Pro",
       ctaActive: "Plano Atual",
       features: [
-        "Todos os 20 templates premium",
+        "Todos os 22 templates premium",
         "Tudo do plano Grátis",
         "Geração com IA prioritária",
         "Cartas de apresentação (em breve)",
