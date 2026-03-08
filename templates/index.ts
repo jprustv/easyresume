@@ -7,10 +7,25 @@ import ExecutiveTemplate from './executive/ExecutiveTemplate';
 import ProfessionalTemplate from './professional/ProfessionalTemplate';
 import ElegantTemplate from './elegant/ElegantTemplate';
 import BoldTemplate from './bold/BoldTemplate';
+import CompactTemplate from './compact/CompactTemplate';
+import CoralTemplate from './coral/CoralTemplate';
+import CorporateTemplate from './corporate/CorporateTemplate';
+import FreshgradTemplate from './freshgrad/FreshgradTemplate';
+import HorizonTemplate from './horizon/HorizonTemplate';
+import InfographicTemplate from './infographic/InfographicTemplate';
+import MidnightTemplate from './midnight/MidnightTemplate';
+import MonochromeTemplate from './monochrome/MonochromeTemplate';
+import NatureTemplate from './nature/NatureTemplate';
+import LuxeTemplate from './luxe/LuxeTemplate';
+import NordicTemplate from './nordic/NordicTemplate';
+import TechTemplate from './tech/TechTemplate';
 
 // Re-export for convenience
 export { ModernTemplate, ClassicTemplate, CreativeTemplate, MinimalTemplate };
 export { ExecutiveTemplate, ProfessionalTemplate, ElegantTemplate, BoldTemplate };
+export { CompactTemplate, CoralTemplate, CorporateTemplate, FreshgradTemplate };
+export { HorizonTemplate, InfographicTemplate, MidnightTemplate, MonochromeTemplate };
+export { NatureTemplate, LuxeTemplate, NordicTemplate, TechTemplate };
 export { SAMPLE_RESUME_CONTENT } from './sampleData';
 
 /**
@@ -84,6 +99,102 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: BoldTemplate,
+  },
+  {
+    id: 'compact',
+    name: 'Compact',
+    description: 'Dense information-rich layout with a slim left rail, ideal for experienced professionals.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: CompactTemplate,
+  },
+  {
+    id: 'coral',
+    name: 'Coral',
+    description: 'Warm rose accent, centered header, and rounded card sections for a friendly feel.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: CoralTemplate,
+  },
+  {
+    id: 'corporate',
+    name: 'Corporate',
+    description: 'Navy and gold conservative design with serif fonts, perfect for banking and legal.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: CorporateTemplate,
+  },
+  {
+    id: 'freshgrad',
+    name: 'Fresh Grad',
+    description: 'Education-first layout with teal accents and skill highlight bars for new graduates.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: FreshgradTemplate,
+  },
+  {
+    id: 'horizon',
+    name: 'Horizon',
+    description: 'Indigo-to-violet gradient header with timeline dots for experience entries.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: HorizonTemplate,
+  },
+  {
+    id: 'infographic',
+    name: 'Infographic',
+    description: 'Data-viz inspired with a cyan sidebar, percentage bars, and visual skill indicators.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: InfographicTemplate,
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight',
+    description: 'Dark mode resume with a near-black background and electric blue accents.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: MidnightTemplate,
+  },
+  {
+    id: 'monochrome',
+    name: 'Monochrome',
+    description: 'Strictly black, white, and gray — zero color, maximum ATS compatibility.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: MonochromeTemplate,
+  },
+  {
+    id: 'nature',
+    name: 'Nature',
+    description: 'Emerald sidebar with organic rounded shapes and a natural, earthy aesthetic.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: NatureTemplate,
+  },
+  {
+    id: 'luxe',
+    name: 'Luxe',
+    description: 'Matte black header with gold accents and serif typography for a luxury executive look.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: LuxeTemplate,
+  },
+  {
+    id: 'nordic',
+    name: 'Nordic',
+    description: 'Ice-blue accents with generous whitespace and light typography, Scandinavian minimalism.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: NordicTemplate,
+  },
+  {
+    id: 'tech',
+    name: 'Tech',
+    description: 'Terminal-inspired header with monospace accents, built for developers and engineers.',
+    thumbnail: '/images/templates/modern.svg',
+    tier: 'pro',
+    component: TechTemplate,
   },
 ];
 
