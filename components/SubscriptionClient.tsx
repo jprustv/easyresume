@@ -5,6 +5,7 @@ import { FileText, ArrowLeft, Loader2, Crown, ExternalLink } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
+import analytics from '../lib/analytics';
 import AuthModal from './AuthModal';
 
 export default function SubscriptionClient() {
@@ -34,6 +35,7 @@ export default function SubscriptionClient() {
       const res = await fetch('/api/subscription/cancel', { method: 'POST' });
       if (res.ok) {
         showSuccess(t('subscription.cancelSuccess'));
+        analytics.trackEvent('subscription_cancelled');
         await refreshSubscription();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -48,6 +50,7 @@ export default function SubscriptionClient() {
 
   const handleManageBilling = async () => {
     setPortalLoading(true);
+    analytics.trackEvent('manage_billing_opened');
     try {
       const res = await fetch('/api/subscription/portal', { method: 'POST' });
       const data = await res.json();

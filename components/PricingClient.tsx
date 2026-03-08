@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import analytics from '../lib/analytics';
 import AuthModal from '../components/AuthModal';
 import { en } from '../locales/en';
 import { pt } from '../locales/pt';
@@ -39,6 +40,7 @@ export default function PricingClient() {
         if (res.ok) setPrices(await res.json());
       } catch {}
     })();
+    analytics.trackEvent('view_pricing_page', { language });
   }, []);
 
   const proPrice = prices?.[interval]?.[currency];
@@ -46,6 +48,7 @@ export default function PricingClient() {
   /** Proceed to Stripe checkout (requires authenticated user). */
   const startCheckout = useCallback(async () => {
     setCheckoutLoading(true);
+    analytics.trackEvent('begin_checkout', { plan_interval: interval, language, currency, price: proPrice?.amount });
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST',

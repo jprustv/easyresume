@@ -14,6 +14,7 @@ import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import type { ResumeEntry } from '../lib/resumeManager';
 import type { ProfileData } from '../types';
 import { INITIAL_PROFILE_DATA } from '../types';
+import analytics from '../lib/analytics';
 
 export default function DashboardClient() {
   const { user, loading: authLoading, tier, refreshSubscription, applySubscriptionData } = useAuth();
@@ -95,6 +96,19 @@ export default function DashboardClient() {
           // Apply the verify response directly — no extra /api/subscription call
           applySubscriptionData(data);
           showSuccess(t('dashboard.subscriptionActivated'));
+
+          // Track Google Ads conversion
+          try {
+            const storedGclid = typeof window !== 'undefined' ? localStorage.getItem('gclid') : null;
+            const conversionValue = language === 'pt' ? 24.99 : 4.99;
+            const conversionCurrency = language === 'pt' ? 'BRL' : 'USD';
+            const convId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || '';
+            const convLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL || 'CONVERSION_LABEL_PLACEHOLDER';
+            const sendTo = convId ? `${convId}/${convLabel}` : `AW-${convLabel}`;
+            const transactionId = sessionId || storedGclid || undefined;
+            analytics.trackConversion({ send_to: sendTo, value: conversionValue, currency: conversionCurrency, transaction_id: transactionId });
+            analytics.trackEvent('subscription_success', { source: 'dashboard', session_id: sessionId });
+          } catch (err) { console.warn('Dashboard conversion tracking failed', err); }
         } else {
           // Webhook may still process it — refresh after a short delay
           setTimeout(() => refreshSubscription(), 3000);
@@ -103,7 +117,7 @@ export default function DashboardClient() {
         setTimeout(() => refreshSubscription(), 3000);
       }
     })();
-  }, [authLoading, user, applySubscriptionData, refreshSubscription, showSuccess, t]);
+  }, [authLoading, user, applySubscriptionData, refreshSubscription, showSuccess, t, language]);
 
   const handleRename = async (resumeId: string) => {
     if (!editName.trim()) return;
@@ -123,6 +137,7 @@ export default function DashboardClient() {
 
   const handleDelete = async (resumeId: string) => {
     setDeletingId(resumeId);
+    analytics.trackEvent('resume_deleted', { resume_id: resumeId });
     try {
       const res = await fetch(`/api/resumes/${resumeId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Delete failed');
@@ -176,6 +191,7 @@ export default function DashboardClient() {
     setOpenResumeId(resume.id);
     setAtsScore(null);
     setAtsScoreLoading(false);
+    analytics.trackEvent('resume_opened', { resume_id: resume.id });
 
     try {
       const res = await fetch(`/api/resumes/${resume.id}`);

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import analytics from '../lib/analytics';
 import { X, Mail, Loader2 } from 'lucide-react';
 
 interface AuthModalProps {
@@ -45,6 +46,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
         if (result.error) {
           setError(result.error);
         } else {
+          analytics.trackEvent('sign_up', { method: 'email' });
           setSuccess(t('auth.checkEmail'));
           setEmail('');
           setPassword('');
@@ -54,6 +56,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
         if (result.error) {
           setError(result.error);
         } else {
+          analytics.trackEvent('sign_in', { method: 'email' });
           onAuthenticated?.();
           onClose();
         }
@@ -67,6 +70,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
 
   const handleGoogle = async () => {
     setError(null);
+    analytics.trackEvent('sign_in_google');
     onBeforeGoogleRedirect?.();
     const result = await signInWithGoogle();
     if (result.error) setError(result.error);

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { TEMPLATES, SAMPLE_RESUME_CONTENT } from '../templates';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import analytics from '../lib/analytics';
 import TemplateCard from './TemplateCard';
 
 interface TemplateGalleryProps {
@@ -92,6 +93,12 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
   const visibleTemplates = TEMPLATES.slice(page * perPage, page * perPage + perPage);
 
+  const handleSelectTemplate = useCallback((id: string) => {
+    const meta = TEMPLATES.find((tmpl) => tmpl.id === id);
+    analytics.trackEvent('template_selected', { template_id: id, template_tier: meta?.tier ?? 'unknown' });
+    onSelectTemplate(id);
+  }, [onSelectTemplate]);
+
   // Find zoomed template metadata
   const zoomedMeta = zoomedTemplate ? TEMPLATES.find((tmpl) => tmpl.id === zoomedTemplate) : null;
 
@@ -132,7 +139,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             <TemplateCard
               key={template.id}
               template={template}
-              onSelect={onSelectTemplate}
+              onSelect={handleSelectTemplate}
               onZoom={setZoomedTemplate}
               onUpgrade={onUpgrade}
               selected={selectedTemplateId === template.id}
@@ -226,7 +233,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onSelectTemplate(zoomedMeta.id);
+                  handleSelectTemplate(zoomedMeta.id);
                   setZoomedTemplate(null);
                 }}
                 className="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
