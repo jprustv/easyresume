@@ -244,41 +244,74 @@ Use this as a reference when changing behavior or wiring new features.
 
 ## Analytics Events (Google Tag Manager / Google Analytics)
 
-This project uses a small centralized helper at `lib/analytics.ts` to fire client-side events via `gtag` or `window.dataLayer.push()` as a graceful fallback. When adding new tracking, call `analytics.trackEvent(eventName, params)` or `analytics.trackConversion(payload)` from client-side code.
+This project centralizes client-side tracking in `lib/analytics.ts`. Use `analytics.trackEvent(eventName, params)` for ordinary events and `analytics.trackConversion(payload)` for Google Ads conversions. The helper prefers `gtag` and falls back to `window.dataLayer.push()` so instrumentation is resilient across environments.
 
-Here is a reference list of the events we currently track, along with their locations and suggested metadata. Use consistent naming and avoid sending any PII.
+Below is a canonical list of events currently emitted in the app, where they are fired, and example parameters. Stick to these names when adding new instrumentation and avoid sending PII (names, emails, raw resume text).
 
 | Event name | Description | Where to call | Params (examples) |
-|---|---|---|---|
-| `site_visit` | Site entry / page view | `App.tsx` (on mount) | `{ path }` |
-| `start_new_profile` | When the user resets/starts over | `App.tsx` (handleStartOver) | `{}` |
-| `resume_uploaded` | When a user uploads a resume (parsing or server upload) | `App.tsx` (`processFile`) or `ResumePreview.tsx` after server upload | `{ fileName, fileSize, fieldsParsed }` or `{ resumeId, htmlUploaded }` |
-| `resume_upload_failed` | Upload / parse failure | `App.tsx` (processFile catch) | `{ fileName, error }` |
-| `generate_resume_start` / `generate_resume_complete` | AI resume generation start/completion | `App.tsx` (handleGenerate) | `{ language, htmlLength }` |
-| `refine_resume_start` / `refine_resume_complete` | Refinement start/completion | `App.tsx` (handleRefine) | `{ language, htmlLength }` |
-| `open_preview` | When preview modal is opened | `App.tsx` (setShowPreviewModal) | `{ language }` |
-| `download_final_started` / `download_final_completed` | Final PDF download actions | `App.tsx` (handleDownloadFinal) | `{ resumeId }` |
-| `checkout_started` | When the user begins a Pro subscription checkout | `components/PricingClient.tsx` (handleCheckout) | `{ planInterval, currency }` |
-| `stripe_checkout_redirect` | Redirect to Stripe subscription checkout | `components/PricingClient.tsx` (after session created) | `{ planInterval }` |
-| `ai_generate_field_start` / `ai_generate_field_complete` | When user clicks AI wand on fields (headline/about/experience) | `components/ProfileEditor.tsx` | `{ field, success, length, index? }` |
-| `review_modal_open` / `review_submitted` | Feedback modal open and submit | `components/FeedbackModal.tsx` | `{ resumeId, rating, comment_length }` |
-| `conversion` (Google Ads) | Google Ads conversion tracking (value, transaction id) | `App.tsx` (on `?subscription_success=true`) | `{ send_to, value, currency, transaction_id }` |
+|---|---:|---|---|
+| `site_visit` | Page entry / first load | `App.tsx` | `{ path }` |
+| `start_new_profile` | User clears data / starts over | `App.tsx` | `{}` |
+| `resume_uploaded` | User uploaded a resume for parsing | `App.tsx` (`processFile`) | `{ fileName, fileSize, fieldsParsed }` |
+| `resume_upload_failed` | Resume parsing/upload failed | `App.tsx` (`processFile` catch) | `{ fileName, error }` |
+| `generate_resume_start` | AI resume generation started | `hooks/useResumeGeneration.ts` | `{ language }` |
+| `generate_resume_complete` | AI resume generation completed | `hooks/useResumeGeneration.ts` | `{ language, htmlLength }` |
+| `refine_resume_start` | User requested a refinement of generated resume | `hooks/useResumeGeneration.ts` | `{ language }` |
+| `refine_resume_complete` | Resume refinement completed | `hooks/useResumeGeneration.ts` | `{ language, htmlLength }` |
+| `tailor_resume_start` | Job-tailoring flow started (Pro) | `hooks/useResumeGeneration.ts` | `{ language }` |
+| `tailor_resume_complete` | Job-tailoring completed | `hooks/useResumeGeneration.ts` | `{ language, htmlLength }` |
+| `ats_score_received` | AI ATS scoring result available | `hooks/useResumeGeneration.ts` / `DashboardClient.tsx` | `{ score, source }` |
+| `open_preview` | Preview modal opened | `App.tsx` | `{ language }` |
+| `download_final_started` | User started final PDF download (from main flow) | `App.tsx` | `{ resumeId }` |
+| `download_final_completed` | Final PDF download completed | `App.tsx` | `{ resumeId }` |
+| `download_started` | Download started from inline preview | `components/ResumePreview.tsx` | `{ userId, language }` |
+| `download_completed` | Download completed from inline preview | `components/ResumePreview.tsx` | `{ resumeId }` |
+| `download_failed` | Download failed (inline preview) | `components/ResumePreview.tsx` | `{ userId, error }` |
+| `ai_generate_examples_complete` | AI example bullets generation finished | `lib/exampleBulletsClient.ts` | `{ success, bullets }` |
+| `ai_generate_examples_fallback` | AI examples fallback path executed | `lib/exampleBulletsClient.ts` | `{}` |
+| `help_me_describe_role_start` | “Help me describe role” AI start | `hooks/useProfileSuggestions.ts` | `{ index }` |
+| `help_me_describe_role_complete` | “Help me describe role” AI complete | `hooks/useProfileSuggestions.ts` | `{ index, success, source, bullets }` |
+| `help_me_describe_role_try_again` | User retried AI suggestions | `hooks/useProfileSuggestions.ts` | `{ index }` |
+| `skill_suggestion_click` | User clicked a suggested skill | `hooks/useProfileSuggestions.ts` | `{ skill }` |
+| `profile_editor.step_changed` | Profile editor step changed | `components/ProfileEditor.tsx` | `{ step, name }` |
+| `profile_editor.bullet_reordered` | Bullet reorder action | `components/profile-editor/BulletInput.tsx` | `{ from, to }` |
+| `profile_editor.bullet_added` | Bullet added by user | `components/profile-editor/BulletInput.tsx` | `{ length }` |
+| `profile_editor.bullets_pasted` | Multiple bullets pasted | `components/profile-editor/BulletInput.tsx` | `{ count, mode? }` |
+| `profile_editor.bullet_deleted` | Bullet removed | `components/profile-editor/BulletInput.tsx` | `{ index }` |
+| `profile_editor.bullet_edited` | Bullet edited | `components/profile-editor/BulletInput.tsx` | `{ index, length }` |
+| `profile_editor.suggestion_clicked` | Suggestion inserted into bullets | `components/profile-editor/BulletInput.tsx` | `{ index }` |
+| `role_modal_open` | Role modal opened | `components/profile-editor/RoleModal.tsx` | `{}` |
+| `role_modal_submit` | Role modal submitted | `components/profile-editor/RoleModal.tsx` | `{ title }` |
+| `view_pricing_page` | Pricing page viewed | `components/PricingClient.tsx` | `{ language }` |
+| `begin_checkout` | User began Stripe checkout (client event) | `components/PricingClient.tsx` | `{ plan_interval, language, currency, price }` |
+| `template_selected` | Template chosen by user | `components/TemplateGallery.tsx` | `{ template_id, template_tier }` |
+| `review_modal_open` | Feedback form opened | `components/FeedbackModal.tsx` | `{ resumeId }` |
+| `review_submitted` | Feedback submitted | `components/FeedbackModal.tsx` | `{ resumeId, rating, comment_length }` |
+| `subscription_cancelled` | User cancelled subscription | `components/SubscriptionClient.tsx` | `{}` |
+| `manage_billing_opened` | Billing portal opened | `components/SubscriptionClient.tsx` | `{}` |
+| `subscription_success` | Subscription verify success (client) | `components/DashboardClient.tsx` | `{ source, session_id }` |
+| `resume_opened` | User opened a saved resume (dashboard) | `components/DashboardClient.tsx` | `{ resume_id }` |
+| `resume_deleted` | User deleted a resume | `components/DashboardClient.tsx` | `{ resume_id }` |
+| `sign_up` | Email sign-up submitted | `components/AuthModal.tsx` | `{ method: 'email' }` |
+| `sign_in` | Email sign-in submitted | `components/AuthModal.tsx` | `{ method: 'email' }` |
+| `sign_in_google` | Google OAuth sign-in initiated | `components/AuthModal.tsx` | `{}` |
 
-Recommendations
-- Use the `lib/analytics.ts` helper so all events funnel through a single place (it handles gtag/dataLayer fallback). This keeps instrumentation consistent and easy to update.
-- Avoid PII: do not send names or emails in analytics payloads.
-- Use IDs (like `resumeId`, `userId`, `sessionId`) if needed, but ensure your analytics policy and data retention settings are in line with privacy requirements.
+Additionally, Google Ads conversions are emitted with `analytics.trackConversion(payload)` in these places:
 
-GA4 Tips
-- If using GA4, some event names could be aligned to their recommended names (e.g., `begin_checkout`, `purchase`) to get richer built-in reporting. You can map custom events to both GA4 and GA Ads via `gtag('event', name, ...)`.
-- For purchase-like events, include `value`, `currency`, and optionally `items` array with non-PII item ids.
+- `App.tsx` — after a successful subscription redirect (`?subscription_success=true`) — payload includes `{ send_to, value, currency, transaction_id }`.
+- `components/DashboardClient.tsx` — subscription verify path for users returned to `/dashboard` — same payload shape.
 
-Testing & Validation
-- In dev: gtag might not be loaded, so the helper falls back to `dataLayer` & console debug logs in non-production.
-- You can spy on `window.dataLayer.push` or temporarily set `dataLayer.push = (x) => console.log('dataLayer.push', x);` to see outgoing events in the dev console.
-- In production (Vercel), verify the Google Tag Manager scripts are loaded via the `app/layout.tsx` snippet and check events in the GA DebugView or Network inspector.
+Instrumenting guidelines
+- Prefer the shared helper `lib/analytics.ts` so events are consistent and testable.
+- Avoid sending PII or long text blobs. Use identifiers (`resumeId`, `sessionId`) when needed for debugging and attribution.
+- Use GA4 recommended event names for checkout/purchase flows when possible (e.g., `begin_checkout`, `purchase`) to leverage built-in reports.
 
-If you'd like, we can add a `CONTRIBUTING.md` snippet describing naming conventions and event examples for contributors.
+Testing & validation
+- In development the helper logs to console when `gtag`/`dataLayer` are not available — this is expected.
+- To validate in staging/prod: deploy the change, confirm the script in `app/layout.tsx` loads your primary Google Tag (Ads or GTM) and check GA DebugView / Tag Assistant to observe events.
+- For Google Ads conversions ensure your Ads ID + label are configured (env vars `NEXT_PUBLIC_GOOGLE_ADS_ID` and `NEXT_PUBLIC_GOOGLE_ADS_LABEL`) and linked to your GA4 property if you want cross-account attribution.
+
+If you'd like, I can also add a short `CONTRIBUTING.md` snippet with naming conventions and a minimal event checklist for reviewers.
 
 
 ## 6. Testing
