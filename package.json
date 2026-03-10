@@ -23,11 +23,13 @@
     "@sentry/nextjs": "^10.29.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.86.0",
+    "@tanstack/react-table": "^8.21.3",
     "lucide-react": "^0.555.0",
     "next": "^16.0.7",
     "pdf-parse": "^2.4.5",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "recharts": "^3.8.0",
     "resend": "^6.5.2",
     "stripe": "^20.0.0",
     "uuid": "^13.0.0"
