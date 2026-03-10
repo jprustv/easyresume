@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file') as File;
     const userId = formData.get('userId') as string;
     const type = formData.get('type') as string; // 'final'
+    const templateId = formData.get('templateId') as string | null;
 
     if (!file || !userId || !type) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest) {
           user_id: userId,
           storage_path: storagePath,
           status: 'generated',
+          ...(templateId ? { template_id: templateId } : {}),
         })
         .select('id')
         .single();

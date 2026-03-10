@@ -12,11 +12,12 @@ interface ResumePreviewProps {
   hideHeader?: boolean;
   isPreviewLoading?: boolean;
   savedResumeId?: string | null;
+  templateId?: string;
   /** Called after a successful PDF download completes, with the resumeId */
   onDownloadComplete?: (resumeId: string) => void;
 }
 
-const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId, onDownloadComplete }) => {
+const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader = false, isPreviewLoading = false, savedResumeId, templateId, onDownloadComplete }) => {
   const { language, t } = useLanguage();
   const { showError } = useNotification();
   const { user } = useAuth();
@@ -140,6 +141,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       formData.append('type', 'final');
       formData.append('html', htmlContent);
       if (savedResumeId) formData.append('existingResumeId', savedResumeId);
+      if (templateId) formData.append('templateId', templateId);
 
       const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
       if (!uploadRes.ok) throw new Error('Failed to upload resume');

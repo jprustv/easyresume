@@ -567,6 +567,7 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         atsScore={atsScore}
         atsScoreLoading={atsScoreLoading}
         savedResumeId={savedResumeId}
+        templateId={selectedTemplateId}
         onTailor={handleTailor}
         userTier={tier}
         onUpgrade={() => { /* navigate to pricing or open auth modal */ }}

@@ -32,6 +32,8 @@ interface PreviewModalProps {
   userTier?: UserTier;
   /** Callback to trigger upgrade flow */
   onUpgrade?: () => void;
+  /** Template ID for the current resume */
+  templateId?: string;
   /** Called after a successful PDF download inside the preview, with the resumeId */
   onDownloadComplete?: (resumeId: string) => void;
 }
@@ -61,6 +63,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   onTailor,
   userTier,
   onUpgrade,
+  templateId,
   onDownloadComplete,
 }) => {
   const { t } = useLanguage();
@@ -424,7 +427,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                 {activeMobileTab === 'preview' ? (
                   <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
                     <div className="w-full max-w-[640px] flex flex-col">
-                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} onDownloadComplete={onDownloadComplete} />
+                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
                     </div>
                   </div>
                 ) : activeMobileTab === 'ats' ? (
@@ -478,7 +481,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               {/* Desktop: Preview Pane */}
               <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
                 <div className="w-full flex flex-col">
-                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} onDownloadComplete={onDownloadComplete} />
+                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
                 </div>
               </div>
               {/* Desktop: Sidebar */}
