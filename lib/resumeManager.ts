@@ -18,6 +18,7 @@ export interface ResumeEntry {
   html_content?: string | null;
   profile_data?: Record<string, unknown> | null;
   ats_score?: Record<string, unknown> | null;
+  template_id?: string | null;
   created_at: string;
   updated_at: string;
 }
