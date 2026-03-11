@@ -19,6 +19,11 @@ export interface ResumeEntry {
   profile_data?: Record<string, unknown> | null;
   ats_score?: Record<string, unknown> | null;
   template_id?: string | null;
+  share_token?: string | null;
+  share_enabled?: boolean | null;
+  share_created_at?: string | null;
+  share_expires_at?: string | null;
+  share_author_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -170,4 +175,104 @@ export async function deleteResume(
     .eq('user_id', userId);
 
   if (error) throw new Error(error.message);
+}
+
+// ── Share ────────────────────────────────────────────────────────────────────
+
+/** 30-day default expiration for share links */
+const SHARE_EXPIRY_DAYS = 30;
+
+/**
+ * Enable sharing for a resume. If an active (non-expired) share already exists,
+ * returns the existing token. Otherwise generates a new one.
+ */
+export async function enableShare(
+  supabase: SupabaseClient,
+  userId: string,
+  resumeId: string,
+): Promise<{ shareToken: string }> {
+  // Fetch current resume (with ownership check)
+  const { data: resume, error: fetchErr } = await supabase
+    .from('resumes')
+    .select('id, share_token, share_enabled, share_expires_at, profile_data')
+    .eq('id', resumeId)
+    .eq('user_id', userId)
+    .single();
+
+  if (fetchErr || !resume) throw new Error('Resume not found');
+
+  // If there's an active, non-expired share, return existing token
+  if (
+    resume.share_token &&
+    resume.share_enabled &&
+    resume.share_expires_at &&
+    new Date(resume.share_expires_at) > new Date()
+  ) {
+    return { shareToken: resume.share_token };
+  }
+
+  // Generate new share
+  const shareToken = crypto.randomUUID();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SHARE_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+
+  // Extract author name from profile_data
+  const profileData = resume.profile_data as Record<string, unknown> | null;
+  const authorName = (profileData?.fullName as string) || 'Anonymous';
+
+  const { error: updateErr } = await supabase
+    .from('resumes')
+    .update({
+      share_token: shareToken,
+      share_enabled: true,
+      share_created_at: now.toISOString(),
+      share_expires_at: expiresAt.toISOString(),
+      share_author_name: authorName,
+    })
+    .eq('id', resumeId)
+    .eq('user_id', userId);
+
+  if (updateErr) throw new Error(updateErr.message);
+
+  return { shareToken };
+}
+
+/**
+ * Disable sharing for a resume. Keeps the token for audit trail but sets
+ * share_enabled to false so the public endpoint returns 404.
+ */
+export async function disableShare(
+  supabase: SupabaseClient,
+  userId: string,
+  resumeId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('resumes')
+    .update({ share_enabled: false })
+    .eq('id', resumeId)
+    .eq('user_id', userId);
+
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Fetch a shared resume by its public token. Returns null if the token is
+ * invalid, expired, or sharing is disabled.
+ *
+ * Uses supabaseAdmin (service-role) since the viewer is unauthenticated.
+ */
+export async function getSharedResume(
+  supabase: SupabaseClient,
+  shareToken: string,
+): Promise<{ html_content: string; share_author_name: string; template_id: string | null } | null> {
+  const { data, error } = await supabase
+    .from('resumes')
+    .select('html_content, share_author_name, template_id')
+    .eq('share_token', shareToken)
+    .eq('share_enabled', true)
+    .gt('share_expires_at', new Date().toISOString())
+    .single();
+
+  if (error || !data) return null;
+  return data as { html_content: string; share_author_name: string; template_id: string | null };
 }
