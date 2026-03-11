@@ -27,23 +27,23 @@ export default function SharedResumePage({
   const [scale, setScale] = useState(1);
   const [resumeHeight, setResumeHeight] = useState<number | undefined>(undefined);
 
+  const RESUME_WIDTH = 850; // fixed desktop render width in px
+
   const updateScale = useCallback(() => {
     const container = containerRef.current;
     const resume = resumeRef.current;
     if (!container || !resume) return;
 
-    // Temporarily remove scale to measure natural width
-    resume.style.transform = 'none';
-    const naturalWidth = resume.scrollWidth;
-    const naturalHeight = resume.scrollHeight;
     const availableWidth = container.clientWidth;
-
-    const newScale = naturalWidth > availableWidth ? availableWidth / naturalWidth : 1;
+    const newScale = availableWidth < RESUME_WIDTH ? availableWidth / RESUME_WIDTH : 1;
     setScale(newScale);
-    setResumeHeight(naturalHeight * newScale);
 
-    // Re-apply immediately to avoid flicker
+    // Measure the natural height at full width, then compute scaled height
+    resume.style.transform = 'none';
+    resume.style.width = `${RESUME_WIDTH}px`;
+    const naturalHeight = resume.scrollHeight;
     resume.style.transform = `scale(${newScale})`;
+    setResumeHeight(naturalHeight * newScale);
   }, []);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function SharedResumePage({
             <div
               ref={resumeRef}
               className="origin-top-left"
-              style={{ transform: `scale(${scale})` }}
+              style={{ width: RESUME_WIDTH, transform: `scale(${scale})` }}
             >
               <div
                 className="bg-white shadow-lg rounded-lg overflow-hidden"
