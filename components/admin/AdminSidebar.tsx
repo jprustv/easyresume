@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: '📊' },
   { href: '/admin/users', label: 'Users', icon: '👥' },
   { href: '/admin/analytics', label: 'Analytics', icon: '📈' },
+  { href: '/admin/reviews', label: 'Reviews', icon: '⭐' },
 ];
 
 export default function AdminSidebar() {
