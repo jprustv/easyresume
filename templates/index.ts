@@ -1,5 +1,6 @@
 import type { TemplateMetadata } from '../types';
 import ModernTemplate from './modern/ModernTemplate';
+import ModernCoverLetter from './modern/CoverLetter';
 import ClassicTemplate from './classic/ClassicTemplate';
 import CreativeTemplate from './creative/CreativeTemplate';
 import MinimalTemplate from './minimal/MinimalTemplate';
@@ -46,6 +47,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'free',
     component: ModernTemplate,
+    coverLetterComponent: ModernCoverLetter,
   },
   {
     id: 'classic',
