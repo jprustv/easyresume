@@ -142,6 +142,21 @@ export interface ResumeContent {
   detectedLanguage?: string;
 }
 
+// --- Cover Letter Content (AI-generated structured output) ---
+
+export interface CoverLetterContent {
+  greeting: string;
+  opening: string;
+  bodyParagraphs: string[];
+  closing: string;
+  signOff: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  templateId: string;
+  detectedLanguage?: string;
+}
+
 export type UserTier = 'free' | 'pro';
 
 export interface TemplateMetadata {
@@ -151,4 +166,5 @@ export interface TemplateMetadata {
   thumbnail: string;
   tier: 'free' | 'pro';
   component: React.FC<{ content: ResumeContent }>;
+  coverLetterComponent?: React.FC<{ content: CoverLetterContent }>;
 }
