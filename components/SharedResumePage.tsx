@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { FileText } from 'lucide-react';
 
 interface SharedResumePageProps {
@@ -22,6 +22,36 @@ export default function SharedResumePage({
   templateId,
   locale,
 }: SharedResumePageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const resumeRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [resumeHeight, setResumeHeight] = useState<number | undefined>(undefined);
+
+  const updateScale = useCallback(() => {
+    const container = containerRef.current;
+    const resume = resumeRef.current;
+    if (!container || !resume) return;
+
+    // Temporarily remove scale to measure natural width
+    resume.style.transform = 'none';
+    const naturalWidth = resume.scrollWidth;
+    const naturalHeight = resume.scrollHeight;
+    const availableWidth = container.clientWidth;
+
+    const newScale = naturalWidth > availableWidth ? availableWidth / naturalWidth : 1;
+    setScale(newScale);
+    setResumeHeight(naturalHeight * newScale);
+
+    // Re-apply immediately to avoid flicker
+    resume.style.transform = `scale(${newScale})`;
+  }, []);
+
+  useEffect(() => {
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, [updateScale]);
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Top bar */}
@@ -36,20 +66,30 @@ export default function SharedResumePage({
       {/* Main content */}
       <main className="flex-1 flex flex-col lg:flex-row">
         {/* Resume section */}
-        <section className="lg:w-[65%] w-full p-4 lg:p-8 flex justify-center overflow-auto pb-20 lg:pb-8">
-          <div className="w-full max-w-[850px] origin-top scale-[0.55] sm:scale-75 md:scale-90 lg:scale-100">
+        <section className="lg:w-[65%] w-full p-4 lg:p-8 flex justify-center pb-20 lg:pb-8">
+          <div
+            ref={containerRef}
+            className="w-full max-w-[850px] overflow-hidden"
+            style={resumeHeight ? { height: resumeHeight } : undefined}
+          >
             <div
-              className="bg-white shadow-lg rounded-lg overflow-hidden"
-              dangerouslySetInnerHTML={{ __html: htmlContent }}
-            />
-            {authorName && (
-              <p className="text-center text-xs text-gray-400 mt-3">
-                {authorName}
-                {templateId && (
-                  <span> · {locale.templateLabel} {templateId}</span>
-                )}
-              </p>
-            )}
+              ref={resumeRef}
+              className="origin-top-left"
+              style={{ transform: `scale(${scale})` }}
+            >
+              <div
+                className="bg-white shadow-lg rounded-lg overflow-hidden"
+                dangerouslySetInnerHTML={{ __html: htmlContent }}
+              />
+              {authorName && (
+                <p className="text-center text-xs text-gray-400 mt-3">
+                  {authorName}
+                  {templateId && (
+                    <span> · {locale.templateLabel} {templateId}</span>
+                  )}
+                </p>
+              )}
+            </div>
           </div>
         </section>
 
