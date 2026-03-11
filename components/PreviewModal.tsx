@@ -586,9 +586,10 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
             <>
               <div className="flex-1 overflow-hidden relative flex flex-col">
                 {activeMobileTab === 'preview' ? (
-                  <div className="flex-1 bg-slate-100 overflow-auto p-2 flex flex-col items-center">
-                    {coverLetterHtml && (
-                      <div className="flex bg-white rounded-lg shadow-sm border mb-2 overflow-hidden">
+                  <>
+                  {coverLetterHtml && (
+                    <div className="flex justify-center bg-slate-100 pt-2 pb-1 shrink-0">
+                      <div className="flex bg-white rounded-lg shadow-sm border overflow-hidden">
                         <button
                           onClick={() => setPreviewView('resume')}
                           className={`px-3 py-1.5 text-xs font-medium transition-colors ${previewView === 'resume' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
@@ -602,7 +603,9 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                           {t('preview.toggleCoverLetter')}
                         </button>
                       </div>
-                    )}
+                    </div>
+                  )}
+                  <div className="flex-1 bg-slate-100 overflow-auto p-2 flex flex-col items-center">
                     <div className="w-full max-w-[640px] flex flex-col">
                       {previewView === 'coverLetter' && coverLetterHtml ? (
                         <ResumePreview htmlContent={coverLetterHtml} hideHeader={true} isPreviewLoading={isCoverLetterGenerating} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
@@ -611,6 +614,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                       )}
                     </div>
                   </div>
+                  </>
                 ) : activeMobileTab === 'ats' ? (
                   <div className="flex-1 bg-white overflow-y-auto p-4">
                     <AtsScoreBadge score={atsScore ?? null} loading={atsScoreLoading ?? false} expanded />

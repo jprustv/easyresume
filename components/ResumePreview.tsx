@@ -185,7 +185,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
       {hideHeader && (
           <div className={isMobile 
             ? "fixed left-1/2 -translate-x-1/2 z-50 sm:absolute sm:top-0 sm:right-4 sm:bottom-auto sm:left-auto sm:translate-x-0 sm:pt-4 sm:z-20 flex gap-3" 
-            : "sticky top-4 z-50 flex justify-end px-4 w-full h-full overflow-visible pointer-events-none"
+            : "sticky top-4 z-50 flex justify-end px-4 w-full overflow-visible pointer-events-none"
           } style={isMobile ? {bottom: "6rem"} : {}}>
              <button 
                onClick={handleDownloadClick}
