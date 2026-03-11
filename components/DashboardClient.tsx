@@ -54,6 +54,7 @@ export default function DashboardClient() {
     coverLetterContent,
     isCoverLetterGenerating,
     handleGenerateCoverLetter,
+    resetLoaded,
   } = useCoverLetterGeneration({
     savedResumeId: openResumeId,
     profileData: previewProfile,
@@ -313,9 +314,10 @@ export default function DashboardClient() {
     setPreviewHtml('');
     setAtsScore(null);
     setAtsScoreLoading(false);
+    resetLoaded();
     // Refresh list in case resume was updated
     fetchResumes();
-  }, [fetchResumes]);
+  }, [fetchResumes, resetLoaded]);
 
   // ── Not authenticated ──────────────────────────────────────────
 

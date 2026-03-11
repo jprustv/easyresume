@@ -27,6 +27,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 import { useMobileLayout } from './hooks/useMobileLayout';
 import { useResumeGeneration } from './hooks/useResumeGeneration';
+import { useCoverLetterGeneration } from './hooks/useCoverLetterGeneration';
 
 import downloadFromApi from './lib/download';
 import analytics from './lib/analytics';
@@ -83,6 +84,17 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
       setShowPreviewModal(true);
       analytics.trackEvent('open_preview', { language });
     },
+  });
+
+  const {
+    coverLetterHtml,
+    coverLetterContent,
+    isCoverLetterGenerating,
+    handleGenerateCoverLetter,
+  } = useCoverLetterGeneration({
+    savedResumeId,
+    profileData,
+    templateId: selectedTemplateId,
   });
 
   const handleRefine = useCallback(async (instruction: string) => {
@@ -571,6 +583,10 @@ const MainApp: React.FC<{ initialLanguage?: 'en' | 'pt' }> = ({ initialLanguage 
         onTailor={handleTailor}
         userTier={tier}
         onUpgrade={() => { /* navigate to pricing or open auth modal */ }}
+        coverLetterHtml={coverLetterHtml}
+        isCoverLetterGenerating={isCoverLetterGenerating}
+        onGenerateCoverLetter={handleGenerateCoverLetter}
+        coverLetterContent={coverLetterContent}
         onDownloadComplete={(resumeId) => {
           try {
             if (!localStorage.getItem('feedbackShown')) {

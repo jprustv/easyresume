@@ -19,7 +19,9 @@ interface UseCoverLetterGenerationReturn {
     jobDescription?: string;
     companyName?: string;
     hiringManagerName?: string;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
+  /** Reset the loaded ref so the next savedResumeId triggers a fresh fetch */
+  resetLoaded: () => void;
 }
 
 export function useCoverLetterGeneration({
@@ -93,9 +95,11 @@ export function useCoverLetterGeneration({
             /* silent */
           });
         }
+        return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to generate cover letter';
         showError(message);
+        return false;
       } finally {
         setIsCoverLetterGenerating(false);
       }
@@ -103,11 +107,16 @@ export function useCoverLetterGeneration({
     [profileData, templateId, savedResumeId, showError],
   );
 
+  const resetLoaded = useCallback(() => {
+    loadedResumeIdRef.current = null;
+  }, []);
+
   return {
     coverLetterHtml,
     setCoverLetterHtml,
     coverLetterContent,
     isCoverLetterGenerating,
     handleGenerateCoverLetter,
+    resetLoaded,
   };
 }

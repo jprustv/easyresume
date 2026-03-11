@@ -41,7 +41,7 @@ interface PreviewModalProps {
   /** Whether cover letter is currently being generated */
   isCoverLetterGenerating?: boolean;
   /** Callback to generate a cover letter */
-  onGenerateCoverLetter?: (opts: { jobDescription?: string; companyName?: string; hiringManagerName?: string }) => void;
+  onGenerateCoverLetter?: (opts: { jobDescription?: string; companyName?: string; hiringManagerName?: string }) => Promise<boolean>;
   /** Cover letter content (structured data) */
   coverLetterContent?: CoverLetterContent | null;
 }
@@ -349,13 +349,15 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
               <button
                 onClick={async () => {
                   if (onGenerateCoverLetter) {
-                    await onGenerateCoverLetter({
+                    const success = await onGenerateCoverLetter({
                       jobDescription: clJobDescription || undefined,
                       companyName: clCompanyName || undefined,
                       hiringManagerName: clHiringManager || undefined,
                     });
-                    setCoverLetterGenerated(true);
-                    setPreviewView('coverLetter');
+                    if (success) {
+                      setCoverLetterGenerated(true);
+                      setPreviewView('coverLetter');
+                    }
                   }
                 }}
                 disabled={isCoverLetterGenerating}
@@ -623,6 +625,84 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
                     {mobileTailorContent}
                   </div>
+                ) : activeMobileTab === 'coverLetter' ? (
+                  <div className="flex-1 bg-white flex flex-col overflow-hidden">
+                    <div className="flex-1 overflow-y-auto px-4 pt-4">
+                      <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base mb-2">
+                        <Mail size={18} className="text-indigo-500" />
+                        {t('coverLetter.title')}
+                        {userTier !== 'pro' && <Lock size={14} className="text-amber-500" />}
+                      </h3>
+                      {coverLetterGenerated && coverLetterHtml ? (
+                        <div className="space-y-3">
+                          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                            <div className="flex items-start gap-2">
+                              <CheckCircle size={18} className="text-green-500 mt-0.5 flex-shrink-0" />
+                              <p className="text-sm text-green-800">{t('coverLetter.success')}</p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => { setCoverLetterGenerated(false); }}
+                            className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+                          >
+                            {t('coverLetter.regenerate')}
+                          </button>
+                        </div>
+                      ) : userTier !== 'pro' ? (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-2">{t('coverLetter.proUpgrade')}</p>
+                          <button
+                            onClick={() => onUpgrade?.()}
+                            className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                          >
+                            {t('coverLetter.proUpgradeButton')}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.companyName')}</label>
+                            <input type="text" value={clCompanyName} onChange={(e) => setClCompanyName(e.target.value)} placeholder={t('coverLetter.companyNamePlaceholder')} className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.hiringManager')}</label>
+                            <input type="text" value={clHiringManager} onChange={(e) => setClHiringManager(e.target.value)} placeholder={t('coverLetter.hiringManagerPlaceholder')} className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.jobDescription')}</label>
+                            <textarea value={clJobDescription} onChange={(e) => setClJobDescription(e.target.value)} placeholder={t('coverLetter.jobDescriptionPlaceholder')} className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                          </div>
+                          <button
+                            onClick={async () => {
+                              if (onGenerateCoverLetter) {
+                                const success = await onGenerateCoverLetter({
+                                  jobDescription: clJobDescription || undefined,
+                                  companyName: clCompanyName || undefined,
+                                  hiringManagerName: clHiringManager || undefined,
+                                });
+                                if (success) {
+                                  setCoverLetterGenerated(true);
+                                  setPreviewView('coverLetter');
+                                  onMobileTabChange('preview');
+                                }
+                              }
+                            }}
+                            disabled={isCoverLetterGenerating}
+                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                          >
+                            {isCoverLetterGenerating ? (
+                              <>
+                                <Loader2 size={16} className="animate-spin" />
+                                {t('coverLetter.generating')}
+                              </>
+                            ) : (
+                              t('coverLetter.generate')
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 ) : FEATURE_QUICK_ACTIONS ? (
                   <div className="flex-1 bg-white flex flex-col overflow-hidden">
                     {mobileRefineContent}
@@ -651,6 +731,14 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
                   className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'tailor' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
                 >
                   <Briefcase size={18} /> {t('preview.mobileTabTailor')}
+                </button>
+                )}
+                {onGenerateCoverLetter && (
+                <button
+                  onClick={() => onMobileTabChange('coverLetter')}
+                  className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-2 ${activeMobileTab === 'coverLetter' ? 'text-primary border-t-2 border-primary bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+                >
+                  <Mail size={18} /> {t('preview.mobileTabCoverLetter')}
                 </button>
                 )}
                 <button
