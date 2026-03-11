@@ -752,30 +752,35 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           ) : (
             <>
               {/* Desktop: Preview Pane */}
-              <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex flex-col items-center relative">
-                {/* Resume / Cover Letter toggle */}
+              <div className="flex-1 flex flex-col min-w-0">
+                {/* Resume / Cover Letter toggle — outside scroll area */}
                 {coverLetterHtml && (
-                  <div className="flex bg-white rounded-lg shadow-sm border mb-4 overflow-hidden">
-                    <button
-                      onClick={() => setPreviewView('resume')}
-                      className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'resume' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
-                    >
-                      {t('preview.toggleResume')}
-                    </button>
-                    <button
-                      onClick={() => setPreviewView('coverLetter')}
-                      className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'coverLetter' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
-                    >
-                      {t('preview.toggleCoverLetter')}
-                    </button>
+                  <div className="flex justify-center bg-slate-100 pt-4 pb-2 shrink-0">
+                    <div className="flex bg-white rounded-lg shadow-sm border overflow-hidden">
+                      <button
+                        onClick={() => setPreviewView('resume')}
+                        className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'resume' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {t('preview.toggleResume')}
+                      </button>
+                      <button
+                        onClick={() => setPreviewView('coverLetter')}
+                        className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'coverLetter' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {t('preview.toggleCoverLetter')}
+                      </button>
+                    </div>
                   </div>
                 )}
-                <div className="w-full flex flex-col">
-                  {previewView === 'coverLetter' && coverLetterHtml ? (
-                    <ResumePreview htmlContent={coverLetterHtml} hideHeader={true} isPreviewLoading={isCoverLetterGenerating} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
-                  ) : (
-                    <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
-                  )}
+                {/* Scrollable preview */}
+                <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex flex-col items-center relative">
+                  <div className="w-full flex flex-col">
+                    {previewView === 'coverLetter' && coverLetterHtml ? (
+                      <ResumePreview htmlContent={coverLetterHtml} hideHeader={true} isPreviewLoading={isCoverLetterGenerating} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                    ) : (
+                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                    )}
+                  </div>
                 </div>
               </div>
               {/* Desktop: Sidebar */}
