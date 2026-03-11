@@ -391,4 +391,20 @@ export const pt = {
     upgradeButton: "Assinar Pro",
     backToDashboard: "Voltar ao Painel",
   },
+  share: {
+    button: "Compartilhar para Revisão",
+    modalTitle: "Compartilhar Currículo",
+    copyLink: "Copiar Link",
+    copied: "Copiado!",
+    stopSharing: "Parar Compartilhamento",
+    stopConfirm: "Compartilhamento desativado",
+    expiry: "Link expira em 30 dias",
+  },
+  sharedPage: {
+    headline: "Gostou deste currículo? Crie o seu em minutos.",
+    subheadline: "Currículos com IA, 22+ templates, otimizados para ATS.",
+    cta: "Criar Meu Currículo \u2014 Grátis",
+    madeWith: "Feito com EasyResume",
+    templateLabel: "Template:",
+  },
 };

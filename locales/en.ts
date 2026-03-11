@@ -390,4 +390,20 @@ export const en = {
     upgradeButton: "Upgrade to Pro",
     backToDashboard: "Back to Dashboard",
   },
+  share: {
+    button: "Share for Review",
+    modalTitle: "Share Resume",
+    copyLink: "Copy Link",
+    copied: "Copied!",
+    stopSharing: "Stop Sharing",
+    stopConfirm: "Sharing disabled",
+    expiry: "Link expires in 30 days",
+  },
+  sharedPage: {
+    headline: "Like this resume? Create yours in minutes.",
+    subheadline: "AI-powered resumes, 22+ templates, ATS-optimized.",
+    cta: "Create My Resume \u2014 Free",
+    madeWith: "Made with EasyResume",
+    templateLabel: "Template:",
+  },
 };
