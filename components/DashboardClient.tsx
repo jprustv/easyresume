@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { FileText, Plus, Pencil, Trash2, Loader2, LogIn, ArrowLeft, Download } from 'lucide-react';
+import { FileText, Plus, Pencil, Trash2, Loader2, LogIn, ArrowLeft, Download, Link2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
@@ -9,6 +9,7 @@ import AuthModal from '../components/AuthModal';
 import PreviewModal from '../components/PreviewModal';
 import type { MobileTab } from '../components/PreviewModal';
 import FeedbackModal from '../components/FeedbackModal';
+import ShareModal from '../components/ShareModal';
 import { useMobileLayout } from '../hooks/useMobileLayout';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
 import { useCoverLetterGeneration } from '../hooks/useCoverLetterGeneration';
@@ -43,6 +44,12 @@ export default function DashboardClient() {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackResumeId, setFeedbackResumeId] = useState<string | null>(null);
   const [previewTemplateId, setPreviewTemplateId] = useState('modern');
+
+  // ── Share state ────────────────────────────────────────────────
+  const [shareResumeId, setShareResumeId] = useState<string | null>(null);
+  const [shareResumeName, setShareResumeName] = useState('');
+  const [shareResumeToken, setShareResumeToken] = useState<string | null>(null);
+  const [shareResumeEnabled, setShareResumeEnabled] = useState<boolean | null>(null);
 
   // ── Dedup guards ──────────────────────────────────────────────
   const resumesFetchedRef = useRef(false);
@@ -483,6 +490,18 @@ export default function DashboardClient() {
                     <Pencil size={14} />
                   </button>
                   <button
+                    onClick={() => {
+                      setShareResumeId(r.id);
+                      setShareResumeName(r.name);
+                      setShareResumeToken(r.share_token ?? null);
+                      setShareResumeEnabled(r.share_enabled ?? null);
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-primary rounded hover:bg-blue-50"
+                    title={t('share.button')}
+                  >
+                    <Link2 size={14} />
+                  </button>
+                  <button
                     onClick={() => handleDelete(r.id)}
                     disabled={deletingId === r.id}
                     className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-red-50 disabled:opacity-50"
@@ -519,6 +538,15 @@ export default function DashboardClient() {
         isCoverLetterGenerating={isCoverLetterGenerating}
         onGenerateCoverLetter={handleGenerateCoverLetter}
         coverLetterContent={coverLetterContent}
+        onShare={openResumeId ? () => {
+          const resume = resumes.find((r) => r.id === openResumeId);
+          if (resume) {
+            setShareResumeId(resume.id);
+            setShareResumeName(resume.name);
+            setShareResumeToken(resume.share_token ?? null);
+            setShareResumeEnabled(resume.share_enabled ?? null);
+          }
+        } : undefined}
         onDownloadComplete={(resumeId) => {
           try {
             if (!localStorage.getItem('feedbackShown')) {
@@ -529,6 +557,22 @@ export default function DashboardClient() {
           } catch { /* localStorage unavailable */ }
         }}
       />
+
+      {shareResumeId && (
+        <ShareModal
+          open={!!shareResumeId}
+          onClose={() => setShareResumeId(null)}
+          resumeId={shareResumeId}
+          resumeName={shareResumeName}
+          initialShareToken={shareResumeToken}
+          initialShareEnabled={shareResumeEnabled}
+          onShareDisabled={() => {
+            setResumes((prev) => prev.map((r) =>
+              r.id === shareResumeId ? { ...r, share_enabled: false, share_token: null } : r,
+            ));
+          }}
+        />
+      )}
 
       <FeedbackModal
         visible={showFeedbackModal}

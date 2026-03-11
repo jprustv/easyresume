@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock, CheckCircle, Mail } from 'lucide-react';
+import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock, CheckCircle, Mail, Link2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { FEATURE_QUICK_ACTIONS, FEATURE_JOB_TAILORING } from '../lib/featureFlags';
 import ResumePreview from './ResumePreview';
@@ -44,6 +44,8 @@ interface PreviewModalProps {
   onGenerateCoverLetter?: (opts: { jobDescription?: string; companyName?: string; hiringManagerName?: string }) => Promise<boolean>;
   /** Cover letter content (structured data) */
   coverLetterContent?: CoverLetterContent | null;
+  /** Callback to open the share modal */
+  onShare?: () => void;
 }
 
 type SidebarSection = 'ats' | 'refine' | 'tailor' | 'coverLetter';
@@ -77,6 +79,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   isCoverLetterGenerating,
   onGenerateCoverLetter,
   coverLetterContent,
+  onShare,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>('ats');
@@ -320,6 +323,25 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* ── Share Section ──────────────────────────────────── */}
+      {onShare && (
+      <div>
+        <button
+          onClick={onShare}
+          className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                <Link2 size={18} className="text-primary" />
+                {t('share.button')}
+              </h3>
+            </div>
+          </div>
+        </button>
+      </div>
+      )}
 
       {/* ── AI Suggestions Section (feature-gated) ──────────── */}
       {FEATURE_QUICK_ACTIONS && (

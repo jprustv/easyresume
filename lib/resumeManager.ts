@@ -44,7 +44,7 @@ export async function listResumes(
 ): Promise<ResumeEntry[]> {
   const { data, error } = await supabase
     .from('resumes')
-    .select('id, user_id, name, status, created_at, updated_at')
+    .select('id, user_id, name, status, share_token, share_enabled, share_expires_at, created_at, updated_at')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
 
