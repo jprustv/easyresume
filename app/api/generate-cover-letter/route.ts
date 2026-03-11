@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { generateCoverLetterContent } from '../../../services/geminiService';
+import { getTemplate } from '../../../templates';
+import { renderCoverLetterToHtml } from '../../../templates/coverLetterRender';
+import type { ProfileData } from '../../../types';
+import { getServerUser } from '../../../lib/getServerUser';
+import { supabaseAdmin } from '../../../lib/supabase';
+import * as Sentry from '@sentry/nextjs';
+
+/** Returns 'pro' if the user has an active subscription, else 'free'. */
+async function getUserTier(userId: string): Promise<'free' | 'pro'> {
+  const { data: sub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('status, current_period_end')
+    .eq('user_id', userId)
+    .single();
+  if (sub?.status === 'active' && new Date(sub.current_period_end) > new Date()) {
+    return 'pro';
+  }
+  return 'free';
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const { user } = await getServerUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const tier = await getUserTier(user.id);
+    if (tier !== 'pro') {
+      return NextResponse.json(
+        { error: 'Pro subscription required for cover letter generation' },
+        { status: 403 },
+      );
+    }
+
+    const {
+      profileData,
+      jobDescription,
+      companyName,
+      hiringManagerName,
+      templateId,
+      resumeId,
+    } = (await req.json()) as {
+      profileData: ProfileData;
+      jobDescription?: string;
+      companyName?: string;
+      hiringManagerName?: string;
+      templateId: string;
+      resumeId: string;
+    };
+
+    if (!profileData?.fullName?.trim()) {
+      return NextResponse.json({ error: 'profileData.fullName is required' }, { status: 400 });
+    }
+
+    if (!resumeId?.trim()) {
+      return NextResponse.json({ error: 'resumeId is required' }, { status: 400 });
+    }
+
+    // Validate templateId exists in registry
+    if (templateId && !getTemplate(templateId)) {
+      return NextResponse.json({ error: `Unknown template: "${templateId}"` }, { status: 400 });
+    }
+
+    const coverLetterContent = await generateCoverLetterContent(profileData, {
+      jobDescription: jobDescription?.trim()?.slice(0, 3000),
+      companyName: companyName?.trim(),
+      hiringManagerName: hiringManagerName?.trim(),
+      detectedLanguage: profileData.detectedLanguage,
+    });
+
+    coverLetterContent.templateId = templateId || 'modern';
+
+    const html = renderCoverLetterToHtml(coverLetterContent.templateId, coverLetterContent);
+
+    return NextResponse.json({ html, coverLetterContent });
+  } catch (error) {
+    console.error('Generate cover letter API error:', error);
+    Sentry.captureException(error);
+    await Sentry.flush(2000);
+    return NextResponse.json(
+      { error: 'Failed to generate cover letter' },
+      { status: 500 },
+    );
+  }
+}
