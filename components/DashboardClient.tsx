@@ -11,6 +11,7 @@ import type { MobileTab } from '../components/PreviewModal';
 import FeedbackModal from '../components/FeedbackModal';
 import { useMobileLayout } from '../hooks/useMobileLayout';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
+import { useCoverLetterGeneration } from '../hooks/useCoverLetterGeneration';
 import type { ResumeEntry } from '../lib/resumeManager';
 import type { ProfileData } from '../types';
 import { INITIAL_PROFILE_DATA } from '../types';
@@ -41,10 +42,23 @@ export default function DashboardClient() {
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('preview');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackResumeId, setFeedbackResumeId] = useState<string | null>(null);
+  const [previewTemplateId, setPreviewTemplateId] = useState('modern');
 
   // ── Dedup guards ──────────────────────────────────────────────
   const resumesFetchedRef = useRef(false);
   const verifyRunRef = useRef(false);
+
+  // ── Cover letter hook ─────────────────────────────────────────
+  const {
+    coverLetterHtml,
+    coverLetterContent,
+    isCoverLetterGenerating,
+    handleGenerateCoverLetter,
+  } = useCoverLetterGeneration({
+    savedResumeId: openResumeId,
+    profileData: previewProfile,
+    templateId: previewTemplateId,
+  });
 
   const fetchResumes = useCallback(async () => {
     if (!user) return;
@@ -201,6 +215,7 @@ export default function DashboardClient() {
       setPreviewHtml(full.html_content || '');
       const profile = (full.profile_data || INITIAL_PROFILE_DATA) as ProfileData;
       setPreviewProfile(profile);
+      setPreviewTemplateId(full.template_id || 'modern');
 
       // Load cached ATS score, or fire AI scoring in background
       if (full.ats_score && full.ats_score.score != null) {
@@ -497,6 +512,11 @@ export default function DashboardClient() {
         onTailor={handleTailorInDashboard}
         userTier={tier}
         onUpgrade={() => { window.location.href = '/pricing'; }}
+        templateId={previewTemplateId}
+        coverLetterHtml={coverLetterHtml}
+        isCoverLetterGenerating={isCoverLetterGenerating}
+        onGenerateCoverLetter={handleGenerateCoverLetter}
+        coverLetterContent={coverLetterContent}
         onDownloadComplete={(resumeId) => {
           try {
             if (!localStorage.getItem('feedbackShown')) {

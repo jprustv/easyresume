@@ -23,7 +23,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const { id: resumeId } = await context.params;
     const { data, error } = await supabase
       .from('resumes')
-      .select('id, user_id, name, html_content, profile_data, ats_score, created_at, updated_at')
+      .select('id, user_id, name, html_content, profile_data, ats_score, template_id, created_at, updated_at')
       .eq('id', resumeId)
       .eq('user_id', user.id)
       .single();
