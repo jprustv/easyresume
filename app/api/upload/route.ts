@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
       // Update existing resume's storage path
       const { error: dbError, data } = await supabaseAdmin
         .from('resumes')
-        .update({ storage_path: storagePath, status: 'generated' })
+        .update({ storage_path: storagePath, status: 'generated', ...(templateId ? { template_id: templateId } : {}) })
         .eq('id', existingResumeId)
         .select('id')
         .single();
