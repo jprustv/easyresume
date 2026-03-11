@@ -40,6 +40,10 @@ export function useCoverLetterGeneration({
     if (!savedResumeId || loadedResumeIdRef.current === savedResumeId) return;
     loadedResumeIdRef.current = savedResumeId;
 
+    // Clear previous cover letter before fetching
+    setCoverLetterHtml('');
+    setCoverLetterContent(null);
+
     (async () => {
       try {
         const res = await fetch(`/api/resumes/${savedResumeId}/cover-letter`);
