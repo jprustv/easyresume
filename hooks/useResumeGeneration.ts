@@ -62,6 +62,7 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
             : profile.fullName || 'Untitled Resume',
           htmlContent: html,
           profileData: profile,
+          templateId: templateId || undefined,
         }),
       });
       if (res.ok) {
@@ -77,7 +78,7 @@ export function useResumeGeneration({ profileData, templateId, onHtmlGenerated }
       console.warn('Auto-save resume failed silently:', _err);
     }
     return null;
-  }, [user]);
+  }, [user, templateId]);
 
   /** Cache ATS score in DB (fire-and-forget) */
   const cacheAtsScore = useCallback((resumeId: string | null | undefined, scoreData: AtsScoreData) => {

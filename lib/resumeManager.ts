@@ -112,6 +112,7 @@ export async function saveResumeContent(
     name?: string;
     htmlContent: string;
     profileData: Record<string, unknown>;
+    templateId?: string;
   },
 ): Promise<ResumeEntry> {
   if (data.resumeId) {
@@ -123,6 +124,7 @@ export async function saveResumeContent(
         profile_data: data.profileData,
         name: data.name || undefined,
         updated_at: new Date().toISOString(),
+        ...(data.templateId ? { template_id: data.templateId } : {}),
       })
       .eq('id', data.resumeId)
       .eq('user_id', userId)
@@ -145,6 +147,7 @@ export async function saveResumeContent(
       name: data.name ?? 'Untitled Resume',
       html_content: data.htmlContent,
       profile_data: data.profileData,
+      ...(data.templateId ? { template_id: data.templateId } : {}),
     })
     .select('id, user_id, name, html_content, profile_data, created_at, updated_at')
     .single();

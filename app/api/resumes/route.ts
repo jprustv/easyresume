@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     const htmlContent = body.htmlContent as string | undefined;
     const profileData = body.profileData as Record<string, unknown> | undefined;
     const resumeId = body.resumeId as string | undefined;
+    const templateId = body.templateId as string | undefined;
 
     // If HTML and profile data are provided, save/upsert the full resume content
     if (htmlContent && profileData) {
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
         name,
         htmlContent,
         profileData,
+        templateId,
       });
       return NextResponse.json({ resume }, { status: resumeId ? 200 : 201 });
     }
