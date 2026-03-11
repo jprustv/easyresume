@@ -2,26 +2,47 @@ import type { TemplateMetadata } from '../types';
 import ModernTemplate from './modern/ModernTemplate';
 import ModernCoverLetter from './modern/CoverLetter';
 import ClassicTemplate from './classic/ClassicTemplate';
+import ClassicCoverLetter from './classic/CoverLetter';
 import CreativeTemplate from './creative/CreativeTemplate';
+import CreativeCoverLetter from './creative/CoverLetter';
 import MinimalTemplate from './minimal/MinimalTemplate';
+import MinimalCoverLetter from './minimal/CoverLetter';
 import ExecutiveTemplate from './executive/ExecutiveTemplate';
+import ExecutiveCoverLetter from './executive/CoverLetter';
 import ProfessionalTemplate from './professional/ProfessionalTemplate';
+import ProfessionalCoverLetter from './professional/CoverLetter';
 import ElegantTemplate from './elegant/ElegantTemplate';
+import ElegantCoverLetter from './elegant/CoverLetter';
 import BoldTemplate from './bold/BoldTemplate';
+import BoldCoverLetter from './bold/CoverLetter';
 import CompactTemplate from './compact/CompactTemplate';
+import CompactCoverLetter from './compact/CoverLetter';
 import CoralTemplate from './coral/CoralTemplate';
+import CoralCoverLetter from './coral/CoverLetter';
 import CorporateTemplate from './corporate/CorporateTemplate';
+import CorporateCoverLetter from './corporate/CoverLetter';
 import FreshgradTemplate from './freshgrad/FreshgradTemplate';
+import FreshgradCoverLetter from './freshgrad/CoverLetter';
 import HorizonTemplate from './horizon/HorizonTemplate';
+import HorizonCoverLetter from './horizon/CoverLetter';
 import InfographicTemplate from './infographic/InfographicTemplate';
+import InfographicCoverLetter from './infographic/CoverLetter';
 import MidnightTemplate from './midnight/MidnightTemplate';
+import MidnightCoverLetter from './midnight/CoverLetter';
 import MonochromeTemplate from './monochrome/MonochromeTemplate';
+import MonochromeCoverLetter from './monochrome/CoverLetter';
 import NatureTemplate from './nature/NatureTemplate';
+import NatureCoverLetter from './nature/CoverLetter';
 import LuxeTemplate from './luxe/LuxeTemplate';
+import LuxeCoverLetter from './luxe/CoverLetter';
 import NordicTemplate from './nordic/NordicTemplate';
+import NordicCoverLetter from './nordic/CoverLetter';
 import TechTemplate from './tech/TechTemplate';
+import TechCoverLetter from './tech/CoverLetter';
 import LinkedinTemplate from './linkedin/LinkedinTemplate';
+import LinkedinCoverLetter from './linkedin/CoverLetter';
 import SlateTemplate from './slate/SlateTemplate';
+import SlateCoverLetter from './slate/CoverLetter';
 
 // Re-export for convenience
 export { ModernTemplate, ClassicTemplate, CreativeTemplate, MinimalTemplate };
@@ -56,6 +77,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/classic.svg',
     tier: 'free',
     component: ClassicTemplate,
+    coverLetterComponent: ClassicCoverLetter,
   },
   {
     id: 'creative',
@@ -64,6 +86,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/creative.svg',
     tier: 'pro',
     component: CreativeTemplate,
+    coverLetterComponent: CreativeCoverLetter,
   },
   {
     id: 'minimal',
@@ -72,6 +95,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/minimal.svg',
     tier: 'pro',
     component: MinimalTemplate,
+    coverLetterComponent: MinimalCoverLetter,
   },
   {
     id: 'executive',
@@ -80,6 +104,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: ExecutiveTemplate,
+    coverLetterComponent: ExecutiveCoverLetter,
   },
   {
     id: 'professional',
@@ -88,6 +113,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'free',
     component: ProfessionalTemplate,
+    coverLetterComponent: ProfessionalCoverLetter,
   },
   {
     id: 'elegant',
@@ -96,6 +122,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: ElegantTemplate,
+    coverLetterComponent: ElegantCoverLetter,
   },
   {
     id: 'bold',
@@ -104,6 +131,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: BoldTemplate,
+    coverLetterComponent: BoldCoverLetter,
   },
   {
     id: 'compact',
@@ -112,6 +140,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: CompactTemplate,
+    coverLetterComponent: CompactCoverLetter,
   },
   {
     id: 'coral',
@@ -120,6 +149,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: CoralTemplate,
+    coverLetterComponent: CoralCoverLetter,
   },
   {
     id: 'corporate',
@@ -128,6 +158,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: CorporateTemplate,
+    coverLetterComponent: CorporateCoverLetter,
   },
   {
     id: 'freshgrad',
@@ -136,6 +167,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: FreshgradTemplate,
+    coverLetterComponent: FreshgradCoverLetter,
   },
   {
     id: 'horizon',
@@ -144,6 +176,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: HorizonTemplate,
+    coverLetterComponent: HorizonCoverLetter,
   },
   {
     id: 'infographic',
@@ -152,6 +185,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: InfographicTemplate,
+    coverLetterComponent: InfographicCoverLetter,
   },
   {
     id: 'midnight',
@@ -160,6 +194,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: MidnightTemplate,
+    coverLetterComponent: MidnightCoverLetter,
   },
   {
     id: 'monochrome',
@@ -168,6 +203,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: MonochromeTemplate,
+    coverLetterComponent: MonochromeCoverLetter,
   },
   {
     id: 'nature',
@@ -176,6 +212,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: NatureTemplate,
+    coverLetterComponent: NatureCoverLetter,
   },
   {
     id: 'luxe',
@@ -184,6 +221,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: LuxeTemplate,
+    coverLetterComponent: LuxeCoverLetter,
   },
   {
     id: 'nordic',
@@ -192,6 +230,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: NordicTemplate,
+    coverLetterComponent: NordicCoverLetter,
   },
   {
     id: 'tech',
@@ -200,6 +239,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: TechTemplate,
+    coverLetterComponent: TechCoverLetter,
   },
   {
     id: 'linkedin',
@@ -208,6 +248,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: LinkedinTemplate,
+    coverLetterComponent: LinkedinCoverLetter,
   },
   {
     id: 'slate',
@@ -216,6 +257,7 @@ export const TEMPLATES: TemplateMetadata[] = [
     thumbnail: '/images/templates/modern.svg',
     tier: 'pro',
     component: SlateTemplate,
+    coverLetterComponent: SlateCoverLetter,
   },
 ];
 

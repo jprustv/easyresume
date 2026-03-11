@@ -25,7 +25,6 @@ export function renderCoverLetterToHtml(templateId: string, content: CoverLetter
     template = modern;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
 
   const element = React.createElement(template.coverLetterComponent!, { content });
