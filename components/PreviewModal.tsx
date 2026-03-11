@@ -46,7 +46,7 @@ interface PreviewModalProps {
   coverLetterContent?: CoverLetterContent | null;
 }
 
-type SidebarSection = 'ats' | 'refine';
+type SidebarSection = 'ats' | 'refine' | 'tailor' | 'coverLetter';
 
 /**
  * Full-screen preview modal with embedded refinement sidebar.
@@ -79,15 +79,13 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   coverLetterContent,
 }) => {
   const { t } = useLanguage();
-  const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
+  const [expandedSection, setExpandedSection] = useState<SidebarSection>('ats');
   const [previewView, setPreviewView] = useState<'resume' | 'coverLetter'>('resume');
   const [clCompanyName, setClCompanyName] = useState('');
   const [clHiringManager, setClHiringManager] = useState('');
   const [clJobDescription, setClJobDescription] = useState('');
-  const [showCoverLetterForm, setShowCoverLetterForm] = useState(false);
   const [coverLetterGenerated, setCoverLetterGenerated] = useState(false);
   const [tailorJobDescription, setTailorJobDescription] = useState('');
-  const [showTailorInput, setShowTailorInput] = useState(false);
   const [tailorSuccess, setTailorSuccess] = useState(false);
   const tailorPendingRef = useRef(false);
 
@@ -102,7 +100,7 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   if (!open) return null;
 
   const toggleSection = (section: SidebarSection) => {
-    setExpandedSection(prev => prev === section ? (section === 'ats' ? 'refine' : 'ats') : section);
+    setExpandedSection(prev => prev === section ? 'ats' : section);
   };
 
   const sidebarContent = (
@@ -132,254 +130,193 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
 
       {/* ── Job Tailoring Section (feature-gated, Pro-only) ── */}
       {FEATURE_JOB_TAILORING && (
-      <div className="border-b">
-        {tailorSuccess ? (
-          <div className="p-4 space-y-3">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-              <CheckCircle size={18} className="text-green-500" />
-              {t('preview.tailorButton')}
-            </h3>
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <p className="text-sm text-green-800">{t('preview.tailorSuccess')}</p>
+      <div className={`border-b transition-all ${expandedSection === 'tailor' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
+        {/* Tailor Header — always visible */}
+        <button
+          onClick={() => {
+            if (userTier !== 'pro') return;
+            toggleSection('tailor');
+          }}
+          className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                {tailorSuccess ? <CheckCircle size={18} className="text-green-500" /> : <Briefcase size={18} className="text-indigo-500" />}
+                {t('preview.tailorButton')}
+              </h3>
             </div>
-            <button
-              onClick={() => {
-                setTailorSuccess(false);
-                setTailorJobDescription('');
-                setShowTailorInput(false);
-              }}
-              className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
-            >
-              {t('preview.tailorAnother')}
-            </button>
+            <div className="flex items-center gap-2">
+              {userTier !== 'pro' && <Lock size={16} className="text-amber-500 flex-shrink-0" />}
+              <ChevronDown size={16} className={`text-gray-400 transition-transform flex-shrink-0 ${expandedSection === 'tailor' ? 'rotate-180' : ''}`} />
+            </div>
           </div>
-        ) : !showTailorInput ? (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              if (userTier !== 'pro') return;
-              setShowTailorInput(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (userTier !== 'pro') return;
-                setShowTailorInput(true);
-              }
-            }}
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
+          {userTier !== 'pro' && expandedSection !== 'tailor' && (
+            <p className="text-xs text-gray-500 mt-1">{t('preview.tailorUpgrade')}</p>
+          )}
+        </button>
+
+        {/* Tailor Expanded content */}
+        {expandedSection === 'tailor' && (
+          <div className="flex-1 overflow-y-auto px-4 pb-4">
+            {userTier !== 'pro' ? (
               <div>
-                <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-                  <Briefcase size={18} className="text-indigo-500" />
-                  {t('preview.tailorButton')}
-                </h3>
-              </div>
-              {userTier !== 'pro' && (
-                <Lock size={16} className="text-amber-500 flex-shrink-0" />
-              )}
-            </div>
-            {userTier !== 'pro' && (
-              <div className="mt-2">
-                <p className="text-xs text-gray-500">{t('preview.tailorUpgrade')}</p>
+                <p className="text-xs text-gray-500 mb-2">{t('preview.tailorUpgrade')}</p>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onUpgrade?.(); }}
-                  className="mt-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                  onClick={() => onUpgrade?.()}
+                  className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
                 >
                   {t('preview.tailorUpgradeButton')}
                 </button>
               </div>
+            ) : tailorSuccess ? (
+              <div className="space-y-3">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <p className="text-sm text-green-800">{t('preview.tailorSuccess')}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setTailorSuccess(false);
+                    setTailorJobDescription('');
+                  }}
+                  className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+                >
+                  {t('preview.tailorAnother')}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <textarea
+                  value={tailorJobDescription}
+                  onChange={(e) => setTailorJobDescription(e.target.value)}
+                  placeholder={t('preview.tailorPlaceholder')}
+                  className="w-full h-32 p-3 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  disabled={isGenerating}
+                />
+                <button
+                  onClick={() => {
+                    if (tailorJobDescription.trim() && onTailor) {
+                      tailorPendingRef.current = true;
+                      onTailor(tailorJobDescription);
+                    }
+                  }}
+                  disabled={isGenerating || !tailorJobDescription.trim()}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      {t('preview.tailorLoading')}
+                    </>
+                  ) : (
+                    t('preview.tailorSubmit')
+                  )}
+                </button>
+              </div>
             )}
-          </div>
-        ) : (
-          <div className="p-4 space-y-3">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-              <Briefcase size={18} className="text-indigo-500" />
-              {t('preview.tailorButton')}
-            </h3>
-            <textarea
-              value={tailorJobDescription}
-              onChange={(e) => setTailorJobDescription(e.target.value)}
-              placeholder={t('preview.tailorPlaceholder')}
-              className="w-full h-32 p-3 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-              disabled={isGenerating}
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  if (tailorJobDescription.trim() && onTailor) {
-                    tailorPendingRef.current = true;
-                    onTailor(tailorJobDescription);
-                  }
-                }}
-                disabled={isGenerating || !tailorJobDescription.trim()}
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    {t('preview.tailorLoading')}
-                  </>
-                ) : (
-                  t('preview.tailorSubmit')
-                )}
-              </button>
-              <button
-                onClick={() => setShowTailorInput(false)}
-                disabled={isGenerating}
-                className="px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
-              >
-                ✕
-              </button>
-            </div>
           </div>
         )}
       </div>
       )}
 
       {/* ── Cover Letter Section (Pro-only) ──────────────────── */}
-      <div className="border-b">
-        {coverLetterGenerated && coverLetterHtml ? (
-          <div className="p-4 space-y-3">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-              <CheckCircle size={18} className="text-green-500" />
-              {t('coverLetter.title')}
-            </h3>
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <p className="text-sm text-green-800">{t('coverLetter.success')}</p>
+      <div className={`border-b transition-all ${expandedSection === 'coverLetter' ? 'flex-1 flex flex-col overflow-hidden' : ''}`}>
+        {/* Cover Letter Header — always visible */}
+        <button
+          onClick={() => {
+            if (userTier !== 'pro') return;
+            toggleSection('coverLetter');
+            // Pre-fill job description from tailor if available
+            if (tailorJobDescription && !clJobDescription) {
+              setClJobDescription(tailorJobDescription);
+            }
+          }}
+          className="w-full text-left p-4 hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                {coverLetterGenerated && coverLetterHtml ? <CheckCircle size={18} className="text-green-500" /> : <Mail size={18} className="text-indigo-500" />}
+                {t('coverLetter.title')}
+              </h3>
             </div>
-            <button
-              onClick={() => {
-                setCoverLetterGenerated(false);
-                setShowCoverLetterForm(true);
-              }}
-              className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
-            >
-              {t('coverLetter.regenerate')}
-            </button>
+            <div className="flex items-center gap-2">
+              {userTier !== 'pro' && <Lock size={16} className="text-amber-500 flex-shrink-0" />}
+              <ChevronDown size={16} className={`text-gray-400 transition-transform flex-shrink-0 ${expandedSection === 'coverLetter' ? 'rotate-180' : ''}`} />
+            </div>
           </div>
-        ) : !showCoverLetterForm ? (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              if (userTier !== 'pro') return;
-              setShowCoverLetterForm(true);
-              // Pre-fill job description from tailor if available
-              if (tailorJobDescription && !clJobDescription) {
-                setClJobDescription(tailorJobDescription);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (userTier !== 'pro') return;
-                setShowCoverLetterForm(true);
-                if (tailorJobDescription && !clJobDescription) {
-                  setClJobDescription(tailorJobDescription);
-                }
-              }
-            }}
-            className="w-full text-left p-4 hover:bg-gray-50 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
+          {userTier !== 'pro' && expandedSection !== 'coverLetter' && (
+            <p className="text-xs text-gray-500 mt-1">{t('coverLetter.proUpgrade')}</p>
+          )}
+        </button>
+
+        {/* Cover Letter Expanded content */}
+        {expandedSection === 'coverLetter' && (
+          <div className="flex-1 overflow-y-auto px-4 pb-4">
+            {userTier !== 'pro' ? (
               <div>
-                <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-                  <Mail size={18} className="text-indigo-500" />
-                  {t('coverLetter.title')}
-                </h3>
-              </div>
-              {userTier !== 'pro' && (
-                <Lock size={16} className="text-amber-500 flex-shrink-0" />
-              )}
-            </div>
-            {userTier !== 'pro' && (
-              <div className="mt-2">
-                <p className="text-xs text-gray-500">{t('coverLetter.proUpgrade')}</p>
+                <p className="text-xs text-gray-500 mb-2">{t('coverLetter.proUpgrade')}</p>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onUpgrade?.(); }}
-                  className="mt-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                  onClick={() => onUpgrade?.()}
+                  className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
                 >
                   {t('coverLetter.proUpgradeButton')}
                 </button>
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="p-4 space-y-3">
-            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
-              <Mail size={18} className="text-indigo-500" />
-              {t('coverLetter.title')}
-            </h3>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.companyName')}</label>
-              <input
-                type="text"
-                value={clCompanyName}
-                onChange={(e) => setClCompanyName(e.target.value)}
-                placeholder={t('coverLetter.companyNamePlaceholder')}
-                className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                disabled={isCoverLetterGenerating}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.hiringManager')}</label>
-              <input
-                type="text"
-                value={clHiringManager}
-                onChange={(e) => setClHiringManager(e.target.value)}
-                placeholder={t('coverLetter.hiringManagerPlaceholder')}
-                className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                disabled={isCoverLetterGenerating}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.jobDescription')}</label>
-              <textarea
-                value={clJobDescription}
-                onChange={(e) => setClJobDescription(e.target.value)}
-                placeholder={t('coverLetter.jobDescriptionPlaceholder')}
-                className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                disabled={isCoverLetterGenerating}
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={async () => {
-                  if (onGenerateCoverLetter) {
-                    const success = await onGenerateCoverLetter({
-                      jobDescription: clJobDescription || undefined,
-                      companyName: clCompanyName || undefined,
-                      hiringManagerName: clHiringManager || undefined,
-                    });
-                    if (success) {
-                      setCoverLetterGenerated(true);
-                      setPreviewView('coverLetter');
+            ) : coverLetterGenerated && coverLetterHtml ? (
+              <div className="space-y-3">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <p className="text-sm text-green-800">{t('coverLetter.success')}</p>
+                </div>
+                <button
+                  onClick={() => setCoverLetterGenerated(false)}
+                  className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+                >
+                  {t('coverLetter.regenerate')}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.companyName')}</label>
+                  <input type="text" value={clCompanyName} onChange={(e) => setClCompanyName(e.target.value)} placeholder={t('coverLetter.companyNamePlaceholder')} className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.hiringManager')}</label>
+                  <input type="text" value={clHiringManager} onChange={(e) => setClHiringManager(e.target.value)} placeholder={t('coverLetter.hiringManagerPlaceholder')} className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.jobDescription')}</label>
+                  <textarea value={clJobDescription} onChange={(e) => setClJobDescription(e.target.value)} placeholder={t('coverLetter.jobDescriptionPlaceholder')} className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" disabled={isCoverLetterGenerating} />
+                </div>
+                <button
+                  onClick={async () => {
+                    if (onGenerateCoverLetter) {
+                      const success = await onGenerateCoverLetter({
+                        jobDescription: clJobDescription || undefined,
+                        companyName: clCompanyName || undefined,
+                        hiringManagerName: clHiringManager || undefined,
+                      });
+                      if (success) {
+                        setCoverLetterGenerated(true);
+                        setPreviewView('coverLetter');
+                      }
                     }
-                  }
-                }}
-                disabled={isCoverLetterGenerating}
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isCoverLetterGenerating ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    {t('coverLetter.generating')}
-                  </>
-                ) : (
-                  t('coverLetter.generate')
-                )}
-              </button>
-              <button
-                onClick={() => setShowCoverLetterForm(false)}
-                disabled={isCoverLetterGenerating}
-                className="px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
-              >
-                ✕
-              </button>
-            </div>
+                  }}
+                  disabled={isCoverLetterGenerating}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {isCoverLetterGenerating ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      {t('coverLetter.generating')}
+                    </>
+                  ) : (
+                    t('coverLetter.generate')
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

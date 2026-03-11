@@ -72,6 +72,8 @@ describe('PreviewModal — Quick Action Chips', () => {
 
   it('renders quick action chips from atsScore', () => {
     render(<PreviewModal {...baseProps} atsScore={mockAtsScoreWithChips} />);
+    // Expand the refine section (default is now 'ats')
+    fireEvent.click(screen.getByText('preview.aiRefinement'));
     expect(screen.getByText('Add quantifiable metrics')).toBeInTheDocument();
     expect(screen.getByText('Use stronger action verbs')).toBeInTheDocument();
     expect(screen.getByText('Expand skills section')).toBeInTheDocument();
@@ -80,17 +82,20 @@ describe('PreviewModal — Quick Action Chips', () => {
   it('calls onRefine with chip text on click', () => {
     const onRefine = jest.fn();
     render(<PreviewModal {...baseProps} atsScore={mockAtsScoreWithChips} onRefine={onRefine} />);
+    fireEvent.click(screen.getByText('preview.aiRefinement'));
     fireEvent.click(screen.getByText('Add quantifiable metrics'));
     expect(onRefine).toHaveBeenCalledWith('Add quantifiable metrics');
   });
 
   it('shows empty state when no quickActions', () => {
     render(<PreviewModal {...baseProps} atsScore={mockAtsScoreEmpty} />);
+    fireEvent.click(screen.getByText('preview.aiRefinement'));
     expect(screen.getByText('preview.noSuggestions')).toBeInTheDocument();
   });
 
   it('disables chips while generating', () => {
     render(<PreviewModal {...baseProps} atsScore={mockAtsScoreWithChips} isGenerating={true} />);
+    fireEvent.click(screen.getByText('preview.aiRefinement'));
     const chip = screen.getByText('Add quantifiable metrics');
     expect(chip.closest('button')).toBeDisabled();
   });
