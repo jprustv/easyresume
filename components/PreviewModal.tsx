@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock, CheckCircle } from 'lucide-react';
+import { FileText, Sparkles, X, ChevronDown, Shield, Loader2, Briefcase, Lock, CheckCircle, Mail } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { FEATURE_QUICK_ACTIONS, FEATURE_JOB_TAILORING } from '../lib/featureFlags';
 import ResumePreview from './ResumePreview';
 import AtsScoreBadge from './AtsScoreBadge';
 import type { AtsScoreData } from '../hooks/useResumeGeneration';
-import type { UserTier } from '../types';
+import type { UserTier, CoverLetterContent } from '../types';
 
-export type MobileTab = 'preview' | 'refine' | 'ats' | 'tailor';
+export type MobileTab = 'preview' | 'refine' | 'ats' | 'tailor' | 'coverLetter';
 
 interface PreviewModalProps {
   open: boolean;
@@ -36,6 +36,14 @@ interface PreviewModalProps {
   templateId?: string;
   /** Called after a successful PDF download inside the preview, with the resumeId */
   onDownloadComplete?: (resumeId: string) => void;
+  /** Cover letter HTML to display when toggling */
+  coverLetterHtml?: string;
+  /** Whether cover letter is currently being generated */
+  isCoverLetterGenerating?: boolean;
+  /** Callback to generate a cover letter */
+  onGenerateCoverLetter?: (opts: { jobDescription?: string; companyName?: string; hiringManagerName?: string }) => void;
+  /** Cover letter content (structured data) */
+  coverLetterContent?: CoverLetterContent | null;
 }
 
 type SidebarSection = 'ats' | 'refine';
@@ -65,9 +73,19 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   onUpgrade,
   templateId,
   onDownloadComplete,
+  coverLetterHtml,
+  isCoverLetterGenerating,
+  onGenerateCoverLetter,
+  coverLetterContent,
 }) => {
   const { t } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<SidebarSection>(FEATURE_QUICK_ACTIONS ? 'refine' : 'ats');
+  const [previewView, setPreviewView] = useState<'resume' | 'coverLetter'>('resume');
+  const [clCompanyName, setClCompanyName] = useState('');
+  const [clHiringManager, setClHiringManager] = useState('');
+  const [clJobDescription, setClJobDescription] = useState('');
+  const [showCoverLetterForm, setShowCoverLetterForm] = useState(false);
+  const [coverLetterGenerated, setCoverLetterGenerated] = useState(false);
   const [tailorJobDescription, setTailorJobDescription] = useState('');
   const [showTailorInput, setShowTailorInput] = useState(false);
   const [tailorSuccess, setTailorSuccess] = useState(false);
@@ -220,6 +238,149 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
         )}
       </div>
       )}
+
+      {/* ── Cover Letter Section (Pro-only) ──────────────────── */}
+      <div className="border-b">
+        {coverLetterGenerated && coverLetterHtml ? (
+          <div className="p-4 space-y-3">
+            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+              <CheckCircle size={18} className="text-green-500" />
+              {t('coverLetter.title')}
+            </h3>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <p className="text-sm text-green-800">{t('coverLetter.success')}</p>
+            </div>
+            <button
+              onClick={() => {
+                setCoverLetterGenerated(false);
+                setShowCoverLetterForm(true);
+              }}
+              className="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+            >
+              {t('coverLetter.regenerate')}
+            </button>
+          </div>
+        ) : !showCoverLetterForm ? (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              if (userTier !== 'pro') return;
+              setShowCoverLetterForm(true);
+              // Pre-fill job description from tailor if available
+              if (tailorJobDescription && !clJobDescription) {
+                setClJobDescription(tailorJobDescription);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (userTier !== 'pro') return;
+                setShowCoverLetterForm(true);
+                if (tailorJobDescription && !clJobDescription) {
+                  setClJobDescription(tailorJobDescription);
+                }
+              }
+            }}
+            className="w-full text-left p-4 hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+                  <Mail size={18} className="text-indigo-500" />
+                  {t('coverLetter.title')}
+                </h3>
+              </div>
+              {userTier !== 'pro' && (
+                <Lock size={16} className="text-amber-500 flex-shrink-0" />
+              )}
+            </div>
+            {userTier !== 'pro' && (
+              <div className="mt-2">
+                <p className="text-xs text-gray-500">{t('coverLetter.proUpgrade')}</p>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onUpgrade?.(); }}
+                  className="mt-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-md transition-colors"
+                >
+                  {t('coverLetter.proUpgradeButton')}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="p-4 space-y-3">
+            <h3 className="font-bold text-gray-800 flex items-center gap-2 text-base">
+              <Mail size={18} className="text-indigo-500" />
+              {t('coverLetter.title')}
+            </h3>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.companyName')}</label>
+              <input
+                type="text"
+                value={clCompanyName}
+                onChange={(e) => setClCompanyName(e.target.value)}
+                placeholder={t('coverLetter.companyNamePlaceholder')}
+                className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                disabled={isCoverLetterGenerating}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.hiringManager')}</label>
+              <input
+                type="text"
+                value={clHiringManager}
+                onChange={(e) => setClHiringManager(e.target.value)}
+                placeholder={t('coverLetter.hiringManagerPlaceholder')}
+                className="w-full p-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                disabled={isCoverLetterGenerating}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">{t('coverLetter.jobDescription')}</label>
+              <textarea
+                value={clJobDescription}
+                onChange={(e) => setClJobDescription(e.target.value)}
+                placeholder={t('coverLetter.jobDescriptionPlaceholder')}
+                className="w-full h-24 p-2 text-sm border rounded-lg resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                disabled={isCoverLetterGenerating}
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  if (onGenerateCoverLetter) {
+                    await onGenerateCoverLetter({
+                      jobDescription: clJobDescription || undefined,
+                      companyName: clCompanyName || undefined,
+                      hiringManagerName: clHiringManager || undefined,
+                    });
+                    setCoverLetterGenerated(true);
+                    setPreviewView('coverLetter');
+                  }
+                }}
+                disabled={isCoverLetterGenerating}
+                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {isCoverLetterGenerating ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    {t('coverLetter.generating')}
+                  </>
+                ) : (
+                  t('coverLetter.generate')
+                )}
+              </button>
+              <button
+                onClick={() => setShowCoverLetterForm(false)}
+                disabled={isCoverLetterGenerating}
+                className="px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* ── AI Suggestions Section (feature-gated) ──────────── */}
       {FEATURE_QUICK_ACTIONS && (
@@ -425,9 +586,29 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
             <>
               <div className="flex-1 overflow-hidden relative flex flex-col">
                 {activeMobileTab === 'preview' ? (
-                  <div className="flex-1 bg-slate-100 overflow-auto p-2 flex justify-center items-start">
+                  <div className="flex-1 bg-slate-100 overflow-auto p-2 flex flex-col items-center">
+                    {coverLetterHtml && (
+                      <div className="flex bg-white rounded-lg shadow-sm border mb-2 overflow-hidden">
+                        <button
+                          onClick={() => setPreviewView('resume')}
+                          className={`px-3 py-1.5 text-xs font-medium transition-colors ${previewView === 'resume' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                        >
+                          {t('preview.toggleResume')}
+                        </button>
+                        <button
+                          onClick={() => setPreviewView('coverLetter')}
+                          className={`px-3 py-1.5 text-xs font-medium transition-colors ${previewView === 'coverLetter' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                        >
+                          {t('preview.toggleCoverLetter')}
+                        </button>
+                      </div>
+                    )}
                     <div className="w-full max-w-[640px] flex flex-col">
-                      <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                      {previewView === 'coverLetter' && coverLetterHtml ? (
+                        <ResumePreview htmlContent={coverLetterHtml} hideHeader={true} isPreviewLoading={isCoverLetterGenerating} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                      ) : (
+                        <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                      )}
                     </div>
                   </div>
                 ) : activeMobileTab === 'ats' ? (
@@ -479,9 +660,30 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
           ) : (
             <>
               {/* Desktop: Preview Pane */}
-              <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex justify-center items-start relative">
+              <div className="flex-1 bg-slate-100 overflow-y-auto p-4 lg:p-10 flex flex-col items-center relative">
+                {/* Resume / Cover Letter toggle */}
+                {coverLetterHtml && (
+                  <div className="flex bg-white rounded-lg shadow-sm border mb-4 overflow-hidden">
+                    <button
+                      onClick={() => setPreviewView('resume')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'resume' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                    >
+                      {t('preview.toggleResume')}
+                    </button>
+                    <button
+                      onClick={() => setPreviewView('coverLetter')}
+                      className={`px-4 py-2 text-sm font-medium transition-colors ${previewView === 'coverLetter' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                    >
+                      {t('preview.toggleCoverLetter')}
+                    </button>
+                  </div>
+                )}
                 <div className="w-full flex flex-col">
-                  <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                  {previewView === 'coverLetter' && coverLetterHtml ? (
+                    <ResumePreview htmlContent={coverLetterHtml} hideHeader={true} isPreviewLoading={isCoverLetterGenerating} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                  ) : (
+                    <ResumePreview htmlContent={generatedHtml} hideHeader={true} isPreviewLoading={isFetchingPreview} savedResumeId={savedResumeId} templateId={templateId} onDownloadComplete={onDownloadComplete} />
+                  )}
                 </div>
               </div>
               {/* Desktop: Sidebar */}
