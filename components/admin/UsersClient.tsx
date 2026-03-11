@@ -12,44 +12,44 @@ import {
 interface UserRow {
   id: string;
   email: string;
-  created_at: string;
-  last_sign_in_at: string | null;
-  subscription_status: string | null;
-  plan_interval: string | null;
-  subscription_end: string | null;
-  resume_count: number;
+  createdAt: string;
+  lastActive: string | null;
+  subscriptionStatus: string | null;
+  planInterval: string | null;
+  subscriptionEnd: string | null;
+  resumeCount: number;
 }
 
 const columnHelper = createColumnHelper<UserRow>();
 
 const columns: ColumnDef<UserRow, any>[] = [
   columnHelper.accessor('email', { header: 'Email', cell: (info) => info.getValue() }),
-  columnHelper.accessor('created_at', {
+  columnHelper.accessor('createdAt', {
     header: 'Signed Up',
     cell: (info) => new Date(info.getValue()).toLocaleDateString(),
   }),
-  columnHelper.accessor('subscription_status', {
+  columnHelper.accessor('subscriptionStatus', {
     header: 'Status',
     cell: (info) => {
       const v = info.getValue();
-      if (!v) return <span className="text-gray-400">Free</span>;
-      const color = v === 'active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
+      if (!v || v === 'free') return <span className="text-gray-400">Free</span>;
+      const color = v === 'pro' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
       return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${color}`}>{v}</span>;
     },
   }),
-  columnHelper.accessor('plan_interval', {
+  columnHelper.accessor('planInterval', {
     header: 'Plan',
     cell: (info) => info.getValue() || '—',
   }),
-  columnHelper.accessor('subscription_end', {
+  columnHelper.accessor('subscriptionEnd', {
     header: 'Sub Ends',
     cell: (info) => {
       const v = info.getValue();
       return v ? new Date(v).toLocaleDateString() : '—';
     },
   }),
-  columnHelper.accessor('resume_count', { header: 'Resumes' }),
-  columnHelper.accessor('last_sign_in_at', {
+  columnHelper.accessor('resumeCount', { header: 'Resumes' }),
+  columnHelper.accessor('lastActive', {
     header: 'Last Active',
     cell: (info) => {
       const v = info.getValue();

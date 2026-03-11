@@ -8,9 +8,8 @@ import ActivityHeatmap from './charts/ActivityHeatmap';
 
 interface AnalyticsData {
   resumesTimeSeries: { date: string; count: number }[];
-  templateUsage: { template: string; count: number; tier: 'free' | 'pro' }[];
-  atsScores: { bucket: string; count: number }[];
-  atsAverage: number;
+  templateUsage: { templateId: string; count: number; tier: string }[];
+  atsScores: { average: number; distribution: { range: string; count: number }[] };
   activityHeatmap: { hour: number; day: number; count: number }[];
 }
 
@@ -68,8 +67,8 @@ export default function AnalyticsClient() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <ResumesTimeSeriesChart data={data.resumesTimeSeries} />
-          <TemplateUsageChart data={data.templateUsage} />
-          <AtsScoreChart data={data.atsScores} average={data.atsAverage} />
+          <TemplateUsageChart data={data.templateUsage.map(t => ({ template: t.templateId, count: t.count, tier: (t.tier === 'free' || t.tier === 'pro' ? t.tier : 'free') as 'free' | 'pro' }))} />
+          <AtsScoreChart data={data.atsScores.distribution.map(d => ({ bucket: d.range, count: d.count }))} average={data.atsScores.average} />
           <ActivityHeatmap data={data.activityHeatmap} />
         </div>
       )}
