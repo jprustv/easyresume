@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import * as Sentry from '@sentry/nextjs';
-import { ProfileData, Certification, ResumeContent } from "../types";
+import { ProfileData, Certification, ResumeContent, CoverLetterContent } from "../types";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const aiModel = process.env.GEMINI_MODEL;
@@ -1100,4 +1100,131 @@ Return ONLY the JSON object, no markdown, no explanation.`;
   parsed.quickActions = (parsed.quickActions || []).slice(0, 5);
 
   return parsed;
+}
+
+// ── Cover Letter Generation ─────────────────────────────────────────────────
+
+/**
+ * Generate structured cover letter content from profile data and optional
+ * job context. Returns a typed CoverLetterContent object suitable for
+ * rendering via a template component.
+ */
+export async function generateCoverLetterContent(
+  profileData: ProfileData,
+  options?: {
+    jobDescription?: string;
+    companyName?: string;
+    hiringManagerName?: string;
+    detectedLanguage?: string;
+  },
+): Promise<CoverLetterContent> {
+  const lang = options?.detectedLanguage || profileData.detectedLanguage || 'en';
+
+  let systemInstruction = `You are a world-class career coach and professional cover letter writer.
+Output ONLY valid JSON matching the schema below. No markdown, no code fences, no explanation.
+
+Schema:
+{
+  "greeting": "string — e.g. 'Dear Hiring Manager,' or 'Dear [Name],'",
+  "opening": "string — opening paragraph (2-3 sentences). State the role and why you're a strong fit.",
+  "bodyParagraphs": ["string[] — 2-3 paragraphs highlighting relevant experience, achievements, and skills."],
+  "closing": "string — closing paragraph expressing interest and next steps.",
+  "signOff": "string — e.g. 'Sincerely,' or 'Best regards,'"
+}
+
+Guidelines:
+- Write in ${lang === 'pt' ? 'Portuguese (Brazilian)' : lang === 'es' ? 'Spanish' : 'English'}.
+- Highlight achievements and skills from the candidate profile.
+- Keep the tone professional, confident, and concise.
+- Each body paragraph should focus on a distinct theme (e.g., technical skills, leadership, domain expertise).
+- Do NOT invent facts, companies, degrees, or roles not present in the profile data.
+- Use quantifiable achievements from the candidate's experience when available.
+- Total length: approximately 300-400 words.`;
+
+  if (options?.jobDescription?.trim()) {
+    systemInstruction += `\n\nJOB TAILORING MODE:
+A job description is provided. Tailor the cover letter specifically for this role:
+- Emphasize experience and skills that match the job requirements.
+- Use keywords and terminology from the job description naturally.
+- Address specific qualifications mentioned in the posting.
+- Do NOT invent experiences not present in the profile data.`;
+  }
+
+  const greeting = options?.hiringManagerName
+    ? `Dear ${options.hiringManagerName},`
+    : 'Dear Hiring Manager,';
+
+  const profileForPrompt = {
+    fullName: profileData.fullName,
+    email: profileData.email,
+    phone: profileData.phone,
+    location: profileData.location,
+    role: profileData.role,
+    targetJobTitle: profileData.targetJobTitle,
+    skills: profileData.skills,
+    experience: profileData.experience,
+    education: profileData.education,
+    certifications: (profileData.certifications || []).map(c => ({ name: c.name, issuer: c.issuer, year: c.year })),
+    courses: profileData.courses,
+    languages: profileData.languages,
+    aboutBullets: profileData.aboutBullets,
+    extraInformation: profileData.extraInformation,
+  };
+
+  let prompt = `Generate a professional cover letter for:
+${JSON.stringify(profileForPrompt, null, 2)}`;
+
+  if (options?.companyName?.trim()) {
+    prompt += `\n\nTarget company: ${options.companyName}`;
+  }
+  if (options?.hiringManagerName?.trim()) {
+    prompt += `\nHiring manager: ${options.hiringManagerName}`;
+    prompt += `\nUse greeting: "${greeting}"`;
+  }
+  if (options?.jobDescription?.trim()) {
+    prompt += `\n\nJob description:\n${options.jobDescription}`;
+  }
+
+  const response = await retryGeminiCall(
+    (modelOverride) =>
+      ai.models.generateContent({
+        model: modelOverride || aiModel || 'gemini-2.0-flash',
+        contents: prompt,
+        config: {
+          systemInstruction,
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+        },
+      }),
+    { model: aiModel, context: { action: 'generateCoverLetterContent' } },
+  );
+
+  const rawText = (response.text || '').replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (parseErr) {
+    console.error('Failed to parse Gemini JSON response for cover letter:', rawText.slice(0, 500));
+    throw new Error('Gemini returned invalid JSON for cover letter content.');
+  }
+
+  // Validate required fields
+  if (!parsed.opening || !Array.isArray(parsed.bodyParagraphs) || !parsed.closing) {
+    throw new Error('Gemini JSON response missing required cover letter fields (opening, bodyParagraphs, closing).');
+  }
+
+  const coverLetterContent: CoverLetterContent = {
+    greeting: String(parsed.greeting || greeting),
+    opening: String(parsed.opening),
+    bodyParagraphs: parsed.bodyParagraphs.map(String),
+    closing: String(parsed.closing),
+    signOff: String(parsed.signOff || (lang === 'pt' ? 'Atenciosamente,' : 'Sincerely,')),
+    fullName: profileData.fullName,
+    email: profileData.email,
+    phone: profileData.phone,
+    templateId: '',  // Set by the caller
+    detectedLanguage: lang,
+  };
+
+  return coverLetterContent;
 }
