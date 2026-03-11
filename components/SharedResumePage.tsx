@@ -36,8 +36,8 @@ export default function SharedResumePage({
       {/* Main content */}
       <main className="flex-1 flex flex-col lg:flex-row">
         {/* Resume section */}
-        <section className="lg:w-[65%] w-full p-4 lg:p-8 flex justify-center overflow-auto">
-          <div className="w-full max-w-[850px]">
+        <section className="lg:w-[65%] w-full p-4 lg:p-8 flex justify-center overflow-auto pb-20 lg:pb-8">
+          <div className="w-full max-w-[850px] origin-top scale-[0.55] sm:scale-75 md:scale-90 lg:scale-100">
             <div
               className="bg-white shadow-lg rounded-lg overflow-hidden"
               dangerouslySetInnerHTML={{ __html: htmlContent }}
@@ -54,7 +54,7 @@ export default function SharedResumePage({
         </section>
 
         {/* CTA sidebar (desktop) / CTA section (mobile) */}
-        <aside className="lg:w-[35%] w-full bg-white border-t lg:border-t-0 lg:border-l border-gray-200 p-6 lg:p-10 flex flex-col items-center justify-center text-center no-print">
+        <aside className="lg:w-[35%] w-full bg-white border-t lg:border-t-0 lg:border-l border-gray-200 p-6 lg:p-10 flex flex-col items-center justify-start lg:sticky lg:top-0 lg:h-screen lg:pt-24 text-center no-print">
           <div className="max-w-sm">
             <FileText className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">
