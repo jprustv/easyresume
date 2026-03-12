@@ -1,0 +1,98 @@
+<!--
+  EasyResume — PIX Expiry Reminder (EN)
+  
+  Resend Dashboard → Templates → Create Template
+  
+  Template name: PIX Expiry Reminder EN
+  Subject: Your Pro plan expires soon — Renew with PIX 🔔
+  
+  Dynamic variables (passed via Resend API):
+    {{expiresDate}}  — formatted date string e.g. "March 14, 2026"
+    {{email}}        — the user's email (auto from "to" field)
+  
+  After creating, copy the template ID and update lib/resendTemplates.ts:
+    EXPIRY_REMINDER_EN = '<paste-id-here>'
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Pro plan expires soon</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f5f7;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <!-- Card -->
+        <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);max-width:520px;width:100%;">
+
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#0a66c2;padding:28px 32px;text-align:center;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td style="background-color:#ffffff;border-radius:6px;padding:6px 8px;vertical-align:middle;">
+                    <span style="font-size:18px;font-weight:700;color:#0a66c2;letter-spacing:-0.5px;">ER</span>
+                  </td>
+                  <td style="padding-left:12px;vertical-align:middle;">
+                    <span style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.3px;">EasyResume</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:36px 32px 24px;">
+              <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#1a1a2e;line-height:1.3;">
+                Your Pro plan expires soon 🔔
+              </h1>
+              <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
+                Your EasyResume <strong>Pro</strong> plan expires on <strong>{{expiresDate}}</strong>.
+                Since PIX payments don't auto-renew, please renew now to keep access to all premium templates and Pro features.
+              </p>
+
+              <!-- CTA Button -->
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
+                <tr>
+                  <td style="background-color:#0a66c2;border-radius:8px;">
+                    <a href="https://easyresume.app/pricing" target="_blank" style="display:inline-block;padding:14px 36px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;letter-spacing:0.2px;">
+                      Renew with PIX
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 24px;font-size:14px;color:#555;line-height:1.6;">
+                <strong>What happens if I don't renew?</strong><br />
+                After expiration, your account reverts to the Free plan. Your resumes stay saved, but you lose access to premium templates.
+              </p>
+
+              <!-- Divider -->
+              <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
+
+              <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
+                You received this email because you have an active Pro plan on EasyResume paid via PIX.
+                If you have questions, reply to this email.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#fafafa;padding:20px 32px;text-align:center;border-top:1px solid #eee;">
+              <p style="margin:0;font-size:12px;color:#aaa;">
+                © 2026 EasyResume · <a href="https://easyresume.app" style="color:#0a66c2;text-decoration:none;">easyresume.app</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
