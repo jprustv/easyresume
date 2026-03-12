@@ -11,7 +11,7 @@ export async function GET() {
 
   const { data: sub, error: dbError } = await supabaseAdmin
     .from('subscriptions')
-    .select('status, plan_interval, price_currency, current_period_end, cancel_at_period_end')
+    .select('status, plan_interval, price_currency, current_period_end, cancel_at_period_end, payment_method')
     .eq('user_id', user.id)
     .single();
 
@@ -28,5 +28,6 @@ export async function GET() {
     priceCurrency: sub.price_currency,
     currentPeriodEnd: sub.current_period_end,
     cancelAtPeriodEnd: sub.cancel_at_period_end,
+    paymentMethod: sub.payment_method ?? 'stripe',
   });
 }

@@ -16,6 +16,7 @@ export default function SubscriptionClient() {
     subscriptionStatus,
     subscriptionEnd,
     cancelAtPeriodEnd,
+    paymentMethod,
     subscriptionLoading,
     refreshSubscription,
   } = useAuth();
@@ -150,45 +151,69 @@ export default function SubscriptionClient() {
                 </div>
                 <div>
                   <span className="text-gray-500">
-                    {cancelAtPeriodEnd ? t('subscription.expiresOn') : t('subscription.renewsOn')}
+                    {paymentMethod === 'pix' || cancelAtPeriodEnd ? t('subscription.expiresOn') : t('subscription.renewsOn')}
                   </span>
                   <p className="font-medium text-gray-900">{formatDate(subscriptionEnd)}</p>
                 </div>
               </div>
+
+              {paymentMethod === 'pix' && (
+                <div className="mt-4 flex items-center gap-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-700">
+                    {t('subscription.paidViaPix')}
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Manage billing */}
-            <div className="bg-white rounded-xl border shadow-sm p-6">
-              <h3 className="font-semibold text-gray-900 mb-1">{t('subscription.manageBilling')}</h3>
-              <p className="text-sm text-gray-500 mb-4">{t('subscription.manageBillingDesc')}</p>
-              <button
-                onClick={handleManageBilling}
-                disabled={portalLoading}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors disabled:opacity-60"
-              >
-                {portalLoading ? (
-                  <Loader2 className="animate-spin" size={16} />
-                ) : (
-                  <ExternalLink size={16} />
-                )}
-                {t('subscription.manageBilling')}
-              </button>
-            </div>
-
-            {/* Cancel */}
-            {!cancelAtPeriodEnd && (
-              <div className="bg-white rounded-xl border border-red-200 shadow-sm p-6">
-                <h3 className="font-semibold text-gray-900 mb-1">{t('subscription.cancelSub')}</h3>
-                <p className="text-sm text-gray-500 mb-4">{t('subscription.cancelConfirm')}</p>
-                <button
-                  onClick={handleCancel}
-                  disabled={cancelling}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-60"
+            {/* Billing section — different for PIX vs Stripe */}
+            {paymentMethod === 'pix' ? (
+              <div className="bg-white rounded-xl border shadow-sm p-6">
+                <p className="text-sm text-gray-600 mb-4">{t('subscription.pixNonRenewing')}</p>
+                <a
+                  href="/pricing"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 text-white rounded-lg font-medium hover:bg-teal-700 transition-colors"
                 >
-                  {cancelling && <Loader2 className="animate-spin" size={16} />}
-                  {t('subscription.cancelSub')}
-                </button>
+                  <Crown size={16} />
+                  {t('subscription.renewPix')}
+                </a>
               </div>
+            ) : (
+              <>
+                {/* Manage billing (Stripe only) */}
+                <div className="bg-white rounded-xl border shadow-sm p-6">
+                  <h3 className="font-semibold text-gray-900 mb-1">{t('subscription.manageBilling')}</h3>
+                  <p className="text-sm text-gray-500 mb-4">{t('subscription.manageBillingDesc')}</p>
+                  <button
+                    onClick={handleManageBilling}
+                    disabled={portalLoading}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors disabled:opacity-60"
+                  >
+                    {portalLoading ? (
+                      <Loader2 className="animate-spin" size={16} />
+                    ) : (
+                      <ExternalLink size={16} />
+                    )}
+                    {t('subscription.manageBilling')}
+                  </button>
+                </div>
+
+                {/* Cancel (Stripe only) */}
+                {!cancelAtPeriodEnd && (
+                  <div className="bg-white rounded-xl border border-red-200 shadow-sm p-6">
+                    <h3 className="font-semibold text-gray-900 mb-1">{t('subscription.cancelSub')}</h3>
+                    <p className="text-sm text-gray-500 mb-4">{t('subscription.cancelConfirm')}</p>
+                    <button
+                      onClick={handleCancel}
+                      disabled={cancelling}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-60"
+                    >
+                      {cancelling && <Loader2 className="animate-spin" size={16} />}
+                      {t('subscription.cancelSub')}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         ) : (

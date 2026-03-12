@@ -10,6 +10,7 @@ export interface SubscriptionSnapshot {
   status?: string | null;
   currentPeriodEnd?: string | null;
   cancelAtPeriodEnd?: boolean;
+  paymentMethod?: string | null;
 }
 
 interface AuthContextValue {
@@ -22,6 +23,7 @@ interface AuthContextValue {
   subscriptionStatus: string | null;
   subscriptionEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  paymentMethod: string | null;
   refreshSubscription: () => Promise<void>;
   /** Apply already-fetched subscription data without making an API call */
   applySubscriptionData: (data: SubscriptionSnapshot) => void;
@@ -41,6 +43,7 @@ const AuthContext = createContext<AuthContextValue>({
   subscriptionStatus: null,
   subscriptionEnd: null,
   cancelAtPeriodEnd: false,
+  paymentMethod: null,
   refreshSubscription: async () => {},
   applySubscriptionData: () => {},
   signUp: async () => ({ error: null }),
@@ -63,6 +66,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
   const [subscriptionEnd, setSubscriptionEnd] = useState<string | null>(null);
   const [cancelAtPeriodEnd, setCancelAtPeriodEnd] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
 
   // Track which user we already fetched subscription for — prevents duplicate calls
   const lastFetchedUserIdRef = useRef<string | null>(null);
@@ -80,13 +84,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSubscriptionStatus(data.status ?? null);
         setSubscriptionEnd(data.currentPeriodEnd ?? null);
         setCancelAtPeriodEnd(data.cancelAtPeriodEnd ?? false);
+        setPaymentMethod(data.paymentMethod ?? null);
       } else {
         setTier('free');
         setSubscriptionStatus(null);
+        setPaymentMethod(null);
       }
     } catch {
       setTier('free');
       setSubscriptionStatus(null);
+      setPaymentMethod(null);
     } finally {
       setSubscriptionLoading(false);
     }
@@ -103,6 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSubscriptionStatus(data.status ?? null);
     setSubscriptionEnd(data.currentPeriodEnd ?? null);
     setCancelAtPeriodEnd(data.cancelAtPeriodEnd ?? false);
+    setPaymentMethod(data.paymentMethod ?? null);
     setSubscriptionLoading(false);
   }, []);
 
@@ -174,6 +182,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSubscriptionStatus(null);
       setSubscriptionEnd(null);
       setCancelAtPeriodEnd(false);
+      setPaymentMethod(null);
     }
   }, [user, fetchSubscription]);
 
@@ -215,7 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider value={{
       user, session, loading,
-      tier, subscriptionLoading, subscriptionStatus, subscriptionEnd, cancelAtPeriodEnd,
+      tier, subscriptionLoading, subscriptionStatus, subscriptionEnd, cancelAtPeriodEnd, paymentMethod,
       refreshSubscription, applySubscriptionData,
       signUp, signIn, signInWithGoogle, signOut,
     }}>
