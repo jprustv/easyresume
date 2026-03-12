@@ -99,12 +99,20 @@ export default function DashboardClient() {
     const params = new URLSearchParams(window.location.search);
     const success = params.get('subscription_success');
     const sessionId = params.get('session_id');
-    if (success !== 'true' || !sessionId) return;
+    if (success !== 'true') return;
 
     verifyRunRef.current = true;
 
     // Clean up URL immediately
     window.history.replaceState({}, '', window.location.pathname);
+
+    // PIX flow: no session_id — webhook already upserted subscription
+    if (!sessionId) {
+      refreshSubscription();
+      showSuccess(t('dashboard.subscriptionActivated'));
+      analytics.trackEvent('subscription_success', { source: 'pix' });
+      return;
+    }
 
     (async () => {
       try {

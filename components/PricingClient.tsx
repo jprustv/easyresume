@@ -28,6 +28,7 @@ export default function PricingClient() {
   const [prices, setPrices] = useState<PricesData | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [pixLoading, setPixLoading] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   const loc = language === 'pt' ? pt : en;
@@ -66,6 +67,33 @@ export default function PricingClient() {
     }
   }, [interval, language]);
 
+  /** Proceed to PIX checkout (pt-language users only). */
+  const startPixCheckout = useCallback(async () => {
+    setPixLoading(true);
+    analytics.trackEvent('begin_pix_checkout', { plan_interval: interval, language });
+    try {
+      const res = await fetch('/api/pix/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planInterval: interval, language }),
+      });
+      const data = await res.json();
+      if (data.chargeId) {
+        // Store QR data for the payment page to read
+        sessionStorage.setItem(`pix_${data.chargeId}`, JSON.stringify({
+          qrCode: data.qrCode,
+          pixCopyPaste: data.pixCopyPaste,
+          expiresAt: data.expiresAt,
+        }));
+        window.location.href = `/pix/${data.chargeId}`;
+      }
+    } catch (err) {
+      console.error('PIX checkout error:', err);
+    } finally {
+      setPixLoading(false);
+    }
+  }, [interval, language]);
+
   // Resume checkout after Google OAuth redirect (user returns authenticated)
   useEffect(() => {
     if (!user) return;
@@ -74,7 +102,12 @@ export default function PricingClient() {
       globalThis.sessionStorage.removeItem('resumegen_pending_checkout');
       startCheckout();
     }
-  }, [user, startCheckout]);
+    const pendingPix = globalThis.sessionStorage?.getItem('resumegen_pending_pix_checkout');
+    if (pendingPix) {
+      globalThis.sessionStorage.removeItem('resumegen_pending_pix_checkout');
+      startPixCheckout();
+    }
+  }, [user, startCheckout, startPixCheckout]);
 
   const handleCheckout = async () => {
     if (!user) {
@@ -82,6 +115,15 @@ export default function PricingClient() {
       return;
     }
     startCheckout();
+  };
+
+  const handlePixCheckout = async () => {
+    if (!user) {
+      globalThis.sessionStorage?.setItem('resumegen_pending_pix_checkout', '1');
+      setShowAuthModal(true);
+      return;
+    }
+    startPixCheckout();
   };
 
   return (
@@ -203,13 +245,24 @@ export default function PricingClient() {
                 {t('pricing.pro.ctaActive')}
               </button>
             ) : (
-              <button
-                onClick={handleCheckout}
-                disabled={checkoutLoading}
-                className="block w-full text-center py-3 px-6 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-colors mb-8 disabled:opacity-60"
-              >
-                {checkoutLoading ? '...' : t('pricing.pro.cta')}
-              </button>
+              <div className="mb-8 space-y-3">
+                <button
+                  onClick={handleCheckout}
+                  disabled={checkoutLoading}
+                  className="block w-full text-center py-3 px-6 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-colors disabled:opacity-60"
+                >
+                  {checkoutLoading ? '...' : t('pricing.pro.cta')}
+                </button>
+                {language === 'pt' && (
+                  <button
+                    onClick={handlePixCheckout}
+                    disabled={pixLoading}
+                    className="block w-full text-center py-3 px-6 rounded-lg border-2 border-teal-500 text-teal-700 font-medium hover:bg-teal-50 transition-colors disabled:opacity-60"
+                  >
+                    {pixLoading ? '...' : t('pricing.payWithPix')}
+                  </button>
+                )}
+              </div>
             )}
             <ul className="space-y-3">
               {(loc.pricing.pro.features as string[]).map((feature, i) => (
@@ -255,7 +308,13 @@ export default function PricingClient() {
         gatePrompt={t('auth.signInPrompt')}
         onAuthenticated={() => {
           setShowAuthModal(false);
-          startCheckout();
+          const pendingPix = globalThis.sessionStorage?.getItem('resumegen_pending_pix_checkout');
+          if (pendingPix) {
+            globalThis.sessionStorage.removeItem('resumegen_pending_pix_checkout');
+            startPixCheckout();
+          } else {
+            startCheckout();
+          }
         }}
         onBeforeGoogleRedirect={() => {
           globalThis.sessionStorage?.setItem('resumegen_pending_checkout', '1');
