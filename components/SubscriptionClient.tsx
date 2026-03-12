@@ -7,6 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useNotification } from '../contexts/NotificationContext';
 import analytics from '../lib/analytics';
 import AuthModal from './AuthModal';
+import { FEATURE_PIX_PAYMENTS } from '../lib/featureFlags';
 
 export default function SubscriptionClient() {
   const {
@@ -151,13 +152,13 @@ export default function SubscriptionClient() {
                 </div>
                 <div>
                   <span className="text-gray-500">
-                    {paymentMethod === 'pix' || cancelAtPeriodEnd ? t('subscription.expiresOn') : t('subscription.renewsOn')}
+                    {(FEATURE_PIX_PAYMENTS && paymentMethod === 'pix') || cancelAtPeriodEnd ? t('subscription.expiresOn') : t('subscription.renewsOn')}
                   </span>
                   <p className="font-medium text-gray-900">{formatDate(subscriptionEnd)}</p>
                 </div>
               </div>
 
-              {paymentMethod === 'pix' && (
+              {FEATURE_PIX_PAYMENTS && paymentMethod === 'pix' && (
                 <div className="mt-4 flex items-center gap-2">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-700">
                     {t('subscription.paidViaPix')}
@@ -167,7 +168,7 @@ export default function SubscriptionClient() {
             </div>
 
             {/* Billing section — different for PIX vs Stripe */}
-            {paymentMethod === 'pix' ? (
+            {FEATURE_PIX_PAYMENTS && paymentMethod === 'pix' ? (
               <div className="bg-white rounded-xl border shadow-sm p-6">
                 <p className="text-sm text-gray-600 mb-4">{t('subscription.pixNonRenewing')}</p>
                 <a

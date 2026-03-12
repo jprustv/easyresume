@@ -23,3 +23,6 @@ export const FEATURE_QUICK_ACTIONS = toBool(process.env.NEXT_PUBLIC_ENABLE_QUICK
 
 /** Job tailoring: paste a job description to tailor resume (Pro-only). */
 export const FEATURE_JOB_TAILORING = toBool(process.env.NEXT_PUBLIC_ENABLE_JOB_TAILORING);
+
+/** PIX payment method for Brazilian users (Mercado Pago). */
+export const FEATURE_PIX_PAYMENTS = toBool(process.env.NEXT_PUBLIC_ENABLE_PIX_PAYMENTS);

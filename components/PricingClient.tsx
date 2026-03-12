@@ -7,6 +7,7 @@ import analytics from '../lib/analytics';
 import AuthModal from '../components/AuthModal';
 import { en } from '../locales/en';
 import { pt } from '../locales/pt';
+import { FEATURE_PIX_PAYMENTS } from '../lib/featureFlags';
 
 interface PriceInfo {
   id: string;
@@ -253,7 +254,7 @@ export default function PricingClient() {
                 >
                   {checkoutLoading ? '...' : t('pricing.pro.cta')}
                 </button>
-                {language === 'pt' && (
+                {FEATURE_PIX_PAYMENTS && language === 'pt' && (
                   <button
                     onClick={handlePixCheckout}
                     disabled={pixLoading}
