@@ -18,7 +18,7 @@ AI-powered resume generator with Stripe subscriptions (Free + Pro tiers), Supaba
 
 ## 1. Local Development
 
-The recommended local workflow uses **Vite** for fast frontend dev while still hitting the **Next.js API routes** for backend logic.
+The recommended local workflow uses **Vite** for fast frontend dev while still hitting the **Next.js API routes** for backend logic
 
 ### 1.1 Prerequisites
 
