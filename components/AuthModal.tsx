@@ -1,10 +1,35 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { Component, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import analytics from '../lib/analytics';
 import { X, Mail, Loader2 } from 'lucide-react';
+
+/** Catches DOM-reconciliation crashes (e.g. Google Translate mutating nodes). */
+class AuthModalErrorBoundary extends Component<{ children: ReactNode; onReset: () => void }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(err: Error, info: ErrorInfo) {
+    console.error('[AuthModal] render error caught by boundary', err, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 text-center space-y-3">
+          <p className="text-sm text-gray-600">Something went wrong. Please try again.</p>
+          <button
+            onClick={() => { this.setState({ hasError: false }); this.props.onReset(); }}
+            className="text-primary font-medium hover:underline text-sm"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface AuthModalProps {
   open: boolean;
@@ -77,9 +102,11 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
     // Google OAuth redirects the page — no need to close modal
   };
 
+  const resetForm = () => { setError(null); setSuccess(null); setEmail(''); setPassword(''); };
+
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative" translate="no">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <h2 className="text-lg font-bold text-gray-800">
@@ -90,7 +117,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <AuthModalErrorBoundary onReset={resetForm}>
+        <div key={mode} className="p-6 space-y-5">
           {/* Prompt */}
           <p className="text-sm text-gray-500 text-center">{gatePrompt || t('auth.signInPrompt')}</p>
 
@@ -185,6 +213,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, showSkipOption, on
             </button>
           )}
         </div>
+        </AuthModalErrorBoundary>
       </div>
     </div>
   );
