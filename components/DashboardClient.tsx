@@ -258,6 +258,7 @@ export default function DashboardClient() {
           data: previewProfile,
           userInstructions: instruction,
           seed: 42,
+          templateId: previewTemplateId,
         }),
       });
       if (!res.ok) throw new Error('Refinement failed');
@@ -273,6 +274,7 @@ export default function DashboardClient() {
           resumeId: openResumeId,
           htmlContent: html,
           profileData: previewProfile,
+          templateId: previewTemplateId,
         }),
       });
 
@@ -283,7 +285,7 @@ export default function DashboardClient() {
     } finally {
       setIsRefining(false);
     }
-  }, [openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
+  }, [openResumeId, previewProfile, previewTemplateId, isMobile, showError, triggerAiScoring]);
 
   const handleTailorInDashboard = useCallback(async (jobDescription: string) => {
     if (!jobDescription.trim() || !openResumeId) return;
@@ -296,6 +298,7 @@ export default function DashboardClient() {
           data: previewProfile,
           jobDescription,
           seed: 42,
+          templateId: previewTemplateId,
         }),
       });
       if (!res.ok) throw new Error('Tailoring failed');
@@ -311,6 +314,7 @@ export default function DashboardClient() {
           resumeId: openResumeId,
           htmlContent: html,
           profileData: previewProfile,
+          templateId: previewTemplateId,
         }),
       });
 
@@ -321,7 +325,7 @@ export default function DashboardClient() {
     } finally {
       setIsRefining(false);
     }
-  }, [openResumeId, previewProfile, isMobile, showError, triggerAiScoring]);
+  }, [openResumeId, previewProfile, previewTemplateId, isMobile, showError, triggerAiScoring]);
 
   const handleClosePreview = useCallback(() => {
     setShowPreview(false);
