@@ -189,9 +189,12 @@ const CreativeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
           <section className="mb-6">
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-700 mb-2">{labels.certifications}</h2>
             {certifications.map((cert, i) => (
-              <div key={i} className={`text-sm ${i > 0 ? 'mt-1' : ''}`}>
-                <span className="font-semibold text-slate-800">{cert.name}</span>
-                <span className="text-slate-500"> — {cert.issuer}, {cert.year}</span>
+              <div key={i} className={`text-sm ${i > 0 ? 'mt-1' : ''} flex items-center gap-2`}>
+                {cert.badgeUrl && <img src={cert.badgeUrl} alt="" className="w-6 h-6 object-contain shrink-0" />}
+                <div>
+                  <span className="font-semibold text-slate-800">{cert.name}</span>
+                  <span className="text-slate-500"> — {cert.issuer}, {cert.year}</span>
+                </div>
               </div>
             ))}
           </section>

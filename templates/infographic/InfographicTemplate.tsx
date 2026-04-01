@@ -93,9 +93,12 @@ const InfographicTemplate: React.FC<{ content: ResumeContent }> = ({ content }) 
           <div className="mt-6">
             <h3 className="text-[9px] font-bold uppercase tracking-widest text-cyan-300 mb-2">{labels.certifications}</h3>
             {certifications.map((c, i) => (
-              <div key={i} className="text-[10px] text-cyan-100 mb-1">
-                <p className="font-semibold">{c.name}</p>
-                <p className="text-cyan-300">{c.issuer}</p>
+              <div key={i} className="text-[10px] text-cyan-100 mb-1 flex items-start gap-1.5">
+                {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-4 h-4 object-contain shrink-0" />}
+                <div>
+                  <p className="font-semibold">{c.name}</p>
+                  <p className="text-cyan-300">{c.issuer}</p>
+                </div>
               </div>
             ))}
           </div>

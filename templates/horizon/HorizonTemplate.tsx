@@ -114,7 +114,12 @@ const HorizonTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         {certifications.length > 0 && (
           <section className="mb-4">
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">{labels.certifications}</h2>
-            {certifications.map((c, i) => <p key={i} className="text-xs text-gray-700"><span className="font-semibold">{c.name}</span> — {c.issuer}, {c.year}</p>)}
+            {certifications.map((c, i) => (
+              <div key={i} className="text-xs text-gray-700 flex items-center gap-2">
+                {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                <p><span className="font-semibold">{c.name}</span> — {c.issuer}, {c.year}</p>
+              </div>
+            ))}
           </section>
         )}
         {courses.length > 0 && (

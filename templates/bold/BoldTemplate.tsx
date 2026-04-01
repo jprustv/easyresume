@@ -214,9 +214,12 @@ const BoldTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
               <span className="w-8 h-0.5 bg-amber-400 inline-block" />{labels.certifications}</h2>
             <div className="grid grid-cols-2 gap-2">
               {certifications.map((cert, i) => (
-                <div key={i} className="bg-gray-50 rounded p-2.5 border border-gray-100">
-                  <p className="text-xs font-bold text-gray-800">{cert.name}</p>
-                  <p className="text-[10px] text-gray-500 mt-0.5">{cert.issuer}, {cert.year}</p>
+                <div key={i} className="bg-gray-50 rounded p-2.5 border border-gray-100 flex items-start gap-2">
+                  {cert.badgeUrl && <img src={cert.badgeUrl} alt="" className="w-6 h-6 object-contain shrink-0" />}
+                  <div>
+                    <p className="text-xs font-bold text-gray-800">{cert.name}</p>
+                    <p className="text-[10px] text-gray-500 mt-0.5">{cert.issuer}, {cert.year}</p>
+                  </div>
                 </div>
               ))}
             </div>

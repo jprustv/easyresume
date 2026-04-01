@@ -110,7 +110,12 @@ const MonochromeTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =
       {certifications.length > 0 && (
         <section className="mb-4">
           <h2 className="text-[10px] font-black uppercase tracking-widest text-black mb-2">{labels.certifications}</h2>
-          {certifications.map((c, i) => <p key={i} className="text-xs text-gray-700">{c.name} — {c.issuer}, {c.year}</p>)}
+          {certifications.map((c, i) => (
+            <div key={i} className="text-xs text-gray-700 flex items-center gap-2">
+              {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+              <p>{c.name} — {c.issuer}, {c.year}</p>
+            </div>
+          ))}
         </section>
       )}
       {courses.length > 0 && (

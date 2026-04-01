@@ -150,9 +150,12 @@ const ExecutiveTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
             <section className="mb-6">
               <h2 className="text-[10px] font-bold uppercase tracking-widest text-red-600 mb-3">{labels.certifications}</h2>
               {certifications.map((cert, i) => (
-                <div key={i} className={`text-xs ${i > 0 ? 'mt-2' : ''}`}>
-                  <p className="font-semibold text-gray-800">{cert.name}</p>
-                  <p className="text-gray-500">{cert.issuer}, {cert.year}</p>
+                <div key={i} className={`text-xs ${i > 0 ? 'mt-2' : ''} flex items-start gap-2`}>
+                  {cert.badgeUrl && <img src={cert.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                  <div>
+                    <p className="font-semibold text-gray-800">{cert.name}</p>
+                    <p className="text-gray-500">{cert.issuer}, {cert.year}</p>
+                  </div>
                 </div>
               ))}
             </section>

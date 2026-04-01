@@ -142,7 +142,7 @@ const LinkedinTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
               <div className="space-y-2">
                 {certifications.map((c, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <i className="fa-solid fa-certificate text-[#0077B5] text-[10px]" />
+                    {c.badgeUrl ? <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" /> : <i className="fa-solid fa-certificate text-[#0077B5] text-[10px]" />}
                     <span className="text-[11px] text-gray-800 font-medium">{c.name}</span>
                     <span className="text-[10px] text-gray-400">· {c.issuer}, {c.year}</span>
                   </div>

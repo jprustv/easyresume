@@ -76,9 +76,12 @@ const CompactTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
             <div className="mb-4">
               <h3 className="text-[9px] font-bold uppercase tracking-widest text-slate-500 mb-2">{labels.certifications}</h3>
               {certifications.map((c, i) => (
-                <div key={i} className="text-[9px] text-slate-700 mb-1">
-                  <p className="font-semibold">{c.name}</p>
-                  <p className="text-slate-500">{c.issuer}</p>
+                <div key={i} className="text-[9px] text-slate-700 mb-1 flex items-start gap-1.5">
+                  {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-4 h-4 object-contain shrink-0" />}
+                  <div>
+                    <p className="font-semibold">{c.name}</p>
+                    <p className="text-slate-500">{c.issuer}</p>
+                  </div>
                 </div>
               ))}
             </div>

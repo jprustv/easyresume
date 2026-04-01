@@ -113,7 +113,12 @@ const MidnightTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => 
         {certifications.length > 0 && (
           <section className="flex-1">
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">{labels.certifications}</h2>
-            {certifications.map((c, i) => <p key={i} className="text-xs text-gray-300"><span className="font-semibold text-white">{c.name}</span> — {c.issuer}</p>)}
+            {certifications.map((c, i) => (
+              <div key={i} className="text-xs text-gray-300 flex items-center gap-2">
+                {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                <p><span className="font-semibold text-white">{c.name}</span> — {c.issuer}</p>
+              </div>
+            ))}
           </section>
         )}
         {courses.length > 0 && (

@@ -110,7 +110,10 @@ const CorporateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) =>
         <section className="mb-4">
           <h2 className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#1a2744' }}>{labels.certifications}</h2>
           {certifications.map((c, i) => (
-            <p key={i} className="text-xs text-gray-700"><span className="font-semibold">{c.name}</span> — {c.issuer}, {c.year}</p>
+            <div key={i} className="text-xs text-gray-700 flex items-center gap-2">
+              {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+              <p><span className="font-semibold">{c.name}</span> — {c.issuer}, {c.year}</p>
+            </div>
           ))}
         </section>
       )}

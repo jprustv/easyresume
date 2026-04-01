@@ -123,9 +123,10 @@ const MinimalTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         <section className="mb-8">
           <h2 className="text-[11px] font-medium uppercase tracking-[0.2em] text-gray-400 mb-3">{labels.certifications}</h2>
           {certifications.map((cert, i) => (
-            <p key={i} className="text-sm text-gray-600">
-              {cert.name} — {cert.issuer}, {cert.year}
-            </p>
+            <div key={i} className="text-sm text-gray-600 flex items-center gap-2">
+              {cert.badgeUrl && <img src={cert.badgeUrl} alt="" className="w-6 h-6 object-contain shrink-0" />}
+              <p>{cert.name} — {cert.issuer}, {cert.year}</p>
+            </div>
           ))}
         </section>
       )}

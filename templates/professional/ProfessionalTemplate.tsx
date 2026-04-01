@@ -210,9 +210,12 @@ const ProfessionalTemplate: React.FC<{ content: ResumeContent }> = ({ content })
             <h2 className="text-xs font-bold uppercase tracking-widest text-blue-600 flex items-center gap-2 mb-2">
               <i className="fa-solid fa-certificate text-blue-500" />{labels.certifications}</h2>
             {certifications.map((cert, i) => (
-              <div key={i} className="text-xs mt-1">
-                <span className="font-semibold text-gray-800">{cert.name}</span>
-                <span className="text-gray-500"> — {cert.issuer}, {cert.year}</span>
+              <div key={i} className="text-xs mt-1 flex items-center gap-2">
+                {cert.badgeUrl && <img src={cert.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                <div>
+                  <span className="font-semibold text-gray-800">{cert.name}</span>
+                  <span className="text-gray-500"> — {cert.issuer}, {cert.year}</span>
+                </div>
               </div>
             ))}
           </section>

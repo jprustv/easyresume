@@ -110,7 +110,7 @@ const CoralTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
         <section className="mb-4">
           <h2 className={`text-xs font-bold uppercase tracking-widest ${accent} mb-2`}>{labels.certifications}</h2>
           <div className="flex flex-wrap gap-2">
-            {certifications.map((c, i) => <span key={i} className="text-[10px] bg-gray-50 text-gray-700 px-2 py-1 rounded border border-gray-100">{c.name} — {c.issuer}</span>)}
+            {certifications.map((c, i) => <span key={i} className="text-[10px] bg-gray-50 text-gray-700 px-2 py-1 rounded border border-gray-100 inline-flex items-center gap-1">{c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-4 h-4 object-contain" />}{c.name} — {c.issuer}</span>)}
           </div>
         </section>
       )}

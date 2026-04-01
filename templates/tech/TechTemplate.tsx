@@ -112,9 +112,12 @@ const TechTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
             <h2 className="text-xs font-bold uppercase tracking-widest text-gray-800 mb-2 font-mono">{`/* ${labels.certifications} */`}</h2>
             <div className="grid grid-cols-2 gap-2">
               {certifications.map((c, i) => (
-                <div key={i} className="bg-gray-50 rounded p-2 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-800">{c.name}</p>
-                  <p className="text-[10px] text-gray-500">{c.issuer}, {c.year}</p>
+                <div key={i} className="bg-gray-50 rounded p-2 border border-gray-100 flex items-start gap-2">
+                  {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                  <div>
+                    <p className="text-xs font-semibold text-gray-800">{c.name}</p>
+                    <p className="text-[10px] text-gray-500">{c.issuer}, {c.year}</p>
+                  </div>
                 </div>
               ))}
             </div>

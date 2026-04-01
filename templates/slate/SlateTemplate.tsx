@@ -143,9 +143,12 @@ const SlateTemplate: React.FC<{ content: ResumeContent }> = ({ content }) => {
                 <span className="w-4 h-px bg-gray-400" />{labels.certifications}</h2>
               <div className="space-y-2">
                 {certifications.map((c, i) => (
-                  <div key={i} className="bg-white rounded-lg p-2.5 shadow-sm border border-gray-200">
-                    <p className="text-[10px] font-semibold text-gray-800">{c.name}</p>
-                    <p className="text-[9px] text-gray-400">{c.issuer} · {c.year}</p>
+                  <div key={i} className="bg-white rounded-lg p-2.5 shadow-sm border border-gray-200 flex items-start gap-2">
+                    {c.badgeUrl && <img src={c.badgeUrl} alt="" className="w-5 h-5 object-contain shrink-0" />}
+                    <div>
+                      <p className="text-[10px] font-semibold text-gray-800">{c.name}</p>
+                      <p className="text-[9px] text-gray-400">{c.issuer} · {c.year}</p>
+                    </div>
                   </div>
                 ))}
               </div>
