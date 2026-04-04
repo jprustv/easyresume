@@ -1,8 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
+import { z } from 'zod';
 import { GoogleGenAI, Type } from '@google/genai';
 import { retryGeminiCall } from '../../../services/geminiService';
 import { ProfileData } from '../../../types';
+import { getServerUser } from '@/lib/getServerUser';
+import { checkRateLimit } from '@/lib/rateLimit';
+
+const parseResumeSchema = z.object({
+  prompt: z.string().max(10_000),
+  filePart: z.object({
+    inlineData: z.object({
+      data: z.string().max(10_000_000), // ~7.5MB base64
+      mimeType: z.string().max(100),
+    }),
+  }),
+});
 
 const apiKey = process.env.GEMINI_API_KEY;
 const aiModel = process.env.GEMINI_MODEL;
@@ -18,11 +31,26 @@ if (!aiModel) {
 const ai = new GoogleGenAI({ apiKey });
 
 export async function POST(req: NextRequest) {
+  const { user } = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(`parse-resume:${user.id}`, { maxRequests: 10, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
+
   try {
-    const { prompt, filePart } = await req.json() as {
-      prompt: string;
-      filePart: { inlineData: { data: string; mimeType: string } };
-    };
+    const raw = await req.json();
+    const parsed = parseResumeSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 });
+    }
+    const { prompt, filePart } = parsed.data;
 
       const systemInstruction = `You are a resume parsing assistant. First detect the PRIMARY language used in the attached resume text and return all textual fields in that SAME language. DO NOT translate the resume into any other language. If the resume contains a clear age or a date of birth, extract the age in years as an integer. If there is no explicit age or date of birth, return null for the age field. Parse the resume content accurately and return the requested fields in a JSON object as per the specified schema. Ensure the output is valid JSON.`;
 

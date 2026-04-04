@@ -3,17 +3,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { supabaseAdmin } from '@/lib/supabase';
 import { randomUUID } from 'crypto';
+import { getServerUser } from '@/lib/getServerUser';
 
 export async function POST(req: NextRequest) {
   try {
+    const { user, error: authError } = await getServerUser();
+    if (!user) {
+      return NextResponse.json({ error: authError || 'Unauthorized' }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const file = formData.get('file') as File;
-    const userId = formData.get('userId') as string;
+    const userId = user.id;
     const type = formData.get('type') as string; // 'final'
     const templateId = formData.get('templateId') as string | null;
 
-    if (!file || !userId || !type) {
+    if (!file || !type) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    // Validate file size (max 10MB) and type
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: 'File too large (max 10MB)' }, { status: 400 });
+    }
+    if (file.type !== 'application/pdf') {
+      return NextResponse.json({ error: 'Only PDF files are accepted' }, { status: 400 });
     }
 
   const arrayBuffer = await file.arrayBuffer();

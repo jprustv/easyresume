@@ -3,6 +3,7 @@
 import React from 'react';
 import { FileText, Download, Sparkles, CheckCircle, Loader2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import DOMPurify from 'isomorphic-dompurify';
 
 interface SuccessViewProps {
   generatedHtml: string;
@@ -45,7 +46,7 @@ const SuccessView: React.FC<SuccessViewProps> = ({
             {generatedHtml ? (
               <div className="w-full h-full overflow-y-auto max-h-[360px] sm:max-h-[480px] scrollbar-thin">
                 <div className="transform origin-top-left scale-[0.55] sm:scale-[0.6] w-[190%] sm:w-[200%]">
-                  <div dangerouslySetInnerHTML={{ __html: generatedHtml }} className="bg-white shadow-lg min-h-[297mm] w-[210mm]" />
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(generatedHtml) }} className="bg-white shadow-lg min-h-[297mm] w-[210mm]" />
                 </div>
               </div>
             ) : isFetchingPreview ? (

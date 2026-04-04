@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 import { mpPayment } from '@/lib/mercadopago';
 import { supabaseAdmin } from '@/lib/supabase';
 
@@ -30,7 +30,8 @@ function validateSignature(
   const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
   const expected = createHmac('sha256', secret).update(manifest).digest('hex');
 
-  return expected === hash;
+  if (expected.length !== hash.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(hash));
 }
 
 /**

@@ -1,15 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabase';
+import { getServerUser } from '@/lib/getServerUser';
+
+const submitReviewSchema = z.object({
+  resumeId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(2000).optional(),
+  source: z.string().max(50).optional(),
+});
 
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { userId, resumeId, rating, comment, source } = body;
+  const { user } = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
-    if (!resumeId) return NextResponse.json({ error: 'Missing resumeId' }, { status: 400 });
-    if (!rating || typeof rating !== 'number' || rating < 1 || rating > 5) {
-      return NextResponse.json({ error: 'Rating must be an integer between 1 and 5' }, { status: 400 });
+  try {
+    const raw = await req.json();
+    const parsed = submitReviewSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 });
     }
+    const { resumeId, rating, comment, source } = parsed.data;
+    const userId = user.id;
 
     // Verify the resume exists
     const { data: resume, error: resumeError } = await supabaseAdmin

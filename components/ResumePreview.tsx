@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
 import AuthModal from './AuthModal';
 import downloadFromApi from '../lib/download';
+import DOMPurify from 'isomorphic-dompurify';
 
 interface ResumePreviewProps {
   htmlContent: string;
@@ -202,7 +203,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
   <div className={`flex-1 overflow-auto rounded-lg scrollbar-thin ${hideHeader ? 'bg-transparent' : 'bg-gray-200 shadow-inner border border-gray-300'}`}>
        <div className="relative min-h-full">
        <div className="transform origin-top-left lg:origin-top scale-[0.55] sm:scale-[0.65] md:scale-[0.75] lg:scale-100 w-[190%] sm:w-[160%] md:w-[140%] lg:w-full lg:mx-auto transition-transform">
-              <div dangerouslySetInnerHTML={{ __html: htmlContent }} className="bg-white shadow-2xl min-h-[297mm] w-[210mm] inline-block" />
+              <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlContent) }} className="bg-white shadow-2xl min-h-[297mm] w-[210mm] inline-block" />
         </div>
         </div>
       </div>
@@ -213,7 +214,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
         className="z-[-50] pointer-events-none"
       >
          <div ref={printRef} className="bg-white text-slate-900 p-8 relative">
-            <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlContent) }} />
          </div>
       </div>
 

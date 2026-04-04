@@ -7,17 +7,45 @@
  * Falls back to the deterministic scorer if the AI call fails.
  */
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { scoreResumeWithAI, scoreProfileWithAI } from '../../../services/geminiService';
 import { computeAtsScore } from '../../../lib/atsScore';
 import type { ProfileData } from '../../../types';
+import { getServerUser } from '@/lib/getServerUser';
+import { checkRateLimit } from '@/lib/rateLimit';
+
+const atsScoreSchema = z.object({
+  html: z.string().max(500_000).optional(),
+  profile: z.object({
+    fullName: z.string().max(200),
+  }).passthrough(),
+  language: z.string().max(5).optional(),
+  jobDescription: z.string().max(5000).optional(),
+});
 
 export async function POST(request: Request) {
+  const { user } = await getServerUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(`ats-score:${user.id}`, { maxRequests: 20, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
+
   try {
-    const body = await request.json();
-    const html = body.html as string | undefined;
-    const profile = body.profile as ProfileData | undefined;
-    const language = (body.language as string) || 'en';
-    const jobDescription = body.jobDescription as string | undefined;
+    const raw = await request.json();
+    const parsed = atsScoreSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 });
+    }
+    const { html, jobDescription } = parsed.data;
+    const profile = parsed.data.profile as unknown as ProfileData;
+    const language = parsed.data.language || 'en';
 
     if (!profile) {
       return NextResponse.json(

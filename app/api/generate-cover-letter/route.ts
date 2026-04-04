@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { generateCoverLetterContent } from '../../../services/geminiService';
 import { getTemplate } from '../../../templates';
 import { renderCoverLetterToHtml } from '../../../templates/coverLetterRender';
@@ -6,6 +7,7 @@ import type { ProfileData } from '../../../types';
 import { getServerUser } from '../../../lib/getServerUser';
 import { supabaseAdmin } from '../../../lib/supabase';
 import * as Sentry from '@sentry/nextjs';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 /** Returns 'pro' if the user has an active subscription, else 'free'. */
 async function getUserTier(userId: string): Promise<'free' | 'pro'> {
@@ -20,11 +22,28 @@ async function getUserTier(userId: string): Promise<'free' | 'pro'> {
   return 'free';
 }
 
+const coverLetterSchema = z.object({
+  profileData: z.object({ fullName: z.string().min(1).max(200) }).passthrough(),
+  jobDescription: z.string().max(5000).optional(),
+  companyName: z.string().max(200).optional(),
+  hiringManagerName: z.string().max(200).optional(),
+  templateId: z.string().max(50),
+  resumeId: z.string().max(100),
+});
+
 export async function POST(req: NextRequest) {
   try {
     const { user } = await getServerUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`gen-cover:${user.id}`, { maxRequests: 10, windowMs: 60_000 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+      );
     }
 
     const tier = await getUserTier(user.id);
@@ -35,21 +54,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const raw = await req.json();
+    const parsed = coverLetterSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 });
+    }
     const {
-      profileData,
       jobDescription,
       companyName,
       hiringManagerName,
       templateId,
       resumeId,
-    } = (await req.json()) as {
-      profileData: ProfileData;
-      jobDescription?: string;
-      companyName?: string;
-      hiringManagerName?: string;
-      templateId: string;
-      resumeId: string;
-    };
+    } = parsed.data;
+    const profileData = parsed.data.profileData as unknown as ProfileData;
 
     if (!profileData?.fullName?.trim()) {
       return NextResponse.json({ error: 'profileData.fullName is required' }, { status: 400 });

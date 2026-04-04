@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { generateResumeHtml, generateProfileFieldText, generateResumeContent } from '../../../services/geminiService';
 import { getTemplate } from '../../../templates';
 import { TEMPLATES } from '../../../templates';
@@ -7,6 +8,7 @@ import { ProfileData } from '../../../types';
 import { getServerUser } from '../../../lib/getServerUser';
 import { supabaseAdmin } from '../../../lib/supabase';
 import * as Sentry from "@sentry/nextjs";
+import { checkRateLimit } from '@/lib/rateLimit';
 
 /** Returns 'pro' if the user has an active subscription, else 'free'. */
 async function getUserTier(userId: string): Promise<'free' | 'pro'> {
@@ -21,15 +23,34 @@ async function getUserTier(userId: string): Promise<'free' | 'pro'> {
   return 'free';
 }
 
+const generateResumeSchema = z.object({
+  data: z.object({ fullName: z.string().min(1).max(200) }).passthrough(),
+  userInstructions: z.string().max(2000).optional(),
+  seed: z.number().optional(),
+  templateId: z.string().max(50).optional(),
+  jobDescription: z.string().max(5000).optional(),
+});
+
 export async function POST(req: NextRequest) {
   try {
-    const { data, userInstructions, seed, templateId, jobDescription } = await req.json() as {
-      data: ProfileData;
-      userInstructions?: string;
-      seed?: number;
-      templateId?: string;
-      jobDescription?: string;
-    };
+    const raw = await req.json();
+    const parsed = generateResumeSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 });
+    }
+    const { userInstructions, seed, templateId, jobDescription } = parsed.data;
+    const data = parsed.data.data as unknown as ProfileData;
+
+    // Rate limit by user if authenticated, else by IP
+    const { user } = await getServerUser();
+    const rlKey = user ? `gen-resume:${user.id}` : `gen-resume:anon`;
+    const rl = checkRateLimit(rlKey, { maxRequests: 10, windowMs: 60_000 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+      );
+    }
 
     if (data.fullName?.trim() === '') {
       return NextResponse.json({ error: 'Full name is required in profile data' }, { status: 400 });

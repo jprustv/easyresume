@@ -12,13 +12,22 @@ exports.handler = async (event) => {
   try {
     console.debug("Incoming event:", JSON.stringify(event));
 
-    // Helper: agreeable CORS headers (can be tightened to specific origin)
-    const origin = (event && event.headers && (event.headers.origin || event.headers.Origin)) || '*';
+    // CORS: only allow known origins
+    const ALLOWED_ORIGINS = [
+      'https://easyresume.app',
+      'https://www.easyresume.app',
+      'https://dev.easyresume.app',
+      'https://www.dev.easyresume.app',
+      'http://localhost:3000',
+      'http://localhost:3001',
+    ];
+    const requestOrigin = event && event.headers && (event.headers.origin || event.headers.Origin);
+    const allowedOrigin = ALLOWED_ORIGINS.includes(requestOrigin) ? requestOrigin : ALLOWED_ORIGINS[0];
     const CORS_HEADERS = {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'OPTIONS,POST,GET',
-      'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Origin': allowedOrigin,
+      'Access-Control-Allow-Methods': 'OPTIONS,POST',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Credentials': 'false',
     };
 
     // Handle preflight OPTIONS early. API Gateway may send OPTIONS preflight to check CORS.

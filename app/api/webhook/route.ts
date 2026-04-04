@@ -5,6 +5,23 @@ import * as Sentry from '@sentry/nextjs';
 import { stripe } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
 
+/**
+ * In-memory set of recently-processed Stripe event IDs to prevent
+ * duplicate processing from webhook retries.
+ * For multi-instance deployments, replace with a database/Redis check.
+ */
+const processedEvents = new Set<string>();
+const MAX_PROCESSED_EVENTS = 10_000;
+
+function markEventProcessed(eventId: string) {
+  processedEvents.add(eventId);
+  // Prevent unbounded growth
+  if (processedEvents.size > MAX_PROCESSED_EVENTS) {
+    const first = processedEvents.values().next().value;
+    if (first) processedEvents.delete(first);
+  }
+}
+
 export async function POST(req: NextRequest) {
   const body = await req.text();
   const signature = (await headers()).get('Stripe-Signature') as string;
@@ -19,7 +36,12 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: any) {
     try { Sentry.captureException(err); await Sentry.flush(2000); } catch {}
-    return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
+  }
+
+  // Idempotency: skip already-processed events
+  if (processedEvents.has(event.id)) {
+    return NextResponse.json({ received: true });
   }
 
   try {
@@ -46,6 +68,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Handler failed' }, { status: 500 });
   }
 
+  markEventProcessed(event.id);
   return NextResponse.json({ received: true });
 }
 
