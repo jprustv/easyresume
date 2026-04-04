@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { FileText } from 'lucide-react';
-import DOMPurify from 'isomorphic-dompurify';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
 
 interface SharedResumePageProps {
   htmlContent: string;
@@ -80,7 +80,7 @@ export default function SharedResumePage({
             >
               <div
                 className="bg-white shadow-lg rounded-lg overflow-hidden"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlContent) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }}
               />
               {authorName && (
                 <p className="text-center text-xs text-gray-400 mt-3">
