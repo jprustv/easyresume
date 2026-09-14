@@ -62,6 +62,13 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
     });
 
     if (!response.ok) {
+      // Rate limiting is expected for anonymous visitors — say so plainly rather
+      // than blaming the file, which is what the generic catch below would do.
+      if (response.status === 429) {
+        const err = new Error('Too many uploads right now. Please wait a minute and try again.');
+        (err as Error & { userFacing?: boolean }).userFacing = true;
+        throw err;
+      }
       throw new Error('Failed to parse resume');
     }
 
@@ -70,6 +77,7 @@ export const parseResume = async (file: File): Promise<ProfileData> => {
 
   } catch (error) {
     console.error("Resume Parsing Error:", error);
+    if (error instanceof Error && (error as Error & { userFacing?: boolean }).userFacing) throw error;
     throw new Error("Failed to parse resume. Please ensure the file is readable.");
   }
 };

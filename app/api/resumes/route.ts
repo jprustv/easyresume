@@ -4,16 +4,18 @@
  */
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../lib/supabase-server';
+import { getServerUser, authFailureResponse } from '../../../lib/getServerUser';
 import { listResumes, createResume, saveResumeContent } from '../../../lib/resumeManager';
 
 export async function GET() {
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await getServerUser();
+    if (!auth.user) {
+      const fail = authFailureResponse(auth);
+      return NextResponse.json(fail.body, { status: fail.status });
     }
+    const user = auth.user;
+    const supabase = await createSupabaseServerClient();
 
     const resumes = await listResumes(supabase, user.id);
     return NextResponse.json({ resumes });
@@ -25,12 +27,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-
-    if (authErr || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const auth = await getServerUser();
+    if (!auth.user) {
+      const fail = authFailureResponse(auth);
+      return NextResponse.json(fail.body, { status: fail.status });
     }
+    const user = auth.user;
+    const supabase = await createSupabaseServerClient();
 
     const body = await request.json().catch(() => ({}));
     const name = body.name as string | undefined;

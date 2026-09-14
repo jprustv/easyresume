@@ -30,13 +30,26 @@ if (!aiModel) {
 
 const ai = new GoogleGenAI({ apiKey });
 
-export async function POST(req: NextRequest) {
-  const { user } = await getServerUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+/** Parses allowed per minute. Signed-in callers are trusted more than anonymous ones. */
+const RATE_LIMIT_SIGNED_IN = 10;
+const RATE_LIMIT_ANONYMOUS = 3;
 
-  const rl = checkRateLimit(`parse-resume:${user.id}`, { maxRequests: 10, windowMs: 60_000 });
+/** Client IP, used to rate-limit anonymous callers. Vercel sets x-forwarded-for. */
+function clientIp(req: NextRequest): string {
+  const forwarded = req.headers?.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.headers?.get('x-real-ip') ?? 'unknown';
+}
+
+export async function POST(req: NextRequest) {
+  // Parsing is deliberately open to anonymous visitors so the landing page works
+  // before sign-up. Signed-in callers are rate-limited per account, everyone else
+  // per IP — otherwise a single visitor could exhaust the Gemini quota for all.
+  const { user } = await getServerUser();
+
+  const rl = user
+    ? checkRateLimit(`parse-resume:user:${user.id}`, { maxRequests: RATE_LIMIT_SIGNED_IN, windowMs: 60_000 })
+    : checkRateLimit(`parse-resume:ip:${clientIp(req)}`, { maxRequests: RATE_LIMIT_ANONYMOUS, windowMs: 60_000 });
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'Too many requests' },
