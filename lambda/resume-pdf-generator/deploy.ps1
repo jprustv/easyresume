@@ -1,5 +1,7 @@
 param(
-  [string]$EcrUri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda",
+  # Your ECR repository URI, e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda
+  [Parameter(Mandatory = $true)]
+  [string]$EcrUri,
   [string]$FunctionName = "easy-resume-pdf-generator-lambda",
   [string]$Region = "us-east-1",
   [string]$Profile = "default"

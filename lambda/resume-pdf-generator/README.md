@@ -27,16 +27,16 @@ Prerequisites:
 
 Defaults used by the script:
 
-- `EcrUri`: 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda
+- `EcrUri`: required, e.g. `123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda`
 - `FunctionName`: easy-resume-pdf-generator-lambda
 - `Region`: us-east-1
 - `Profile`: default
 
 Usage (from the `lambda/resume-pdf-generator` folder):
 
-Default:
+Minimal:
 ```powershell
-./deploy.ps1
+./deploy.ps1 -EcrUri "123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda"
 ```
 
 Custom parameters (example):
@@ -60,7 +60,7 @@ docker images resume-pdf-lambda
 
 ## Push image to ECR
 
-Assuming:
+Assuming (replace with your own values):
 
 - Account ID: `123456789012`
 - Region: `us-east-1`
@@ -82,7 +82,7 @@ aws ecr get-login-password --region us-east-1 ^
 2. Tag and push the image (one-liner recommended):
 
 ```powershell
-docker build -t resume-pdf-lambda .; docker tag resume-pdf-lambda:latest 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest; aws ecr get-login-password --region us-east-1 --profile default | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com; docker push 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest; aws lambda update-function-code --function-name easy-resume-pdf-generator-lambda --image-uri 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest --profile default
+docker build -t resume-pdf-lambda .; docker tag resume-pdf-lambda:latest 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest; aws ecr get-login-password --region us-east-1 --profile my-aws-profile | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com; docker push 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest; aws lambda update-function-code --function-name easy-resume-pdf-generator-lambda --image-uri 123456789012.dkr.ecr.us-east-1.amazonaws.com/resume-pdf-lambda:latest --profile my-aws-profile
 ```
 
 ## Create/Update the Lambda from the image

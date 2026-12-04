@@ -78,3 +78,17 @@ coverage/
 .env.sentry-build-plugin
 .vercel
 .env*
+
+# Local MCP / editor tool config (may contain access tokens)
+.mcp.json
+
+# Test & tooling output
+test-output.txt
+tsc-output.txt
+playwright-report/
+test-results/
+blob-report/
+
+# Local Supabase CLI state
+supabase/.branches
+supabase/.temp

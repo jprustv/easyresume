@@ -5,7 +5,8 @@
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
-  dsn: "https://<key>@<org>.ingest.sentry.io/<project>",
+  // Sentry is optional: with no DSN set, the SDK stays disabled.
+  dsn: process.env.SENTRY_DSN,
 
   // Enable logs to be sent to Sentry
   enableLogs: true,
