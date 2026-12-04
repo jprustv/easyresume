@@ -2,6 +2,8 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Used only by the local PDF route (app/api/pdf); keep it out of the server bundle.
+  serverExternalPackages: ['playwright', 'playwright-core'],
   async headers() {
     return [
       {

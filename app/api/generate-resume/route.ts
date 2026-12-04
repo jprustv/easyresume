@@ -6,22 +6,9 @@ import { TEMPLATES } from '../../../templates';
 import { renderTemplateToHtml } from '../../../templates/render';
 import { ProfileData } from '../../../types';
 import { getServerUser } from '../../../lib/getServerUser';
-import { supabaseAdmin } from '../../../lib/supabase';
+import { getUserTier } from '../../../lib/userTier';
 import * as Sentry from "@sentry/nextjs";
 import { checkRateLimit } from '@/lib/rateLimit';
-
-/** Returns 'pro' if the user has an active subscription, else 'free'. */
-async function getUserTier(userId: string): Promise<'free' | 'pro'> {
-  const { data: sub } = await supabaseAdmin
-    .from('subscriptions')
-    .select('status, current_period_end')
-    .eq('user_id', userId)
-    .single();
-  if (sub?.status === 'active' && new Date(sub.current_period_end) > new Date()) {
-    return 'pro';
-  }
-  return 'free';
-}
 
 const generateResumeSchema = z.object({
   data: z.object({ fullName: z.string().min(1).max(200) }).passthrough(),

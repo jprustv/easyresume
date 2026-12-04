@@ -4,8 +4,6 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { ResendTemplateId } from '@/lib/resendTemplates';
 import { timingSafeEqual } from 'crypto';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(req: NextRequest) {
   // Validate cron secret (timing-safe comparison)
   const authHeader = req.headers.get('authorization');
@@ -19,6 +17,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Created per request (not at import) so builds work without RESEND_API_KEY.
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const now = new Date();
     const threeDaysLater = new Date(now);
     threeDaysLater.setDate(threeDaysLater.getDate() + 3);

@@ -38,17 +38,11 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ htmlContent, hideHeader =
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // PDF helper wired to AWS Lambda via API Gateway `resume-pdf` route.
-  // Use the public env var injected at build time. This must be set in local
-  // development and production (NEXT_PUBLIC_* variables are inlined by Next.js).
+  // PDF renderer. Hosted deployments point NEXT_PUBLIC_RESUME_PDF_ENDPOINT at the
+  // AWS Lambda (lambda/resume-pdf-generator). When it is unset, use the local
+  // Playwright renderer at /api/pdf, which only answers when LOCAL_MODE=true.
   const RESUME_PDF_ENDPOINT =
-    (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_RESUME_PDF_ENDPOINT as string)) || '';
-
-  if (!RESUME_PDF_ENDPOINT) {
-    // Fail fast for debugging: if the environment variable isn't set, throw
-    // an explicit error rather than silently hitting a hardcoded value.
-    throw new Error('NEXT_PUBLIC_RESUME_PDF_ENDPOINT is not set. Please add it to your .env or environment config.');
-  }
+    (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_RESUME_PDF_ENDPOINT as string)) || '/api/pdf';
 
   const base64ToBlob = (base64: string, mime = 'application/pdf') => {
     const binary = atob(base64);
